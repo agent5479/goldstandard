@@ -14,6 +14,7 @@ const LIFE_STAGE_TAG_SET = new Set<string>(LIFE_STAGE_TAG_IDS);
 const SLOW_MATURING_BREED_NAMES = new Set([
   'Labrador Retriever',
   'Golden Retriever',
+  'Show Golden Retriever',
   'Field Golden Retriever',
   'Flat-Coated Retriever',
   'Chesapeake Bay Retriever',

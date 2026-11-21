@@ -97,6 +97,7 @@ export interface BreedTraitProfile {
 
 /** Maps legacy stored breed labels to current breed names for trait lookup. */
 export const LEGACY_BREED_LABELS: Record<string, string> = {
+  'Golden Retriever': 'Show Golden Retriever',
   'Toy / Miniature Poodle': 'Miniature Poodle',
   GWHP: 'German Wirehaired Pointer',
   'Wirehaired Pointer': 'German Wirehaired Pointer',
@@ -304,11 +305,11 @@ const breedOverrideMap: Record<string, BreedTraitProfile> = {
     clientSummary:
       'Large athletic gundog — powerful and driven; needs clear structure, earned access, and consistent leadership.',
   },
-  'Golden Retriever': {
+  'Show Golden Retriever': {
     neuroticismInclination: 'low',
     suggestedProfileTags: ['clingy', 'play_motivated'],
-    trainerSummary: 'Stable retriever — people-pleasing with low neurotic looping; tolerates correction recovery well.',
-    clientSummary: 'Stable retriever — cooperative and people-pleasing.',
+    trainerSummary: 'Show-line retriever — people-pleasing with low neurotic looping; calmer and softer than field lines; tolerates correction recovery well.',
+    clientSummary: 'Show-line retriever — cooperative, calmer, and people-pleasing.',
     overrides: {
       personality:
         'Stable people-pleaser — bonds intensely but tolerates correction recovery well. Less prone to hyper-vigilant stress loops than toy or miniature poodles; calm matter-of-fact delivery lands best. The people-pleasing streak cuts both ways: will endure over-handling to be a "good dog", so run the consent test rather than assuming a still dog is a happy one.',

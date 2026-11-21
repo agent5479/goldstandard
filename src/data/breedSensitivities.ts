@@ -260,7 +260,7 @@ export const CATEGORY_LIFE_PHASE_DEFAULTS: Record<BreedCategory, BreedLifePhaseN
 /** Breeds that mature slowly — align with trainer-app dogLifeStage thresholds (~4 years). */
 export const SLOW_MATURING_BREED_NAMES = new Set([
   'Labrador Retriever',
-  'Golden Retriever',
+  'Show Golden Retriever',
   'Field Golden Retriever',
   'Flat-Coated Retriever',
   'Chesapeake Bay Retriever',
@@ -338,7 +338,7 @@ export const BREED_SENSITIVITY_OVERRIDES: Record<string, BreedSensitivityProfile
       handler_mood: 'More confident than miniature lines — still reads unfair correction.',
     },
   },
-  'Golden Retriever': {
+  'Show Golden Retriever': {
     levels: {
       handler_mood: 'low',
       separation: 'moderate',
@@ -525,7 +525,7 @@ export const BREED_SENSITIVITY_OVERRIDES: Record<string, BreedSensitivityProfile
 };
 
 export const BREED_LIFE_PHASE_OVERRIDES: Record<string, BreedLifePhaseNotes> = {
-  'Golden Retriever': {
+  'Show Golden Retriever': {
     maturationNote: 'Slow to mature — adolescent phase may run to ~4 years; structure still starts in puppyhood.',
   },
   'Field Golden Retriever': {

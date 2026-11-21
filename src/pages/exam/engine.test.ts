@@ -98,7 +98,7 @@ describe('exam engine', () => {
       },
       4
     );
-    expect(trait.some((q) => q.breedNames?.includes('Golden Retriever'))).toBe(true);
+    expect(trait.some((q) => q.breedNames?.includes('Show Golden Retriever'))).toBe(true);
   });
 
   it('GWHP intact male building exam includes playbook questions', () => {

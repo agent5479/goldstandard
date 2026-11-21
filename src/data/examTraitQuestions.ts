@@ -239,7 +239,7 @@ export const traitExamQuestions: Question[] = [
     topic: 'Breed trait',
     breedCategory: 'all',
     track: 'both',
-    breedNames: ['Golden Retriever'],
+    breedNames: ['Show Golden Retriever', 'Field Golden Retriever'],
     text: 'You have a Golden Retriever. After a correction, how should recovery look?',
     options: [
       'Calm matter-of-fact reset, then rebuild warmth quickly — they tolerate recovery well when delivery is fair',

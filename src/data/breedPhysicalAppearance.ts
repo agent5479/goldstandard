@@ -49,8 +49,8 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~30–45 kg. Large, heavy-set bull build — broad head, thick neck, muscular shoulders, and short smooth coat.',
   'Labrador Retriever':
     '~25–36 kg. Medium-large retriever — otter tail, broad head, short dense waterproof coat, and athletic but stocky frame.',
-  'Golden Retriever':
-    '~25–34 kg. Medium-large retriever — feathered golden coat, friendly open expression, level topline, and balanced athletic build.',
+  'Show Golden Retriever':
+    '~25–34 kg. Medium-large show-line retriever — heavier bone, feathered golden coat, friendly open expression, level topline, and relaxed household build.',
   'Field Golden Retriever':
     '~22–31 kg. Fitter, leaner, lighter-boned working retriever — shorter, flatter dark-gold to mahogany-red coat with light trim, narrower muzzle, and coordinated, agile endurance build without the heavy show-line clumsiness.',
   'Flat-Coated Retriever':

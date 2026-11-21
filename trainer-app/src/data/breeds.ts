@@ -74,7 +74,7 @@ export const breeds: Breed[] = [
   { name: 'Pit Bull type', category: 'clingy' },
   { name: 'American Bulldog', category: 'clingy' },
   { name: 'Labrador Retriever', category: 'clingy' },
-  { name: 'Golden Retriever', category: 'clingy' },
+  { name: 'Show Golden Retriever', category: 'clingy' },
   { name: 'Field Golden Retriever', category: 'clingy' },
   { name: 'Flat-Coated Retriever', category: 'clingy' },
   { name: 'Chesapeake Bay Retriever', category: 'clingy' },

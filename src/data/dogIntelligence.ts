@@ -697,6 +697,7 @@ const corenByName = new Map(COREN_TOP_50.map((entry) => [entry.breed, entry]));
 
 /** breeds.ts name → Coren canonical breed name */
 const BREED_TO_COREN: Record<string, string> = {
+  'Show Golden Retriever': 'Golden Retriever',
   Doberman: 'Doberman Pinscher',
   'Springer Spaniel': 'English Springer Spaniel',
   'Cocker Spaniel': 'English Cocker Spaniel',
@@ -855,6 +856,7 @@ const BEHAVIORAL_OVERRIDES: Record<
   Akita: { dom: 7.8, prot: 8.5 },
   'Border Collie': { dom: 5.5, prot: 4.0 },
   'Golden Retriever': { dom: 3.5, prot: 4.0 },
+  'Show Golden Retriever': { dom: 3.5, prot: 4.0 },
   'Field Golden Retriever': { dom: 4.0, prot: 4.2 },
   'Labrador Retriever': { dom: 3.5, prot: 4.0 },
   'Flat-Coated Retriever': { dom: 3.8, prot: 4.2 },
