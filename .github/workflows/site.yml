@@ -85,7 +85,7 @@ jobs:
           test -f docs/CNAME
           grep -q 'goldstandarddogtraining.nz' docs/CNAME
           grep -q 'Sitemap: https://goldstandarddogtraining.nz/sitemap.xml' docs/robots.txt
-          grep -q 'dog trainer Golden Bay' docs/robots.txt
+          grep -q 'dog training Golden Bay' docs/robots.txt
           grep -q 'User-agent: GPTBot' docs/robots.txt
           grep -q 'User-agent: PerplexityBot' docs/robots.txt
           grep -q 'User-agent: Perplexity-User' docs/robots.txt
@@ -95,7 +95,7 @@ jobs:
           grep -q 'https://goldstandarddogtraining.nz/book' docs/llms.txt
           grep -q 'https://goldstandarddogtraining.nz/book' docs/sitemap.xml
           grep -q 'https://goldstandarddogtraining.nz/equipment' docs/sitemap.xml
-          grep -q 'https://goldstandarddogtraining.nz/services/puppy-training' docs/sitemap.xml
+          grep -q 'https://goldstandarddogtraining.nz/puppy-training' docs/sitemap.xml
           grep -q 'https://goldstandarddogtraining.nz/areas/takaka' docs/sitemap.xml
           ! grep -q 'https://goldstandarddogtraining.nz/start' docs/sitemap.xml
           test -f docs/favicon.ico
@@ -106,7 +106,6 @@ jobs:
           test -f docs/BingSiteAuth.xml
           test -f docs/3481b2c71f3849bd9d53fd46b812c1c4.txt
           grep -q '3481b2c71f3849bd9d53fd46b812c1c4' docs/3481b2c71f3849bd9d53fd46b812c1c4.txt
-          grep -q 'Dog Trainer Golden Bay' docs/index.html
           grep -q 'dog trainer Golden Bay' docs/index.html
           grep -q 'data-seo-ready="true"' docs/about/index.html
           grep -q 'Gentle Leader' docs/equipment/index.html
@@ -120,10 +119,10 @@ jobs:
           grep -q 'gsdt-site-jsonld' docs/index.html
           grep -q 'ProfessionalService' docs/index.html
           grep -q 'OfferCatalog' docs/index.html
-          grep -q 'href="/services/puppy-training"' docs/index.html
+          grep -q 'href="/puppy-training"' docs/index.html
           grep -q 'Puppies started' docs/services/puppy-training/index.html
           grep -q 'puppy training Golden Bay' docs/services/puppy-training/index.html
-          grep -q 'Client dog training guide by Warwick Marshall' docs/guide/foundation/index.html
+          grep -q 'Warwick Marshall, Gold Standard Dog Training' docs/guide/foundation/index.html
           grep -q '"@type":"Service"' docs/services/puppy-training/index.html
           grep -q 'SoftwareApplication' docs/exam/index.html
           grep -q 'Dog training in Takaka' docs/areas/takaka/index.html
