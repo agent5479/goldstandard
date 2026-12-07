@@ -23,14 +23,49 @@ import {
 
 type SortKey = IntelligenceDimension | 'rank' | null;
 
-function computeDimensionRanks(dimension: IntelligenceDimension): Map<string, number> {
-  const sorted = [...dogIntelligenceProfiles].sort(
-    (a, b) => b.scores[dimension] - a.scores[dimension] || a.rank - b.rank || a.breed.localeCompare(b.breed)
+const BREED_FAMILY_KEY: Record<string, string> = {
+  'Show Golden Retriever': 'Golden Retriever',
+  'Field Golden Retriever': 'Golden Retriever',
+  'Poodle (Standard)': 'Poodle',
+  'Miniature Poodle': 'Poodle',
+  'Toy Poodle': 'Poodle',
+  'Australian Shepherd': 'Australian Shepherd',
+  'Mini Australian Shepherd': 'Australian Shepherd',
+  Dachshund: 'Dachshund',
+  'Miniature Dachshund': 'Dachshund',
+};
+
+export function getBreedFamily(breedName: string): string {
+  return BREED_FAMILY_KEY[breedName] ?? breedName;
+}
+
+export function computeDimensionRanks(
+  dimension: IntelligenceDimension,
+  profiles: DogIntelligenceProfile[] = dogIntelligenceProfiles
+): Map<string, number> {
+  const sorted = [...profiles].sort(
+    (a, b) =>
+      b.scores[dimension] - a.scores[dimension] ||
+      a.rank - b.rank ||
+      a.breed.localeCompare(b.breed)
   );
   const map = new Map<string, number>();
-  sorted.forEach((profile, index) => {
-    map.set(profile.breed, index + 1);
-  });
+  let currentRank = 1;
+  let i = 0;
+
+  while (i < sorted.length) {
+    const score = sorted[i].scores[dimension];
+    const families = new Set<string>();
+    let j = i;
+    while (j < sorted.length && sorted[j].scores[dimension] === score) {
+      map.set(sorted[j].breed, currentRank);
+      families.add(getBreedFamily(sorted[j].breed));
+      j++;
+    }
+    currentRank += families.size;
+    i = j;
+  }
+
   return map;
 }
 

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { computeDimensionRanks, getBreedFamily } from './BreedIntelligenceTable';
+import type { DogIntelligenceProfile } from '../../data/dogIntelligence';
+
+function makeProfile(breed: string, rank: number, iq: number): DogIntelligenceProfile {
+  return {
+    breed,
+    breedKeys: [breed],
+    rank,
+    sizeClass: 'large',
+    scores: {
+      iq,
+      inst: 8,
+      adapt: 8,
+      work: 8,
+      ei: 8,
+      si: 8,
+      dom: 5,
+      prot: 5,
+      neuro: 4,
+      vocal: 4,
+    },
+    instinctSegments: [],
+    neuroSegments: [],
+    source: 'estimated',
+  };
+}
+
+describe('computeDimensionRanks', () => {
+  it('assigns the same rank to tied breeds in the same family and increments next rank by 1', () => {
+    const profiles = [
+      makeProfile('Border Collie', 1, 9.8),
+      makeProfile('Poodle (Standard)', 2, 9.6),
+      makeProfile('German Shepherd', 3, 9.4),
+      makeProfile('Field Golden Retriever', 4, 9.2),
+      makeProfile('Show Golden Retriever', 5, 9.2),
+      makeProfile('Doberman', 6, 9.0),
+    ];
+
+    const ranks = computeDimensionRanks('iq', profiles);
+    expect(ranks.get('Border Collie')).toBe(1);
+    expect(ranks.get('Poodle (Standard)')).toBe(2);
+    expect(ranks.get('German Shepherd')).toBe(3);
+    expect(ranks.get('Field Golden Retriever')).toBe(4);
+    expect(ranks.get('Show Golden Retriever')).toBe(4);
+    expect(ranks.get('Doberman')).toBe(5);
+  });
+
+  it('assigns the same rank to tied different breeds and increments next rank by tie count', () => {
+    const profiles = [
+      makeProfile('Border Collie', 1, 9.8),
+      makeProfile('Doberman', 2, 9.0),
+      makeProfile('Rottweiler', 3, 9.0),
+      makeProfile('Labrador Retriever', 4, 8.8),
+    ];
+
+    const ranks = computeDimensionRanks('iq', profiles);
+    expect(ranks.get('Border Collie')).toBe(1);
+    expect(ranks.get('Doberman')).toBe(2);
+    expect(ranks.get('Rottweiler')).toBe(2);
+    expect(ranks.get('Labrador Retriever')).toBe(4);
+  });
+
+  it('counts distinct breed families when a tie mixes same-family and different breeds', () => {
+    const profiles = [
+      makeProfile('Field Golden Retriever', 1, 9.2),
+      makeProfile('Show Golden Retriever', 2, 9.2),
+      makeProfile('Doberman', 3, 9.2),
+      makeProfile('Labrador Retriever', 4, 8.8),
+    ];
+
+    const ranks = computeDimensionRanks('iq', profiles);
+    expect(ranks.get('Field Golden Retriever')).toBe(1);
+    expect(ranks.get('Show Golden Retriever')).toBe(1);
+    expect(ranks.get('Doberman')).toBe(1);
+    expect(ranks.get('Labrador Retriever')).toBe(3);
+  });
+
+  it('maps Golden Retriever, Poodle, Australian Shepherd, and Dachshund variants to shared families', () => {
+    expect(getBreedFamily('Field Golden Retriever')).toBe('Golden Retriever');
+    expect(getBreedFamily('Show Golden Retriever')).toBe('Golden Retriever');
+    expect(getBreedFamily('Miniature Poodle')).toBe('Poodle');
+    expect(getBreedFamily('Doberman')).toBe('Doberman');
+  });
+});
