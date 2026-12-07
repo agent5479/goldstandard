@@ -5658,6 +5658,249 @@ body.page-intelligence {
   display: block;
 }
 
+.intelligence-results-summary {
+  font-size: 0.78rem;
+  color: var(--light-text);
+  margin-left: auto;
+}
+
+.intelligence-filter-more-row {
+  padding-top: 0.15rem;
+}
+
+.intelligence-filter-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.28rem 0.65rem;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--light-text);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.intelligence-filter-more-btn:hover {
+  border-color: var(--forest);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.intelligence-filter-more-count {
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: var(--forest);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.intelligence-compare-strip {
+  margin: 0.75rem 0 0.85rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(45, 74, 45, 0.22);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--forest) 4%, var(--surface));
+}
+
+.intelligence-compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.intelligence-compare-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.intelligence-compare-breeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 0.65rem;
+}
+
+.intelligence-compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.74rem;
+}
+
+.intelligence-compare-chip-rank {
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.intelligence-compare-chip-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.intelligence-compare-chip-size {
+  font-size: 0.68rem;
+  color: var(--light-text);
+  text-transform: capitalize;
+}
+
+.intelligence-compare-chip-remove {
+  border: none;
+  background: transparent;
+  color: var(--light-text);
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.intelligence-compare-chip-remove:hover {
+  color: var(--text);
+}
+
+.intelligence-compare-diffs-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--light-text);
+  margin-bottom: 0.4rem;
+}
+
+.intelligence-compare-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.intelligence-compare-diff-card {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.intelligence-compare-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.intelligence-compare-diff-spread {
+  font-size: 0.68rem;
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.intelligence-compare-diff-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.intelligence-compare-diff-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--light-text);
+}
+
+.intelligence-compare-diff-row.is-leader {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.intelligence-compare-diff-breed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sticky left columns & sorted column highlight on desktop table */
+.intelligence-table th.is-sticky-col,
+.intelligence-table td.is-sticky-col {
+  position: sticky;
+  background: var(--surface);
+}
+
+.intelligence-table thead th.is-sticky-col {
+  z-index: 4;
+}
+
+.intelligence-table tbody td.is-sticky-col {
+  z-index: 2;
+}
+
+.intelligence-table tbody tr:hover td.is-sticky-col {
+  background: color-mix(in srgb, var(--forest) 4%, var(--surface));
+}
+
+.intelligence-table tbody tr.is-pinned td.is-sticky-col {
+  background: color-mix(in srgb, var(--forest) 8%, var(--surface));
+}
+
+.intelligence-table .is-sticky-col--detail {
+  left: 0;
+}
+
+.intelligence-table .is-sticky-col--rank {
+  left: 36px;
+}
+
+.intelligence-table .is-sticky-col--sorted {
+  left: 72px;
+}
+
+.intelligence-table .is-sticky-col--breed {
+  left: 72px;
+}
+
+.intelligence-table.has-sorted-col .is-sticky-col--breed {
+  left: 148px;
+}
+
+.intelligence-table .is-sticky-edge {
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.1);
+}
+
+.intelligence-table th.is-sorted-col {
+  background: color-mix(in srgb, var(--forest) 10%, var(--surface));
+  color: var(--text);
+}
+
+.intelligence-table td.is-sorted-col {
+  box-shadow: inset 0 0 0 1px rgba(45, 74, 45, 0.14);
+}
+
+.intelligence-breed--tip .intelligence-breed-open-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.intelligence-breed--tip .intelligence-breed-open-btn:hover {
+  text-decoration: underline;
+  color: var(--forest);
+}
+
 .intelligence-filter-badge-label {
   line-height: 1.2;
 }

@@ -14,6 +14,7 @@ import IntelligenceTableFilters, {
 } from './IntelligenceTableFilters';
 import BreedIntelligenceTableNarrow from './BreedIntelligenceTableNarrow';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
+import PinnedComparisonStrip from './PinnedComparisonStrip';
 import { BreedDetailPanel, useBreedDetailTip } from './BreedDetailTipRail';
 import {
   IntelligenceColumnTipProvider,
@@ -104,7 +105,7 @@ function IntelligenceTableWithTips({
     ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
     : INTELLIGENCE_DIMENSIONS;
 
-  const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number]) => (
+  const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number], isSelected = false) => (
     <IntelligenceColumnHeader
       key={dim.key}
       label={dim.shortLabel}
@@ -119,6 +120,7 @@ function IntelligenceTableWithTips({
             : 'descending'
           : 'none'
       }
+      className={isSelected ? 'is-sorted-col is-sticky-col is-sticky-col--sorted' : undefined}
       style={{ width: 76 }}
     />
   );
@@ -132,11 +134,11 @@ function IntelligenceTableWithTips({
         tabIndex={0}
         aria-label="Breed rankings table — scroll to browse all breeds"
       >
-        <table className="intelligence-table">
+        <table className={`intelligence-table${selectedDim ? ' has-sorted-col' : ''}`}>
           <thead onMouseLeave={() => tipContext?.hideTip()}>
             <tr>
               <th
-                className="intelligence-detail-col"
+                className="intelligence-detail-col is-sticky-col is-sticky-col--detail"
                 scope="col"
                 aria-label="Show breed details"
                 style={{ width: 36 }}
@@ -154,14 +156,17 @@ function IntelligenceTableWithTips({
                       : 'descending'
                     : 'none'
                 }
-                className="intelligence-rank-col"
+                className="intelligence-rank-col is-sticky-col is-sticky-col--rank"
                 style={{ width: 36 }}
               />
-              {selectedDim && renderDimHeader(selectedDim)}
-              <th className="intelligence-breed-col" style={{ minWidth: 130 }}>
+              {selectedDim && renderDimHeader(selectedDim, true)}
+              <th
+                className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
+                style={{ minWidth: 140 }}
+              >
                 Breed
               </th>
-              {remainingDimensions.map(renderDimHeader)}
+              {remainingDimensions.map((dim) => renderDimHeader(dim, false))}
             </tr>
           </thead>
           <tbody>
@@ -233,7 +238,7 @@ function DesktopBreedTable({
         role="button"
         aria-pressed={isPinned}
       >
-        <td className="intelligence-detail-col">
+        <td className="intelligence-detail-col is-sticky-col is-sticky-col--detail">
           <label
             className="intelligence-detail-toggle"
             onClick={(e) => e.stopPropagation()}
@@ -253,11 +258,30 @@ function DesktopBreedTable({
             />
           </label>
         </td>
-        <td className="intelligence-rank">{getRank(profile.breed)}</td>
-        {selectedDim && <IntelligenceScoreCell key={selectedDim.key} profile={profile} dimension={selectedDim.key} />}
-        <td className="intelligence-breed intelligence-breed--tip">
+        <td className="intelligence-rank is-sticky-col is-sticky-col--rank">{getRank(profile.breed)}</td>
+        {selectedDim && (
+          <IntelligenceScoreCell
+            key={selectedDim.key}
+            profile={profile}
+            dimension={selectedDim.key}
+            className="is-sorted-col is-sticky-col is-sticky-col--sorted"
+          />
+        )}
+        <td className="intelligence-breed intelligence-breed--tip is-sticky-col is-sticky-col--breed is-sticky-edge">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
-          <span className="intelligence-breed-label">{profile.breed}</span>
+          <button
+            type="button"
+            className="intelligence-breed-open-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              breedTip?.toggleDetailBreed({
+                breedName: profile.breed,
+                breedKeys: profile.breedKeys,
+              });
+            }}
+          >
+            {profile.breed}
+          </button>
         </td>
         {remainingDimensions.map((dim) => (
           <IntelligenceScoreCell key={dim.key} profile={profile} dimension={dim.key} />
@@ -400,13 +424,16 @@ export default function BreedIntelligenceTable() {
     />
   );
 
+  const rankDimLabel = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ?? 'Overall IQ';
+  const totalMatches = pinnedList.length + unpinnedList.length;
+
   return (
     <IntelligenceColumnTipProvider>
       <div className="intelligence-table-wrap">
         <h2 className="visually-hidden">
           {isNarrow
             ? 'Dog breeds ranked by dimension. Select a dimension, tap a breed for details, and use the pin button to compare breeds.'
-            : 'Dog breeds ranked across ten dimensions. Tick a row checkbox to read temperament details above the table; click a row to pin it for comparison.'}
+            : 'Dog breeds ranked across ten dimensions. Click a breed name or tick a row checkbox to read temperament details; click a row to pin it for comparison.'}
         </h2>
 
         <div className="intelligence-controls">
@@ -418,6 +445,10 @@ export default function BreedIntelligenceTable() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search breeds"
           />
+          <span className="intelligence-results-summary">
+            Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
+            <strong>{rankDimLabel}</strong>
+          </span>
           {pinned.size > 0 && (
             <span className="intelligence-pin-count">{pinned.size} pinned</span>
           )}
@@ -432,6 +463,13 @@ export default function BreedIntelligenceTable() {
           activeFilters={activeFilters}
           onToggle={(key) => setActiveFilters((prev) => toggleTableFilter(prev, key))}
           onClear={() => setActiveFilters(new Set())}
+        />
+
+        <PinnedComparisonStrip
+          pinnedList={pinnedList}
+          getRank={getRank}
+          onUnpin={togglePin}
+          onClearPins={clearPins}
         />
 
         {tableContent}

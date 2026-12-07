@@ -8,15 +8,21 @@ import IntelligenceBar, {
 interface IntelligenceScoreCellProps {
   profile: DogIntelligenceProfile;
   dimension: IntelligenceDimension;
+  className?: string;
 }
 
-export default function IntelligenceScoreCell({ profile, dimension }: IntelligenceScoreCellProps) {
+export default function IntelligenceScoreCell({
+  profile,
+  dimension,
+  className,
+}: IntelligenceScoreCellProps) {
   const score = profile.scores[dimension];
+  const extraClass = className ? ` ${className}` : '';
 
   if (dimension === 'inst') {
     return (
       <td
-        className="intelligence-score-cell intelligence-score-cell--segments"
+        className={`intelligence-score-cell intelligence-score-cell--segments${extraClass}`}
         style={getSegmentCellStyleForDimension(profile.instinctSegments, dimension)}
       >
         <IntelligenceBar
@@ -32,7 +38,7 @@ export default function IntelligenceScoreCell({ profile, dimension }: Intelligen
   if (dimension === 'neuro') {
     return (
       <td
-        className="intelligence-score-cell intelligence-score-cell--segments"
+        className={`intelligence-score-cell intelligence-score-cell--segments${extraClass}`}
         style={getSegmentCellStyleForDimension(profile.neuroSegments, dimension)}
       >
         <IntelligenceBar
@@ -47,7 +53,7 @@ export default function IntelligenceScoreCell({ profile, dimension }: Intelligen
 
   return (
     <td
-      className="intelligence-score-cell"
+      className={`intelligence-score-cell${extraClass}`}
       style={getDimensionCellStyle(dimension, score)}
     >
       <IntelligenceBar value={score} dimension={dimension} />

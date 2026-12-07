@@ -14,6 +14,7 @@ import {
   type IntelligenceDimension,
   type NeuroPattern,
 } from '../../data/dogIntelligence';
+import { useState } from 'react';
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceFilterBadge from './IntelligenceFilterBadge';
@@ -113,6 +114,10 @@ export default function IntelligenceTableFilters({
   const cognitiveDims = INTELLIGENCE_DIMENSIONS.filter((d) =>
     COGNITIVE_DIMENSIONS.includes(d.key)
   );
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const hiddenActiveCount = [...activeFilters].filter(
+    (k) => k.startsWith('neuro:') || k.startsWith('dim:')
+  ).length;
   const iqFloor = INTELLIGENCE_SCORE_FLOORS.iq;
   const intensityScores = buildIntensityScores(iqFloor);
   const iqBounds = scoreBoundsFor('iq');
@@ -194,71 +199,90 @@ export default function IntelligenceTableFilters({
         </p>
       </div>
 
-      <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Stress patterns</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Stress pattern filters">
-          {NEURO_PATTERN_META.map((meta) => {
-            const key = `neuro:${meta.key}` as TableFilterKey;
-            return (
-              <IntelligenceFilterBadge
-                key={meta.key}
-                label={meta.label}
-                color={meta.hue}
-                description={meta.description}
-                active={activeFilters.has(key)}
-                onToggle={() => onToggle(key)}
-              />
-            );
-          })}
-        </div>
+      <div className="intelligence-filter-more-row">
+        <button
+          type="button"
+          className="intelligence-filter-more-btn"
+          aria-expanded={showMoreFilters}
+          onClick={() => setShowMoreFilters((prev) => !prev)}
+        >
+          <span>{showMoreFilters ? 'Hide stress & column filters' : 'More filters (Stress & Columns)'}</span>
+          {hiddenActiveCount > 0 && (
+            <span className="intelligence-filter-more-count">{hiddenActiveCount} active</span>
+          )}
+          <span aria-hidden="true">{showMoreFilters ? '▴' : '▾'}</span>
+        </button>
       </div>
 
-      <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Columns</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Column filters">
-          <IntelligenceFilterBadge
-            label="Vocal"
-            color={VOCAL_HUE}
-            description="Breeds with notable vocal output (score ≥ 6)."
-            active={activeFilters.has('dim:vocal')}
-            onToggle={() => onToggle('dim:vocal')}
-          />
-          <IntelligenceFilterBadge
-            label="Dominance"
-            color={DOM_HUE}
-            description="Breeds with notable assertive or rank-seeking tendency (score ≥ 6)."
-            active={activeFilters.has('dim:dom')}
-            onToggle={() => onToggle('dim:dom')}
-          />
-          <IntelligenceFilterBadge
-            label="Protectiveness"
-            color={PROT_HUE}
-            description="Breeds with notable guarding drive (score ≥ 6)."
-            active={activeFilters.has('dim:prot')}
-            onToggle={() => onToggle('dim:prot')}
-          />
-          <IntelligenceFilterBadge
-            label="Neuroticism"
-            color={NEURO_HUE}
-            description="Breeds with elevated stress-looping propensity (score ≥ 6)."
-            active={activeFilters.has('dim:neuro')}
-            onToggle={() => onToggle('dim:neuro')}
-          />
-          {cognitiveDims.map((dim) => {
-            const key = `dim:${dim.key}` as TableFilterKey;
-            return (
+      {showMoreFilters && (
+        <>
+          <div className="intelligence-filter-group">
+            <span className="intelligence-filter-group-label">Stress patterns</span>
+            <div className="intelligence-filter-badges" role="group" aria-label="Stress pattern filters">
+              {NEURO_PATTERN_META.map((meta) => {
+                const key = `neuro:${meta.key}` as TableFilterKey;
+                return (
+                  <IntelligenceFilterBadge
+                    key={meta.key}
+                    label={meta.label}
+                    color={meta.hue}
+                    description={meta.description}
+                    active={activeFilters.has(key)}
+                    onToggle={() => onToggle(key)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="intelligence-filter-group">
+            <span className="intelligence-filter-group-label">Columns</span>
+            <div className="intelligence-filter-badges" role="group" aria-label="Column filters">
               <IntelligenceFilterBadge
-                key={dim.key}
-                label={dim.shortLabel}
-                color={COGNITIVE_GREEN_HUE}
-                description={`${dim.description} Shows breeds scoring ≥ 7.`}
-                active={activeFilters.has(key)}
-                onToggle={() => onToggle(key)}
+                label="Vocal"
+                color={VOCAL_HUE}
+                description="Breeds with notable vocal output (score ≥ 6)."
+                active={activeFilters.has('dim:vocal')}
+                onToggle={() => onToggle('dim:vocal')}
               />
-            );
-          })}
-        </div>
-      </div>
+              <IntelligenceFilterBadge
+                label="Dominance"
+                color={DOM_HUE}
+                description="Breeds with notable assertive or rank-seeking tendency (score ≥ 6)."
+                active={activeFilters.has('dim:dom')}
+                onToggle={() => onToggle('dim:dom')}
+              />
+              <IntelligenceFilterBadge
+                label="Protectiveness"
+                color={PROT_HUE}
+                description="Breeds with notable guarding drive (score ≥ 6)."
+                active={activeFilters.has('dim:prot')}
+                onToggle={() => onToggle('dim:prot')}
+              />
+              <IntelligenceFilterBadge
+                label="Neuroticism"
+                color={NEURO_HUE}
+                description="Breeds with elevated stress-looping propensity (score ≥ 6)."
+                active={activeFilters.has('dim:neuro')}
+                onToggle={() => onToggle('dim:neuro')}
+              />
+              {cognitiveDims.map((dim) => {
+                const key = `dim:${dim.key}` as TableFilterKey;
+                return (
+                  <IntelligenceFilterBadge
+                    key={dim.key}
+                    label={dim.shortLabel}
+                    color={COGNITIVE_GREEN_HUE}
+                    description={`${dim.description} Shows breeds scoring ≥ 7.`}
+                    active={activeFilters.has(key)}
+                    onToggle={() => onToggle(key)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
