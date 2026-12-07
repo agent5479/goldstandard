@@ -333,7 +333,15 @@ export default function BreedIntelligenceTable() {
       ? sortKey
       : 'iq';
 
-  const rankMap = useMemo(() => computeDimensionRanks(rankDimension), [rankDimension]);
+  const filteredByBadges = useMemo(
+    () => dogIntelligenceProfiles.filter((p) => matchesTableFilters(p, activeFilters)),
+    [activeFilters]
+  );
+
+  const rankMap = useMemo(
+    () => computeDimensionRanks(rankDimension, filteredByBadges),
+    [rankDimension, filteredByBadges]
+  );
   const getRank = (breed: string) => rankMap.get(breed) ?? 0;
 
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {
@@ -343,14 +351,12 @@ export default function BreedIntelligenceTable() {
   };
 
   const { pinnedList, unpinnedList } = useMemo(() => {
-    const filtered = dogIntelligenceProfiles.filter(
-      (p) => matchesSearch(p, search) && matchesTableFilters(p, activeFilters)
-    );
+    const filtered = filteredByBadges.filter((p) => matchesSearch(p, search));
     return {
       pinnedList: filtered.filter((p) => pinned.has(p.breed)).sort(sortFn),
       unpinnedList: filtered.filter((p) => !pinned.has(p.breed)).sort(sortFn),
     };
-  }, [search, pinned, sortKey, sortDir, activeFilters, rankMap]);
+  }, [filteredByBadges, search, pinned, sortKey, sortDir, rankMap]);
 
   const handleActiveDimensionChange = (key: IntelligenceDimension) => {
     setActiveDimension(key);
