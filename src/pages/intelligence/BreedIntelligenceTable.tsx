@@ -23,9 +23,21 @@ import {
 
 type SortKey = IntelligenceDimension | 'rank' | null;
 
+function computeDimensionRanks(dimension: IntelligenceDimension): Map<string, number> {
+  const sorted = [...dogIntelligenceProfiles].sort(
+    (a, b) => b.scores[dimension] - a.scores[dimension] || a.rank - b.rank || a.breed.localeCompare(b.breed)
+  );
+  const map = new Map<string, number>();
+  sorted.forEach((profile, index) => {
+    map.set(profile.breed, index + 1);
+  });
+  return map;
+}
+
 interface IntelligenceTableWithTipsProps {
   sortKey: SortKey;
   sortDir: 1 | -1;
+  rankDimension: IntelligenceDimension;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   pinnedList: DogIntelligenceProfile[];
@@ -40,6 +52,7 @@ interface IntelligenceTableWithTipsProps {
 function IntelligenceTableWithTips({
   sortKey,
   sortDir,
+  rankDimension,
   toggleRankSort,
   toggleSort,
   pinnedList,
@@ -47,6 +60,7 @@ function IntelligenceTableWithTips({
   renderRow,
 }: IntelligenceTableWithTipsProps) {
   const tipContext = useIntelligenceColumnTip();
+  const rankDimMeta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)!;
 
   return (
     <div className="intelligence-table-anchor">
@@ -67,9 +81,9 @@ function IntelligenceTableWithTips({
                 style={{ width: 36 }}
               />
               <IntelligenceColumnHeader
-                label="IQ #"
-                tipLabel="Overall IQ rank"
-                description="Overall IQ rank — not the rank for other columns. Click to sort by rank."
+                label={rankDimension === 'iq' ? 'IQ #' : '#'}
+                tipLabel={`${rankDimMeta.label} rank`}
+                description={`Rank by ${rankDimMeta.label.toLowerCase()} — click to sort by rank.`}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
                 onClick={toggleRankSort}
                 ariaSort={
@@ -124,6 +138,8 @@ function IntelligenceTableWithTips({
 function DesktopBreedTable({
   sortKey,
   sortDir,
+  rankDimension,
+  getRank,
   toggleRankSort,
   toggleSort,
   togglePin,
@@ -132,6 +148,8 @@ function DesktopBreedTable({
 }: {
   sortKey: SortKey;
   sortDir: 1 | -1;
+  rankDimension: IntelligenceDimension;
+  getRank: (breed: string) => number;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   togglePin: (breed: string) => void;
@@ -182,7 +200,7 @@ function DesktopBreedTable({
             />
           </label>
         </td>
-        <td className="intelligence-rank">{profile.rank}</td>
+        <td className="intelligence-rank">{getRank(profile.breed)}</td>
         <td className="intelligence-breed intelligence-breed--tip">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
           <span className="intelligence-breed-label">{profile.breed}</span>
@@ -198,6 +216,7 @@ function DesktopBreedTable({
     <IntelligenceTableWithTips
       sortKey={sortKey}
       sortDir={sortDir}
+      rankDimension={rankDimension}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       pinnedList={pinnedList}
@@ -254,10 +273,19 @@ export default function BreedIntelligenceTable() {
 
   const clearPins = () => setPinned(new Set());
 
+  const rankDimension: IntelligenceDimension = isNarrow
+    ? activeDimension
+    : sortKey && sortKey !== 'rank'
+      ? sortKey
+      : 'iq';
+
+  const rankMap = useMemo(() => computeDimensionRanks(rankDimension), [rankDimension]);
+  const getRank = (breed: string) => rankMap.get(breed) ?? 0;
+
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {
-    if (!sortKey) return a.rank - b.rank;
-    if (sortKey === 'rank') return sortDir * (a.rank - b.rank);
-    return sortDir * (b.scores[sortKey] - a.scores[sortKey]);
+    if (!sortKey) return getRank(a.breed) - getRank(b.breed);
+    if (sortKey === 'rank') return sortDir * (getRank(a.breed) - getRank(b.breed));
+    return sortDir * (b.scores[sortKey] - a.scores[sortKey]) || getRank(a.breed) - getRank(b.breed);
   };
 
   const { pinnedList, unpinnedList } = useMemo(() => {
@@ -268,19 +296,26 @@ export default function BreedIntelligenceTable() {
       pinnedList: filtered.filter((p) => pinned.has(p.breed)).sort(sortFn),
       unpinnedList: filtered.filter((p) => !pinned.has(p.breed)).sort(sortFn),
     };
-  }, [search, pinned, sortKey, sortDir, activeFilters]);
+  }, [search, pinned, sortKey, sortDir, activeFilters, rankMap]);
+
+  const handleActiveDimensionChange = (key: IntelligenceDimension) => {
+    setActiveDimension(key);
+    setSortKey(null);
+    setSortDir(1);
+  };
 
   const tableContent = isNarrow ? (
     <BreedIntelligenceTableNarrow
       sortKey={sortKey}
       sortDir={sortDir}
       activeDimension={activeDimension}
-      onActiveDimensionChange={setActiveDimension}
+      onActiveDimensionChange={handleActiveDimensionChange}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       togglePin={togglePin}
       pinnedList={pinnedList}
       unpinnedList={unpinnedList}
+      getRank={getRank}
       detailBreed={
         breedTip?.detailBreed
           ? { name: breedTip.detailBreed.breedName, breedKeys: breedTip.detailBreed.breedKeys }
@@ -295,6 +330,8 @@ export default function BreedIntelligenceTable() {
     <DesktopBreedTable
       sortKey={sortKey}
       sortDir={sortDir}
+      rankDimension={rankDimension}
+      getRank={getRank}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       togglePin={togglePin}
@@ -359,8 +396,8 @@ export default function BreedIntelligenceTable() {
         ) : (
           <>
             <p className="intelligence-tip">
-              The <strong>IQ #</strong> column is overall IQ rank only. Other columns are independent — sort by any
-              heading to reorder. Cognitive columns shade green (vivid at high, pale at low); behavioural columns use
+              The <strong>#</strong> column updates to show the rank for whichever column you sort by (overall
+              IQ by default). Cognitive columns shade green (vivid at high, pale at low); behavioural columns use
               colour for type and vividness for strength.
             </p>
             <p className="intelligence-tip">
@@ -371,8 +408,9 @@ export default function BreedIntelligenceTable() {
           </>
         )}
         <p className="intelligence-tip">
-          All scores are on a 1–10 scale. Coren&apos;s top-tier breeds use his obedience/working rankings; others
-          are estimated from category tendencies and kinship to ranked breeds.
+          All scores are on a 1–10 scale. Coren&apos;s top-tier breeds use his obedience/working rankings as a
+          baseline; cognitive sub-scores, behavioural columns, and line splits (such as Field vs Show Golden
+          Retriever) are our own expert-informed estimates, not Coren&apos;s.
         </p>
       </div>
     </IntelligenceColumnTipProvider>

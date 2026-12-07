@@ -21,6 +21,7 @@ interface BreedIntelligenceTableNarrowProps {
   togglePin: (breed: string) => void;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
+  getRank: (breed: string) => number;
   detailBreed: { name: string; breedKeys: string[] } | null;
   onOpenDetail: (name: string, breedKeys: string[]) => void;
   onCloseDetail: () => void;
@@ -28,6 +29,7 @@ interface BreedIntelligenceTableNarrowProps {
 
 function renderNarrowRow(
   profile: DogIntelligenceProfile,
+  rank: number,
   isPinned: boolean,
   showDivider: boolean,
   activeDimension: IntelligenceDimension,
@@ -39,7 +41,7 @@ function renderNarrowRow(
       key={profile.breed}
       className={`intelligence-table-row--narrow${isPinned ? ' is-pinned' : ''}${showDivider ? ' pin-divider' : ''}`}
     >
-      <td className="intelligence-rank">{profile.rank}</td>
+      <td className="intelligence-rank">{rank}</td>
       <td className="intelligence-breed intelligence-breed--narrow">
         <button
           type="button"
@@ -76,6 +78,7 @@ export default function BreedIntelligenceTableNarrow({
   togglePin,
   pinnedList,
   unpinnedList,
+  getRank,
   detailBreed,
   onOpenDetail,
   onCloseDetail,
@@ -111,9 +114,9 @@ export default function BreedIntelligenceTableNarrow({
           <thead>
             <tr>
               <IntelligenceColumnHeader
-                label="IQ #"
-                tipLabel="Overall IQ rank"
-                description="Overall IQ rank — tap to sort."
+                label={activeDimension === 'iq' ? 'IQ #' : '#'}
+                tipLabel={`${activeDim.label} rank`}
+                description={`Rank by ${activeDim.label.toLowerCase()} — tap to sort.`}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
                 onClick={toggleRankSort}
                 ariaSort={
@@ -149,6 +152,7 @@ export default function BreedIntelligenceTableNarrow({
             {pinnedList.map((profile, i) =>
               renderNarrowRow(
                 profile,
+                getRank(profile.breed),
                 true,
                 i === pinnedList.length - 1 && unpinnedList.length > 0,
                 activeDimension,
@@ -159,6 +163,7 @@ export default function BreedIntelligenceTableNarrow({
             {unpinnedList.map((profile) =>
               renderNarrowRow(
                 profile,
+                getRank(profile.breed),
                 false,
                 false,
                 activeDimension,

@@ -712,6 +712,7 @@ const BREED_TO_COREN: Record<string, string> = {
 
 /** Post-alias score deltas applied on top of Coren or averaged profiles */
 const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
+  'Show Golden Retriever': { iq: -0.3 },
   'Miniature Poodle': { iq: -0.1, work: -0.1 },
   'Toy Poodle': { iq: -0.2, work: -0.2, si: -0.3 },
   'Wirehaired Vizsla': { adapt: -0.2 },
@@ -751,7 +752,7 @@ const TIER2_OVERRIDES: Record<string, Partial<IntelligenceScores>> = {
   Basenji: { iq: 5.5, inst: 8.0, adapt: 6.5, work: 5.2, ei: 6.8, si: 7.0 },
   'Curly-Coated Retriever': { iq: 7.4, inst: 8.4, adapt: 7.2, work: 7.3, ei: 8.0, si: 7.2 },
   'Nova Scotia Duck Tolling Retriever': { iq: 7.8, inst: 8.8, adapt: 7.6, work: 7.7, ei: 8.5, si: 7.8 },
-  'Field Golden Retriever': { iq: 9.5, inst: 9.3, adapt: 9.2, work: 9.6, ei: 9.0, si: 8.3 },
+  'Field Golden Retriever': { iq: 9.3, inst: 9.3, adapt: 9.0, work: 9.6, ei: 9.0, si: 8.3 },
   'German Wirehaired Pointer': { iq: 7.5, inst: 9.0, adapt: 7.6, work: 7.4, ei: 7.4, si: 8.3 },
   'Gordon Setter': { iq: 6.5, inst: 8.4, adapt: 6.4, work: 6.4, ei: 8.2, si: 6.6 },
   'English Setter': { iq: 6.4, inst: 8.3, adapt: 6.3, work: 6.3, ei: 8.3, si: 6.7 },
