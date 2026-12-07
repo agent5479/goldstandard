@@ -5653,6 +5653,11 @@ body.page-intelligence {
   flex-shrink: 0;
 }
 
+.intelligence-filter-badge-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
 .intelligence-filter-badge-label {
   line-height: 1.2;
 }

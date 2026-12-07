@@ -1,9 +1,10 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 interface IntelligenceFilterBadgeProps {
   label: string;
   color: string;
   description: string;
+  icon?: ReactNode;
   active: boolean;
   onToggle: () => void;
 }
@@ -12,6 +13,7 @@ export default function IntelligenceFilterBadge({
   label,
   color,
   description,
+  icon,
   active,
   onToggle,
 }: IntelligenceFilterBadgeProps) {
@@ -30,7 +32,7 @@ export default function IntelligenceFilterBadge({
           ✓
         </span>
       )}
-      <span className="intelligence-filter-badge-dot" style={{ background: color }} aria-hidden="true" />
+      {icon ?? <span className="intelligence-filter-badge-dot" style={{ background: color }} aria-hidden="true" />}
       <span className="intelligence-filter-badge-label">{label}</span>
     </button>
   );

@@ -17,6 +17,7 @@ import {
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceFilterBadge from './IntelligenceFilterBadge';
+import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
@@ -161,6 +162,7 @@ export default function IntelligenceTableFilters({
                 label={meta.label}
                 color={meta.hue}
                 description={meta.description}
+                icon={getSizeFilterIcon(meta.key, meta.hue)}
                 active={activeFilters.has(key)}
                 onToggle={() => onToggle(key)}
               />
@@ -180,6 +182,7 @@ export default function IntelligenceTableFilters({
                 label={meta.label}
                 color={meta.hue}
                 description={meta.description}
+                icon={getInstinctFilterIcon(meta.key, meta.hue)}
                 active={activeFilters.has(key)}
                 onToggle={() => onToggle(key)}
               />
