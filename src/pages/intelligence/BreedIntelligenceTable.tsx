@@ -96,6 +96,32 @@ function IntelligenceTableWithTips({
 }: IntelligenceTableWithTipsProps) {
   const tipContext = useIntelligenceColumnTip();
   const rankDimMeta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)!;
+  const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
+  const selectedDim = activeSortDim
+    ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
+    : null;
+  const remainingDimensions = selectedDim
+    ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
+    : INTELLIGENCE_DIMENSIONS;
+
+  const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number]) => (
+    <IntelligenceColumnHeader
+      key={dim.key}
+      label={dim.shortLabel}
+      tipLabel={dim.label}
+      description={dim.description}
+      sortIndicator={sortKey === dim.key ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
+      onClick={() => toggleSort(dim.key)}
+      ariaSort={
+        sortKey === dim.key
+          ? sortDir === 1
+            ? 'ascending'
+            : 'descending'
+          : 'none'
+      }
+      style={{ width: 76 }}
+    />
+  );
 
   return (
     <div className="intelligence-table-anchor">
@@ -131,27 +157,11 @@ function IntelligenceTableWithTips({
                 className="intelligence-rank-col"
                 style={{ width: 36 }}
               />
+              {selectedDim && renderDimHeader(selectedDim)}
               <th className="intelligence-breed-col" style={{ minWidth: 130 }}>
                 Breed
               </th>
-              {INTELLIGENCE_DIMENSIONS.map((dim) => (
-                <IntelligenceColumnHeader
-                  key={dim.key}
-                  label={dim.shortLabel}
-                  tipLabel={dim.label}
-                  description={dim.description}
-                  sortIndicator={sortKey === dim.key ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
-                  onClick={() => toggleSort(dim.key)}
-                  ariaSort={
-                    sortKey === dim.key
-                      ? sortDir === 1
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                  style={{ width: 76 }}
-                />
-              ))}
+              {remainingDimensions.map(renderDimHeader)}
             </tr>
           </thead>
           <tbody>
@@ -192,6 +202,14 @@ function DesktopBreedTable({
   unpinnedList: DogIntelligenceProfile[];
 }) {
   const breedTip = useBreedDetailTip();
+
+  const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
+  const selectedDim = activeSortDim
+    ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
+    : null;
+  const remainingDimensions = selectedDim
+    ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
+    : INTELLIGENCE_DIMENSIONS;
 
   const renderDesktopRow = (
     profile: DogIntelligenceProfile,
@@ -236,11 +254,12 @@ function DesktopBreedTable({
           </label>
         </td>
         <td className="intelligence-rank">{getRank(profile.breed)}</td>
+        {selectedDim && <IntelligenceScoreCell key={selectedDim.key} profile={profile} dimension={selectedDim.key} />}
         <td className="intelligence-breed intelligence-breed--tip">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
           <span className="intelligence-breed-label">{profile.breed}</span>
         </td>
-        {INTELLIGENCE_DIMENSIONS.map((dim) => (
+        {remainingDimensions.map((dim) => (
           <IntelligenceScoreCell key={dim.key} profile={profile} dimension={dim.key} />
         ))}
       </tr>
