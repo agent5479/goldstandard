@@ -6029,6 +6029,94 @@ body.page-intelligence {
   color: var(--light-text);
 }
 
+.intelligence-mongrel-walkthrough-btn {
+  padding: 0.26rem 0.65rem;
+  border: 1px solid var(--forest);
+  border-radius: 6px;
+  background: var(--forest);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.intelligence-mongrel-walkthrough-btn:hover {
+  opacity: 0.92;
+}
+
+.intelligence-mongrel-modal-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.76rem;
+  color: var(--light-text);
+}
+
+.intelligence-mongrel-gambit-badge {
+  display: inline-block;
+  margin: 0 0 0.4rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--forest) 14%, transparent);
+  color: var(--text);
+}
+
+.intelligence-mongrel-gambit-badge[data-level='wide'] {
+  background: rgba(217, 119, 6, 0.16);
+}
+
+.intelligence-mongrel-walk-text {
+  margin: 0.25rem 0 0.45rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.intelligence-mongrel-signal-list {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--light-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.intelligence-mongrel-seg-group {
+  margin-top: 0.45rem;
+}
+
+.intelligence-mongrel-seg-heading {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.2rem;
+}
+
+.intelligence-mongrel-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.intelligence-mongrel-note-block {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+
+.intelligence-mongrel-wide-pill {
+  padding: 0.06rem 0.36rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  background: rgba(217, 119, 6, 0.16);
+  color: var(--text);
+}
+
 /* Sticky left columns & sorted column highlight on desktop table */
 .intelligence-table th.is-sticky-col,
 .intelligence-table td.is-sticky-col {

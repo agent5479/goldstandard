@@ -5,9 +5,11 @@ import {
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { computeMixIntelligence } from '../../utils/intelligenceMix';
+import MongrelWalkthroughModal from './MongrelWalkthroughModal';
 
 interface PinnedComparisonStripProps {
   pinnedList: DogIntelligenceProfile[];
+  firstPinnedBreed?: string;
   getRank: (breed: string) => number;
   isMongrelMode: boolean;
   onToggleMongrelMode: (next: boolean) => void;
@@ -37,18 +39,24 @@ const DIMENSION_ICONS: Record<IntelligenceDimension, string> = {
   vocal: '🗣️',
 };
 
-function getMongrelFractions(count: number, primaryThreeIndex: number): number[] {
-  if (count === 2) return [0.5, 0.5];
-  if (count === 3) {
-    const idx = primaryThreeIndex % 3;
-    return [0, 1, 2].map((i) => (i === idx ? 0.5 : 0.25));
+function getMongrelFractions(
+  breeds: DogIntelligenceProfile[],
+  primaryThreeBreed: string
+): number[] {
+  if (breeds.length === 2) return [0.5, 0.5];
+  if (breeds.length === 3) {
+    const hasPrimary = breeds.some((b) => b.breed === primaryThreeBreed);
+    return breeds.map((b, idx) =>
+      hasPrimary ? (b.breed === primaryThreeBreed ? 0.5 : 0.25) : idx === 0 ? 0.5 : 0.25
+    );
   }
-  if (count === 4) return [0.25, 0.25, 0.25, 0.25];
+  if (breeds.length === 4) return [0.25, 0.25, 0.25, 0.25];
   return [];
 }
 
 export default function PinnedComparisonStrip({
   pinnedList,
+  firstPinnedBreed,
   getRank,
   isMongrelMode,
   onToggleMongrelMode,
@@ -56,18 +64,26 @@ export default function PinnedComparisonStrip({
   onClearPins,
 }: PinnedComparisonStripProps) {
   const [showAllDimensions, setShowAllDimensions] = useState(false);
-  const [primaryThreeIndex, setPrimaryThreeIndex] = useState(2);
+  const [selectedPrimaryThreeBreed, setSelectedPrimaryThreeBreed] = useState<string | null>(null);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   if (pinnedList.length < 2) return null;
 
   const activeBreeds = isMongrelMode ? pinnedList.slice(0, 4) : pinnedList;
-  const fractions = isMongrelMode ? getMongrelFractions(activeBreeds.length, primaryThreeIndex) : [];
-  const mixResult =
+  const effectivePrimaryThree =
+    selectedPrimaryThreeBreed && activeBreeds.some((b) => b.breed === selectedPrimaryThreeBreed)
+      ? selectedPrimaryThreeBreed
+      : firstPinnedBreed && activeBreeds.some((b) => b.breed === firstPinnedBreed)
+        ? firstPinnedBreed
+        : activeBreeds[0]?.breed ?? '';
+  const fractions = isMongrelMode
+    ? getMongrelFractions(activeBreeds, effectivePrimaryThree)
+    : [];
+  const mixParents =
     isMongrelMode && activeBreeds.length >= 2 && activeBreeds.length <= 4
-      ? computeMixIntelligence(
-          activeBreeds.map((p, i) => ({ breed: p.breed, fraction: fractions[i] }))
-        )
-      : null;
+      ? activeBreeds.map((p, i) => ({ breed: p.breed, fraction: fractions[i] }))
+      : [];
+  const mixResult = mixParents.length >= 2 ? computeMixIntelligence(mixParents) : null;
   const mixRangeByDim = new Map(
     mixResult?.valid ? mixResult.ranges.map((r) => [r.dimension, r]) : []
   );
@@ -120,6 +136,15 @@ export default function PinnedComparisonStrip({
             />
             <span>Are you investigating a mongrel?</span>
           </label>
+          {isMongrelMode && mixParents.length >= 2 && (
+            <button
+              type="button"
+              className="intelligence-mongrel-walkthrough-btn"
+              onClick={() => setWalkthroughOpen(true)}
+            >
+              Learn more about your mongrel
+            </button>
+          )}
           <button
             type="button"
             className="intelligence-compare-toggle-btn"
@@ -155,7 +180,7 @@ export default function PinnedComparisonStrip({
                   <button
                     type="button"
                     className={`intelligence-compare-share-btn${sharePct === 50 ? ' is-primary' : ''}`}
-                    onClick={() => setPrimaryThreeIndex(idx)}
+                    onClick={() => setSelectedPrimaryThreeBreed(p.breed)}
                     title="Click to assign 50% primary share to this breed"
                   >
                     {sharePct}%
@@ -271,6 +296,12 @@ export default function PinnedComparisonStrip({
           );
         })}
       </div>
+
+      <MongrelWalkthroughModal
+        open={walkthroughOpen && isMongrelMode && mixParents.length >= 2}
+        parents={mixParents}
+        onClose={() => setWalkthroughOpen(false)}
+      />
     </div>
   );
 }

@@ -639,6 +639,7 @@ export default function BreedIntelligenceTable() {
 
         <PinnedComparisonStrip
           pinnedList={pinnedList}
+          firstPinnedBreed={[...pinned][0]}
           getRank={getRank}
           isMongrelMode={isMongrelMode}
           onToggleMongrelMode={handleToggleMongrelMode}
