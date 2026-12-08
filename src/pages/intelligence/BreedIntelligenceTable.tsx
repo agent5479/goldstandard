@@ -173,7 +173,8 @@ function IntelligenceTableWithTips({
               <th
                 className="intelligence-detail-col is-sticky-col is-sticky-col--detail"
                 scope="col"
-                aria-label="Show breed details"
+                aria-label="Pin breed to top"
+                title="Pin breed to top"
                 style={{ width: 36 }}
               />
               <IntelligenceColumnHeader
@@ -278,21 +279,26 @@ function DesktopBreedTable({
     showDivider: boolean
   ) => {
     const detailOpen = breedTip?.isDetailOpen(profile.breed) ?? false;
+    const openDetails = () =>
+      breedTip?.toggleDetailBreed({
+        breedName: profile.breed,
+        breedKeys: profile.breedKeys,
+      });
 
     return (
       <tr
         key={profile.breed}
         className={`${isPinned ? 'is-pinned' : ''}${showDivider ? ' pin-divider' : ''}${detailOpen ? ' is-detail-open' : ''}`}
-        onClick={() => togglePin(profile.breed)}
+        onClick={openDetails}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            togglePin(profile.breed);
+            openDetails();
           }
         }}
         tabIndex={0}
         role="button"
-        aria-pressed={isPinned}
+        aria-pressed={detailOpen}
       >
         <td className="intelligence-detail-col is-sticky-col is-sticky-col--detail">
           <label
@@ -303,14 +309,13 @@ function DesktopBreedTable({
             <input
               type="checkbox"
               className="intelligence-detail-checkbox"
-              checked={detailOpen}
-              onChange={() =>
-                breedTip?.toggleDetailBreed({
-                  breedName: profile.breed,
-                  breedKeys: profile.breedKeys,
-                })
+              checked={isPinned}
+              onChange={() => togglePin(profile.breed)}
+              aria-label={
+                isPinned
+                  ? `Unpin ${profile.breed} from top`
+                  : `Pin ${profile.breed} to top`
               }
-              aria-label={`Show details for ${profile.breed}`}
             />
           </label>
         </td>
@@ -343,19 +348,7 @@ function DesktopBreedTable({
         )}
         <td className="intelligence-breed intelligence-breed--tip is-sticky-col is-sticky-col--breed is-sticky-edge">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
-          <button
-            type="button"
-            className="intelligence-breed-open-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              breedTip?.toggleDetailBreed({
-                breedName: profile.breed,
-                breedKeys: profile.breedKeys,
-              });
-            }}
-          >
-            {profile.breed}
-          </button>
+          <span className="intelligence-breed-label">{profile.breed}</span>
         </td>
         {remainingDimensions.map((dim) => (
           <IntelligenceScoreCell key={dim.key} profile={profile} dimension={dim.key} />
@@ -570,7 +563,7 @@ export default function BreedIntelligenceTable() {
         <h2 className="visually-hidden">
           {isNarrow
             ? 'Dog breeds ranked by dimension. Select a dimension, tap a breed for details, and use the pin button to compare breeds.'
-            : 'Dog breeds ranked across ten dimensions. Click a breed name or tick a row checkbox to read temperament details; click a row to pin it for comparison.'}
+            : 'Dog breeds ranked across ten dimensions. Click any breed row to open temperament details in the side panel; tick a row checkbox to pin it to the top for comparison.'}
         </h2>
 
         <div className="intelligence-controls">
@@ -647,8 +640,8 @@ export default function BreedIntelligenceTable() {
             </p>
             <p className="intelligence-tip">
               Tap filter badges to narrow the breed list by instinct type, stress pattern, or column strength.
-              Breeds must match every selected filter. Tick a row checkbox to open temperament details above
-              the table; click a row to pin it for comparison.
+              Breeds must match every selected filter. Click any breed row to open temperament details in the
+              side panel; tick the checkbox on the left to lock breeds at the top for comparison.
             </p>
           </>
         )}

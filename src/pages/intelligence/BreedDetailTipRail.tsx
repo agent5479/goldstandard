@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import BreedDetailContent, { resolveBreedForDetail } from './BreedDetailContent';
 
 export interface BreedDetailTipState {
@@ -50,6 +50,17 @@ export function useBreedDetailTip() {
 
 export function BreedDetailPanel() {
   const context = useBreedDetailTip();
+  const clearDetail = context?.clearDetailBreed;
+
+  useEffect(() => {
+    if (!context?.detailBreed || !clearDetail) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') clearDetail();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [context?.detailBreed, clearDetail]);
+
   if (!context?.detailBreed) return null;
 
   const { breedName, breedKeys } = context.detailBreed;
@@ -57,25 +68,33 @@ export function BreedDetailPanel() {
   if (!breed) return null;
 
   return (
-    <div
-      className="intelligence-breed-detail-panel"
-      role="region"
-      aria-label={`${breed.name} temperament details`}
-    >
-      <div className="intelligence-breed-detail-panel-header">
-        <h3 className="intelligence-breed-detail-panel-title">{breed.name}</h3>
-        <button
-          type="button"
-          className="intelligence-breed-detail-panel-close"
-          onClick={context.clearDetailBreed}
-          aria-label={`Close ${breed.name} details`}
-        >
-          ×
-        </button>
-      </div>
-      <div className="intelligence-breed-detail-panel-body">
-        <BreedDetailContent breedName={breedName} breedKeys={breedKeys} />
-      </div>
+    <div className="intelligence-breed-detail-drawer-wrap">
+      <div
+        className="intelligence-breed-detail-backdrop"
+        onClick={context.clearDetailBreed}
+        aria-hidden="true"
+      />
+      <aside
+        className="intelligence-breed-detail-panel"
+        role="dialog"
+        aria-modal="false"
+        aria-label={`${breed.name} temperament details`}
+      >
+        <div className="intelligence-breed-detail-panel-header">
+          <h3 className="intelligence-breed-detail-panel-title">{breed.name}</h3>
+          <button
+            type="button"
+            className="intelligence-breed-detail-panel-close"
+            onClick={context.clearDetailBreed}
+            aria-label={`Close ${breed.name} details`}
+          >
+            ×
+          </button>
+        </div>
+        <div className="intelligence-breed-detail-panel-body">
+          <BreedDetailContent breedName={breedName} breedKeys={breedKeys} />
+        </div>
+      </aside>
     </div>
   );
 }
