@@ -24,6 +24,7 @@ interface IntelligenceBarProps {
   mode?: 'single' | 'range' | 'segments';
   segments?: TraitSegment[];
   dimension?: IntelligenceDimension;
+  hue?: string;
 }
 
 function dimensionHue(key: IntelligenceDimension): string {
@@ -52,6 +53,7 @@ export default function IntelligenceBar({
   mode = 'single',
   segments = [],
   dimension,
+  hue,
 }: IntelligenceBarProps) {
   if (mode === 'segments' && segments.length > 0 && dimension) {
     const totalScore = value ?? 0;
@@ -113,6 +115,21 @@ export default function IntelligenceBar({
     const hue = dimensionHue(dimension);
     const bounds = boundsFor(dimension);
     const spectrum = getTraitIntensityStyle(hue, val, bounds);
+    return (
+      <div className="intelligence-bar-wrap intelligence-bar-wrap--stacked">
+        <div className="intelligence-bar-bg">
+          <div
+            className="intelligence-bar-fill"
+            style={{ width: `${val * 10}%`, background: spectrum.barFill }}
+          />
+        </div>
+        <span className="intelligence-bar-label">{val.toFixed(1)}</span>
+      </div>
+    );
+  }
+
+  if (hue) {
+    const spectrum = getTraitIntensityStyle(hue, val, { floor: 1, ceiling: 10 });
     return (
       <div className="intelligence-bar-wrap intelligence-bar-wrap--stacked">
         <div className="intelligence-bar-bg">

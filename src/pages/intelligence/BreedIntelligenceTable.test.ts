@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeDimensionRanks, getBreedFamily } from './BreedIntelligenceTable';
+import { computeDimensionRanks, computeRanksByScorer, getBreedFamily } from './BreedIntelligenceTable';
 import type { DogIntelligenceProfile } from '../../data/dogIntelligence';
 
 function makeProfile(breed: string, rank: number, iq: number): DogIntelligenceProfile {
@@ -91,5 +91,22 @@ describe('computeDimensionRanks', () => {
     expect(getBreedFamily('Show Golden Retriever')).toBe('Golden Retriever');
     expect(getBreedFamily('Miniature Poodle')).toBe('Poodle');
     expect(getBreedFamily('Doberman')).toBe('Doberman');
+  });
+
+  it('ranks by individual instinct score rather than total instinct collation', () => {
+    const highTotalLowChase = makeProfile('Bloodhound', 1, 5.4);
+    highTotalLowChase.scores.inst = 9.5;
+    highTotalLowChase.instinctScores.chase = 4.5;
+
+    const lowerTotalHighChase = makeProfile('Belgian Malinois', 2, 7.6);
+    lowerTotalHighChase.scores.inst = 8.8;
+    lowerTotalHighChase.instinctScores.chase = 8.4;
+
+    const ranks = computeRanksByScorer((p) => p.instinctScores.chase, [
+      highTotalLowChase,
+      lowerTotalHighChase,
+    ]);
+    expect(ranks.get('Belgian Malinois')).toBe(1);
+    expect(ranks.get('Bloodhound')).toBe(2);
   });
 });

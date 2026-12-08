@@ -1,11 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   dogIntelligenceProfiles,
+  INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   type DogIntelligenceProfile,
+  type InstinctSubtype,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { INTELLIGENCE_NARROW_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
+import IntelligenceBar from './IntelligenceBar';
 import IntelligenceColumnHeader from './IntelligenceColumnHeader';
 import IntelligenceTableFilters, {
   matchesTableFilters,
@@ -40,13 +44,13 @@ export function getBreedFamily(breedName: string): string {
   return BREED_FAMILY_KEY[breedName] ?? breedName;
 }
 
-export function computeDimensionRanks(
-  dimension: IntelligenceDimension,
+export function computeRanksByScorer(
+  scorer: (profile: DogIntelligenceProfile) => number,
   profiles: DogIntelligenceProfile[] = dogIntelligenceProfiles
 ): Map<string, number> {
   const sorted = [...profiles].sort(
     (a, b) =>
-      b.scores[dimension] - a.scores[dimension] ||
+      scorer(b) - scorer(a) ||
       a.rank - b.rank ||
       a.breed.localeCompare(b.breed)
   );
@@ -55,10 +59,10 @@ export function computeDimensionRanks(
   let i = 0;
 
   while (i < sorted.length) {
-    const score = sorted[i].scores[dimension];
+    const score = scorer(sorted[i]);
     const families = new Set<string>();
     let j = i;
-    while (j < sorted.length && sorted[j].scores[dimension] === score) {
+    while (j < sorted.length && scorer(sorted[j]) === score) {
       map.set(sorted[j].breed, currentRank);
       families.add(getBreedFamily(sorted[j].breed));
       j++;
@@ -70,10 +74,26 @@ export function computeDimensionRanks(
   return map;
 }
 
+export function computeDimensionRanks(
+  dimension: IntelligenceDimension,
+  profiles: DogIntelligenceProfile[] = dogIntelligenceProfiles
+): Map<string, number> {
+  return computeRanksByScorer((p) => p.scores[dimension], profiles);
+}
+
+interface ActiveInstinctColumn {
+  key: InstinctSubtype;
+  label: string;
+  hue: string;
+  description: string;
+}
+
 interface IntelligenceTableWithTipsProps {
   sortKey: SortKey;
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
+  activeInstinct?: ActiveInstinctColumn | null;
+  rankLabelOverride?: string | null;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   pinnedList: DogIntelligenceProfile[];
@@ -89,6 +109,8 @@ function IntelligenceTableWithTips({
   sortKey,
   sortDir,
   rankDimension,
+  activeInstinct,
+  rankLabelOverride,
   toggleRankSort,
   toggleSort,
   pinnedList,
@@ -101,9 +123,14 @@ function IntelligenceTableWithTips({
   const selectedDim = activeSortDim
     ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
     : null;
+  const hasLeadingCol = Boolean(selectedDim || activeInstinct);
   const remainingDimensions = selectedDim
     ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
     : INTELLIGENCE_DIMENSIONS;
+  const rankTipLabel = rankLabelOverride ? `${rankLabelOverride} rank` : `${rankDimMeta.label} rank`;
+  const rankDescription = rankLabelOverride
+    ? `Rank by ${rankLabelOverride.toLowerCase()} — click to sort by rank.`
+    : `Rank by ${rankDimMeta.label.toLowerCase()} — click to sort by rank.`;
 
   const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number], isSelected = false) => (
     <IntelligenceColumnHeader
@@ -134,7 +161,7 @@ function IntelligenceTableWithTips({
         tabIndex={0}
         aria-label="Breed rankings table — scroll to browse all breeds"
       >
-        <table className={`intelligence-table${selectedDim ? ' has-sorted-col' : ''}`}>
+        <table className={`intelligence-table${hasLeadingCol ? ' has-sorted-col' : ''}`}>
           <thead onMouseLeave={() => tipContext?.hideTip()}>
             <tr>
               <th
@@ -144,9 +171,9 @@ function IntelligenceTableWithTips({
                 style={{ width: 36 }}
               />
               <IntelligenceColumnHeader
-                label={rankDimension === 'iq' ? 'IQ #' : '#'}
-                tipLabel={`${rankDimMeta.label} rank`}
-                description={`Rank by ${rankDimMeta.label.toLowerCase()} — click to sort by rank.`}
+                label={!rankLabelOverride && rankDimension === 'iq' ? 'IQ #' : '#'}
+                tipLabel={rankTipLabel}
+                description={rankDescription}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
                 onClick={toggleRankSort}
                 ariaSort={
@@ -160,6 +187,25 @@ function IntelligenceTableWithTips({
                 style={{ width: 36 }}
               />
               {selectedDim && renderDimHeader(selectedDim, true)}
+              {!selectedDim && activeInstinct && (
+                <IntelligenceColumnHeader
+                  key={`inst-col-${activeInstinct.key}`}
+                  label={activeInstinct.label}
+                  tipLabel={`${activeInstinct.label} instinct`}
+                  description={activeInstinct.description}
+                  sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
+                  onClick={toggleRankSort}
+                  ariaSort={
+                    sortKey === 'rank'
+                      ? sortDir === 1
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                  className="is-sorted-col is-sticky-col is-sticky-col--sorted"
+                  style={{ width: 76 }}
+                />
+              )}
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
                 style={{ minWidth: 140 }}
@@ -189,6 +235,8 @@ function DesktopBreedTable({
   sortKey,
   sortDir,
   rankDimension,
+  activeInstinct,
+  rankLabelOverride,
   getRank,
   toggleRankSort,
   toggleSort,
@@ -199,6 +247,8 @@ function DesktopBreedTable({
   sortKey: SortKey;
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
+  activeInstinct?: ActiveInstinctColumn | null;
+  rankLabelOverride?: string | null;
   getRank: (breed: string) => number;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
@@ -267,6 +317,24 @@ function DesktopBreedTable({
             className="is-sorted-col is-sticky-col is-sticky-col--sorted"
           />
         )}
+        {!selectedDim && activeInstinct && (
+          <td
+            key={`inst-cell-${activeInstinct.key}`}
+            className="intelligence-score-cell is-sorted-col is-sticky-col is-sticky-col--sorted"
+            style={{
+              backgroundColor: getTraitIntensityStyle(
+                activeInstinct.hue,
+                profile.instinctScores[activeInstinct.key],
+                { floor: 1, ceiling: 10 }
+              ).cellBackground,
+            }}
+          >
+            <IntelligenceBar
+              value={profile.instinctScores[activeInstinct.key]}
+              hue={activeInstinct.hue}
+            />
+          </td>
+        )}
         <td className="intelligence-breed intelligence-breed--tip is-sticky-col is-sticky-col--breed is-sticky-edge">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
           <button
@@ -295,6 +363,8 @@ function DesktopBreedTable({
       sortKey={sortKey}
       sortDir={sortDir}
       rankDimension={rankDimension}
+      activeInstinct={activeInstinct}
+      rankLabelOverride={rankLabelOverride}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       pinnedList={pinnedList}
@@ -318,6 +388,7 @@ export default function BreedIntelligenceTable() {
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [activeFilters, setActiveFilters] = useState<Set<TableFilterKey>>(() => new Set());
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
+  const [userChoseDimension, setUserChoseDimension] = useState(false);
   const breedTip = useBreedDetailTip();
 
   const toggleSort = (key: IntelligenceDimension) => {
@@ -351,6 +422,39 @@ export default function BreedIntelligenceTable() {
 
   const clearPins = () => setPinned(new Set());
 
+  const selectedInstincts = useMemo(
+    () =>
+      [...activeFilters]
+        .filter((k) => k.startsWith('inst:'))
+        .map((k) => k.slice(5) as InstinctSubtype),
+    [activeFilters]
+  );
+
+  const rankByInstinct =
+    selectedInstincts.length > 0 &&
+    (!sortKey || sortKey === 'rank') &&
+    (!isNarrow || !userChoseDimension);
+
+  const activeInstinct: ActiveInstinctColumn | null = useMemo(() => {
+    if (!rankByInstinct || selectedInstincts.length !== 1) return null;
+    const meta = INSTINCT_SUBTYPE_META.find((m) => m.key === selectedInstincts[0]);
+    if (!meta) return null;
+    return {
+      key: meta.key,
+      label: meta.label,
+      hue: meta.hue,
+      description: meta.description,
+    };
+  }, [rankByInstinct, selectedInstincts]);
+
+  const rankLabelOverride = useMemo(() => {
+    if (!rankByInstinct) return null;
+    const labels = selectedInstincts
+      .map((k) => INSTINCT_SUBTYPE_META.find((m) => m.key === k)?.label)
+      .filter(Boolean);
+    return labels.length === 1 ? `${labels[0]} instinct` : `${labels.join(' + ')} instincts`;
+  }, [rankByInstinct, selectedInstincts]);
+
   const rankDimension: IntelligenceDimension = isNarrow
     ? activeDimension
     : sortKey && sortKey !== 'rank'
@@ -362,10 +466,17 @@ export default function BreedIntelligenceTable() {
     [activeFilters]
   );
 
-  const rankMap = useMemo(
-    () => computeDimensionRanks(rankDimension, filteredByBadges),
-    [rankDimension, filteredByBadges]
-  );
+  const rankMap = useMemo(() => {
+    if (rankByInstinct) {
+      return computeRanksByScorer(
+        (p) =>
+          selectedInstincts.reduce((sum, key) => sum + p.instinctScores[key], 0) /
+          selectedInstincts.length,
+        filteredByBadges
+      );
+    }
+    return computeDimensionRanks(rankDimension, filteredByBadges);
+  }, [rankByInstinct, selectedInstincts, rankDimension, filteredByBadges]);
   const getRank = (breed: string) => rankMap.get(breed) ?? 0;
 
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {
@@ -384,6 +495,7 @@ export default function BreedIntelligenceTable() {
 
   const handleActiveDimensionChange = (key: IntelligenceDimension) => {
     setActiveDimension(key);
+    setUserChoseDimension(true);
     setSortKey(null);
     setSortDir(1);
   };
@@ -393,6 +505,7 @@ export default function BreedIntelligenceTable() {
       sortKey={sortKey}
       sortDir={sortDir}
       activeDimension={activeDimension}
+      activeInstinct={activeInstinct}
       onActiveDimensionChange={handleActiveDimensionChange}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
@@ -415,6 +528,8 @@ export default function BreedIntelligenceTable() {
       sortKey={sortKey}
       sortDir={sortDir}
       rankDimension={rankDimension}
+      activeInstinct={activeInstinct}
+      rankLabelOverride={rankLabelOverride}
       getRank={getRank}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
@@ -424,7 +539,10 @@ export default function BreedIntelligenceTable() {
     />
   );
 
-  const rankDimLabel = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ?? 'Overall IQ';
+  const rankDimLabel =
+    rankLabelOverride ??
+    INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ??
+    'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
 
   return (
@@ -461,8 +579,18 @@ export default function BreedIntelligenceTable() {
 
         <IntelligenceTableFilters
           activeFilters={activeFilters}
-          onToggle={(key) => setActiveFilters((prev) => toggleTableFilter(prev, key))}
-          onClear={() => setActiveFilters(new Set())}
+          onToggle={(key) => {
+            setActiveFilters((prev) => toggleTableFilter(prev, key));
+            if (key.startsWith('inst:')) {
+              setUserChoseDimension(false);
+              setSortKey(null);
+              setSortDir(1);
+            }
+          }}
+          onClear={() => {
+            setActiveFilters(new Set());
+            setUserChoseDimension(false);
+          }}
         />
 
         <PinnedComparisonStrip
