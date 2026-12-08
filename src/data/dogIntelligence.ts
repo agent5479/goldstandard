@@ -938,20 +938,72 @@ const CATEGORY_INSTINCT_VECTORS: Record<BreedCategory, Record<InstinctSubtype, n
 };
 
 const INSTINCT_SCORE_OVERRIDES: Record<string, Partial<Record<InstinctSubtype, number>>> = {
+  // Retrievers & gundogs
   'Field Golden Retriever': { retrieve: 9.5, scent: 8.2, companion: 8.5, chase: 5.5, hunt_dig: 4.5, sled_endurance: 5.5, herding_eye: 2.5, guard: 3.5 },
   'Show Golden Retriever': { retrieve: 8.4, companion: 9.2, scent: 6.0, chase: 3.8, hunt_dig: 3.2, sled_endurance: 3.6, herding_eye: 2.0, guard: 3.0 },
   'Labrador Retriever': { retrieve: 9.2, scent: 7.6, companion: 8.8, chase: 4.5, hunt_dig: 3.8, sled_endurance: 5.0, herding_eye: 2.0, guard: 3.2 },
-  'Border Collie': { herding_eye: 9.8, chase: 7.8, retrieve: 7.5, sled_endurance: 7.5, scent: 5.0, guard: 4.0, hunt_dig: 3.5, companion: 6.0 },
+  'Flat-Coated Retriever': { retrieve: 9.0, scent: 7.2, companion: 8.6, chase: 5.2, hunt_dig: 3.8, sled_endurance: 5.4, herding_eye: 2.2, guard: 3.2 },
+  'Chesapeake Bay Retriever': { retrieve: 9.1, scent: 7.0, companion: 7.4, chase: 4.8, hunt_dig: 4.0, sled_endurance: 6.8, herding_eye: 2.2, guard: 5.8 },
+  'Nova Scotia Duck Tolling Retriever': { retrieve: 9.0, scent: 7.0, companion: 8.0, chase: 6.8, hunt_dig: 4.5, sled_endurance: 5.5, herding_eye: 3.5, guard: 3.5 },
   'Poodle (Standard)': { retrieve: 8.6, companion: 8.2, scent: 6.8, chase: 5.2, sled_endurance: 6.0, guard: 4.2, hunt_dig: 4.0, herding_eye: 2.8 },
   'Miniature Poodle': { retrieve: 7.0, companion: 8.8, scent: 5.8, chase: 4.5, sled_endurance: 3.5, guard: 3.8, hunt_dig: 4.2, herding_eye: 2.2 },
   'Toy Poodle': { retrieve: 5.8, companion: 9.2, scent: 4.8, chase: 3.8, sled_endurance: 2.2, guard: 3.2, hunt_dig: 3.8, herding_eye: 1.8 },
+  'Cocker Spaniel': { retrieve: 8.2, scent: 8.0, companion: 8.8, chase: 5.5, hunt_dig: 4.8, sled_endurance: 4.2, herding_eye: 2.2, guard: 3.0 },
+  'Springer Spaniel': { retrieve: 8.6, scent: 8.4, companion: 8.4, chase: 6.0, hunt_dig: 5.0, sled_endurance: 5.8, herding_eye: 2.5, guard: 3.2 },
+  Vizsla: { retrieve: 8.5, scent: 7.8, companion: 8.6, chase: 6.5, hunt_dig: 4.5, sled_endurance: 7.0, herding_eye: 3.0, guard: 3.5 },
+  Weimaraner: { retrieve: 8.2, scent: 7.4, companion: 8.2, chase: 7.4, hunt_dig: 4.5, sled_endurance: 7.2, herding_eye: 3.2, guard: 5.0 },
+  'Pointer (English / GSP)': { retrieve: 8.0, scent: 8.4, companion: 7.6, chase: 7.2, hunt_dig: 4.5, sled_endurance: 7.6, herding_eye: 3.5, guard: 3.8 },
+  'German Wirehaired Pointer': { retrieve: 8.2, scent: 8.5, companion: 7.2, chase: 7.0, hunt_dig: 5.5, sled_endurance: 7.5, herding_eye: 3.5, guard: 5.5 },
+  'Staffordshire Bull Terrier (Staffy)': { retrieve: 7.2, companion: 9.0, hunt_dig: 6.8, chase: 6.0, guard: 5.2, scent: 4.8, sled_endurance: 4.5, herding_eye: 2.0 },
+  'American Staffordshire Terrier': { retrieve: 7.0, companion: 8.4, hunt_dig: 6.5, chase: 6.2, guard: 6.2, scent: 4.8, sled_endurance: 5.0, herding_eye: 2.2 },
+  // Herding
+  'Border Collie': { herding_eye: 9.8, chase: 7.8, retrieve: 7.5, sled_endurance: 7.5, scent: 5.0, guard: 4.0, hunt_dig: 3.5, companion: 6.0 },
+  'NZ Heading Dog': { herding_eye: 9.7, chase: 7.5, retrieve: 6.2, sled_endurance: 8.2, scent: 5.2, guard: 4.2, hunt_dig: 3.5, companion: 5.5 },
+  'NZ Huntaway': { herding_eye: 7.2, scent: 7.6, sled_endurance: 8.4, chase: 6.0, guard: 6.2, retrieve: 4.8, hunt_dig: 4.5, companion: 6.0 },
+  Kelpie: { herding_eye: 9.5, chase: 7.6, sled_endurance: 8.4, retrieve: 6.8, scent: 5.2, guard: 5.0, hunt_dig: 5.0, companion: 5.6 },
+  'Australian Cattle Dog (Blue Heeler)': { herding_eye: 9.2, chase: 7.2, guard: 6.8, hunt_dig: 5.8, sled_endurance: 7.8, retrieve: 5.8, scent: 5.2, companion: 5.5 },
+  'Australian Shepherd': { herding_eye: 9.0, chase: 7.0, retrieve: 7.2, sled_endurance: 6.8, guard: 5.5, scent: 5.0, hunt_dig: 4.0, companion: 7.2 },
+  'Shetland Sheepdog (Sheltie)': { herding_eye: 8.4, chase: 6.2, companion: 7.8, retrieve: 6.2, guard: 4.8, scent: 4.5, sled_endurance: 4.8, hunt_dig: 3.5 },
+  'Rough / Smooth Collie': { herding_eye: 8.2, chase: 6.0, companion: 8.2, retrieve: 6.0, guard: 5.0, scent: 4.5, sled_endurance: 4.8, hunt_dig: 3.2 },
+  'Welsh Corgi (Pembroke / Cardigan)': { herding_eye: 8.0, chase: 6.0, companion: 7.8, hunt_dig: 5.0, guard: 5.2, retrieve: 5.2, scent: 4.8, sled_endurance: 4.0 },
+  // Guardians & Giants
   'German Shepherd': { guard: 9.0, herding_eye: 7.6, scent: 7.8, retrieve: 7.2, chase: 6.8, sled_endurance: 7.0, hunt_dig: 4.0, companion: 6.5 },
   'Belgian Malinois': { guard: 9.5, herding_eye: 8.0, chase: 8.4, retrieve: 8.2, scent: 7.5, sled_endurance: 8.2, hunt_dig: 4.5, companion: 5.5 },
+  Rottweiler: { guard: 9.4, companion: 6.8, retrieve: 5.8, scent: 5.5, chase: 4.8, herding_eye: 4.5, sled_endurance: 5.5, hunt_dig: 3.5 },
+  Doberman: { guard: 9.2, chase: 6.5, retrieve: 6.5, companion: 7.4, scent: 5.5, sled_endurance: 6.4, herding_eye: 4.0, hunt_dig: 3.5 },
+  'Cane Corso': { guard: 9.4, companion: 6.2, chase: 5.2, retrieve: 5.0, scent: 4.8, sled_endurance: 4.8, herding_eye: 3.2, hunt_dig: 3.5 },
+  'Rhodesian Ridgeback': { guard: 8.0, chase: 8.2, scent: 6.8, sled_endurance: 7.4, companion: 6.4, retrieve: 4.2, hunt_dig: 4.2, herding_eye: 2.8 },
+  'Great Dane': { guard: 7.4, companion: 8.0, chase: 4.2, scent: 4.2, retrieve: 4.0, sled_endurance: 3.8, hunt_dig: 2.5, herding_eye: 2.2 },
+  'Bernese Mountain Dog': { guard: 6.8, companion: 8.6, sled_endurance: 6.2, retrieve: 5.2, scent: 4.8, chase: 3.2, hunt_dig: 3.0, herding_eye: 2.8 },
+  Newfoundland: { guard: 6.5, companion: 8.8, retrieve: 7.2, sled_endurance: 6.0, scent: 4.5, chase: 2.5, hunt_dig: 2.5, herding_eye: 2.0 },
+  'Great Pyrenees (Pyrenean Mountain Dog)': { guard: 9.4, companion: 6.2, sled_endurance: 6.0, scent: 4.8, chase: 3.5, retrieve: 3.0, hunt_dig: 3.5, herding_eye: 3.0 },
+  // Sighthounds
+  Greyhound: { chase: 9.8, sled_endurance: 5.0, companion: 6.5, scent: 3.2, retrieve: 2.8, hunt_dig: 3.5, guard: 2.2, herding_eye: 2.5 },
+  Whippet: { chase: 9.5, companion: 7.5, sled_endurance: 4.8, retrieve: 4.0, scent: 3.5, hunt_dig: 3.8, guard: 2.2, herding_eye: 2.5 },
+  'Italian Greyhound': { chase: 8.2, companion: 8.4, sled_endurance: 3.0, retrieve: 3.2, scent: 3.2, hunt_dig: 3.2, guard: 2.0, herding_eye: 2.0 },
+  Saluki: { chase: 9.6, sled_endurance: 7.8, scent: 4.2, companion: 5.2, retrieve: 2.5, hunt_dig: 3.5, guard: 3.2, herding_eye: 2.5 },
+  // Scenthounds
   Beagle: { scent: 9.6, companion: 7.4, chase: 6.2, hunt_dig: 5.8, sled_endurance: 6.5, retrieve: 4.0, guard: 2.5, herding_eye: 2.0 },
   Bloodhound: { scent: 9.9, sled_endurance: 7.2, companion: 6.0, chase: 4.5, hunt_dig: 4.2, retrieve: 3.0, guard: 3.2, herding_eye: 1.8 },
-  Greyhound: { chase: 9.8, sled_endurance: 5.0, companion: 6.5, scent: 3.2, retrieve: 2.8, hunt_dig: 3.5, guard: 2.2, herding_eye: 2.5 },
+  'Basset Hound': { scent: 9.5, companion: 7.6, hunt_dig: 5.2, chase: 4.0, sled_endurance: 4.2, retrieve: 3.0, guard: 2.8, herding_eye: 1.8 },
+  Dachshund: { hunt_dig: 9.0, scent: 8.4, chase: 6.5, companion: 7.4, guard: 4.8, sled_endurance: 4.2, retrieve: 3.2, herding_eye: 2.0 },
+  'Miniature Dachshund': { hunt_dig: 8.6, scent: 8.0, chase: 6.0, companion: 8.0, guard: 4.6, sled_endurance: 3.2, retrieve: 3.0, herding_eye: 1.8 },
+  // Terriers
   'Jack Russell Terrier': { hunt_dig: 9.6, chase: 8.2, scent: 6.8, sled_endurance: 6.2, retrieve: 5.5, guard: 4.8, companion: 5.5, herding_eye: 3.0 },
+  'Border Terrier': { hunt_dig: 9.0, chase: 7.4, scent: 6.8, sled_endurance: 6.0, companion: 6.8, retrieve: 4.8, guard: 4.2, herding_eye: 3.8 },
+  'Airedale Terrier': { hunt_dig: 8.6, guard: 7.2, chase: 7.2, scent: 6.8, retrieve: 6.2, sled_endurance: 6.2, companion: 6.0, herding_eye: 3.2 },
+  'Miniature Schnauzer': { hunt_dig: 7.8, guard: 6.2, companion: 7.8, chase: 6.2, scent: 5.5, retrieve: 5.2, sled_endurance: 4.2, herding_eye: 2.8 },
+  // Spitz
   'Siberian Husky': { sled_endurance: 9.8, chase: 8.0, hunt_dig: 6.5, scent: 5.5, guard: 3.5, companion: 5.2, retrieve: 2.8, herding_eye: 3.2 },
+  'Alaskan Malamute': { sled_endurance: 9.6, chase: 7.2, hunt_dig: 6.2, guard: 5.2, scent: 5.2, companion: 5.8, retrieve: 2.8, herding_eye: 2.8 },
+  Samoyed: { sled_endurance: 8.8, companion: 7.8, chase: 6.0, hunt_dig: 5.2, scent: 4.8, guard: 4.0, retrieve: 3.8, herding_eye: 4.2 },
+  'Shiba Inu': { sled_endurance: 7.0, guard: 6.8, chase: 7.4, hunt_dig: 6.2, scent: 5.8, companion: 4.8, retrieve: 2.5, herding_eye: 2.5 },
+  Basenji: { chase: 7.8, hunt_dig: 7.4, scent: 6.5, sled_endurance: 6.4, guard: 4.8, companion: 5.0, retrieve: 2.8, herding_eye: 2.5 },
+  // Small
+  'Cavalier King Charles Spaniel': { companion: 9.6, retrieve: 5.0, scent: 5.2, chase: 4.2, hunt_dig: 3.2, guard: 2.2, sled_endurance: 2.5, herding_eye: 1.8 },
+  'French Bulldog': { companion: 9.2, guard: 4.2, hunt_dig: 4.0, chase: 3.5, retrieve: 3.8, scent: 3.5, sled_endurance: 2.0, herding_eye: 1.8 },
+  Pug: { companion: 9.2, scent: 3.8, hunt_dig: 3.2, chase: 3.0, retrieve: 3.5, guard: 3.0, sled_endurance: 1.8, herding_eye: 1.5 },
+  Chihuahua: { companion: 8.6, guard: 5.4, hunt_dig: 4.5, chase: 4.0, scent: 4.0, retrieve: 3.0, sled_endurance: 2.0, herding_eye: 1.8 },
 };
 
 const INSTINCT_KEYS: InstinctSubtype[] = [
@@ -986,9 +1038,32 @@ export function buildInstinctScores(
     if (segmentWeight !== undefined) {
       val = Math.max(val, scores.inst * (0.7 + segmentWeight * 0.3));
     }
-    if (key === 'guard') val = (val + scores.prot) / 2;
-    if (key === 'companion') val = (val + scores.ei) / 2;
-    if (key === 'sled_endurance') val = val * 0.8 + scores.work * 0.2;
+    switch (key) {
+      case 'herding_eye':
+        val = val * 0.78 + scores.iq * 0.12 + scores.inst * 0.1;
+        break;
+      case 'chase':
+        val = val * 0.78 + scores.inst * 0.14 + scores.work * 0.08;
+        break;
+      case 'scent':
+        val = val * 0.8 + scores.inst * 0.12 + scores.work * 0.08;
+        break;
+      case 'guard':
+        val = (val + scores.prot) / 2;
+        break;
+      case 'retrieve':
+        val = val * 0.75 + scores.work * 0.15 + scores.ei * 0.1;
+        break;
+      case 'hunt_dig':
+        val = val * 0.78 + scores.work * 0.12 + scores.dom * 0.1;
+        break;
+      case 'sled_endurance':
+        val = val * 0.78 + scores.work * 0.22;
+        break;
+      case 'companion':
+        val = (val + scores.ei) / 2;
+        break;
+    }
     result[key] = roundScore(val);
   }
 

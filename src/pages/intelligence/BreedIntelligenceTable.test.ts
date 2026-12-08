@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeDimensionRanks, computeRanksByScorer, getBreedFamily } from './BreedIntelligenceTable';
+import { matchesTableFilters, type TableFilterKey } from './IntelligenceTableFilters';
 import type { DogIntelligenceProfile } from '../../data/dogIntelligence';
 
 function makeProfile(breed: string, rank: number, iq: number): DogIntelligenceProfile {
@@ -108,5 +109,14 @@ describe('computeDimensionRanks', () => {
     ]);
     expect(ranks.get('Belgian Malinois')).toBe(1);
     expect(ranks.get('Bloodhound')).toBe(2);
+  });
+
+  it('does not exclude lower-scoring breeds when multiple instinct filters are selected', () => {
+    const lowPair = makeProfile('Pug', 1, 4.6);
+    lowPair.instinctScores.chase = 3.0;
+    lowPair.instinctScores.scent = 3.8;
+
+    const filters = new Set<TableFilterKey>(['inst:chase', 'inst:scent']);
+    expect(matchesTableFilters(lowPair, filters)).toBe(true);
   });
 });

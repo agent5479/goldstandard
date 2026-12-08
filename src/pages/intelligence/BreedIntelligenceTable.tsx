@@ -82,10 +82,16 @@ export function computeDimensionRanks(
 }
 
 interface ActiveInstinctColumn {
-  key: InstinctSubtype;
+  keys: InstinctSubtype[];
   label: string;
+  shortLabel: string;
   hue: string;
   description: string;
+}
+
+function getInstinctColumnScore(profile: DogIntelligenceProfile, keys: InstinctSubtype[]): number {
+  const sum = keys.reduce((acc, k) => acc + profile.instinctScores[k], 0);
+  return Math.round((sum / keys.length) * 10) / 10;
 }
 
 interface IntelligenceTableWithTipsProps {
@@ -189,9 +195,9 @@ function IntelligenceTableWithTips({
               {selectedDim && renderDimHeader(selectedDim, true)}
               {!selectedDim && activeInstinct && (
                 <IntelligenceColumnHeader
-                  key={`inst-col-${activeInstinct.key}`}
-                  label={activeInstinct.label}
-                  tipLabel={`${activeInstinct.label} instinct`}
+                  key={`inst-col-${activeInstinct.keys.join('-')}`}
+                  label={activeInstinct.shortLabel}
+                  tipLabel={activeInstinct.label}
                   description={activeInstinct.description}
                   sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
                   onClick={toggleRankSort}
@@ -319,18 +325,18 @@ function DesktopBreedTable({
         )}
         {!selectedDim && activeInstinct && (
           <td
-            key={`inst-cell-${activeInstinct.key}`}
+            key={`inst-cell-${activeInstinct.keys.join('-')}`}
             className="intelligence-score-cell is-sorted-col is-sticky-col is-sticky-col--sorted"
             style={{
               backgroundColor: getTraitIntensityStyle(
                 activeInstinct.hue,
-                profile.instinctScores[activeInstinct.key],
+                getInstinctColumnScore(profile, activeInstinct.keys),
                 { floor: 1, ceiling: 10 }
               ).cellBackground,
             }}
           >
             <IntelligenceBar
-              value={profile.instinctScores[activeInstinct.key]}
+              value={getInstinctColumnScore(profile, activeInstinct.keys)}
               hue={activeInstinct.hue}
             />
           </td>
@@ -436,14 +442,27 @@ export default function BreedIntelligenceTable() {
     (!isNarrow || !userChoseDimension);
 
   const activeInstinct: ActiveInstinctColumn | null = useMemo(() => {
-    if (!rankByInstinct || selectedInstincts.length !== 1) return null;
-    const meta = INSTINCT_SUBTYPE_META.find((m) => m.key === selectedInstincts[0]);
-    if (!meta) return null;
+    if (!rankByInstinct || selectedInstincts.length === 0) return null;
+    const metas = selectedInstincts
+      .map((k) => INSTINCT_SUBTYPE_META.find((m) => m.key === k))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m));
+    if (metas.length === 0) return null;
+    if (metas.length === 1) {
+      return {
+        keys: [metas[0].key],
+        label: `${metas[0].label} instinct`,
+        shortLabel: metas[0].label,
+        hue: metas[0].hue,
+        description: metas[0].description,
+      };
+    }
+    const joined = metas.map((m) => m.label).join(' + ');
     return {
-      key: meta.key,
-      label: meta.label,
-      hue: meta.hue,
-      description: meta.description,
+      keys: metas.map((m) => m.key),
+      label: `${joined} (avg)`,
+      shortLabel: metas.length === 2 ? joined : `${metas.length} instincts`,
+      hue: metas[0].hue,
+      description: `Average score across ${joined}.`,
     };
   }, [rankByInstinct, selectedInstincts]);
 

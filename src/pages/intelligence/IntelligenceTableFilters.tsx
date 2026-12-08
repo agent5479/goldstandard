@@ -40,8 +40,15 @@ export function matchesTableFilters(
 ): boolean {
   if (filters.size === 0) return true;
 
+  const instFilterCount = [...filters].filter((f) => f.startsWith('inst:')).length;
+
   for (const filter of filters) {
     if (filter.startsWith('inst:')) {
+      if (instFilterCount > 1) {
+        // When multiple instincts are selected, rank all breeds by combined instinct score
+        // rather than excluding breeds below a high single-instinct threshold.
+        continue;
+      }
       const key = filter.slice(5) as InstinctSubtype;
       const hasSegment = profile.instinctSegments.some(
         (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT

@@ -15,10 +15,16 @@ import BreedDetailSheet from './BreedDetailSheet';
 type SortKey = IntelligenceDimension | 'rank' | null;
 
 interface ActiveInstinctDisplay {
-  key: InstinctSubtype;
+  keys: InstinctSubtype[];
   label: string;
+  shortLabel: string;
   hue: string;
   description: string;
+}
+
+function getInstinctDisplayScore(profile: DogIntelligenceProfile, keys: InstinctSubtype[]): number {
+  const sum = keys.reduce((acc, k) => acc + profile.instinctScores[k], 0);
+  return Math.round((sum / keys.length) * 10) / 10;
 }
 
 interface BreedIntelligenceTableNarrowProps {
@@ -48,7 +54,9 @@ function renderNarrowRow(
   togglePin: (breed: string) => void,
   onOpenDetail: (name: string, breedKeys: string[]) => void
 ): ReactNode {
-  const instinctVal = activeInstinct ? profile.instinctScores[activeInstinct.key] : undefined;
+  const instinctVal = activeInstinct
+    ? getInstinctDisplayScore(profile, activeInstinct.keys)
+    : undefined;
 
   return (
     <tr
@@ -163,8 +171,8 @@ export default function BreedIntelligenceTableNarrow({
               <th className="intelligence-breed-col">Breed</th>
               <th className="intelligence-narrow-actions-col" aria-label="Pin" />
               <IntelligenceColumnHeader
-                label={activeInstinct ? activeInstinct.label : activeDim.shortLabel}
-                tipLabel={activeInstinct ? `${activeInstinct.label} instinct` : activeDim.label}
+                label={activeInstinct ? activeInstinct.shortLabel : activeDim.shortLabel}
+                tipLabel={activeInstinct ? activeInstinct.label : activeDim.label}
                 description={activeInstinct ? activeInstinct.description : activeDim.description}
                 sortIndicator={!activeInstinct && sortKey === activeDimension ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
                 onClick={activeInstinct ? toggleRankSort : () => toggleSort(activeDimension)}
