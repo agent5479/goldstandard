@@ -52,7 +52,8 @@ export default function IntelligencePage() {
         <div className="section-inner">
           <p className="section-label">Purebred rankings</p>
           <h2>Breed intelligence table</h2>
-          <p>
+          <BreedIntelligenceTable />
+          <p className="intelligence-table-methodology">
             Overall IQ draws on Stanley Coren&apos;s obedience/working intelligence rankings for the top tier.
             Cognitive sub-scores are expert-informed estimates; dominance, protectiveness, and neuroticism are
             breed-type estimates from temperament data — useful for comparison, not fixed labels for any dog.
@@ -60,7 +61,6 @@ export default function IntelligencePage() {
             notes. Breeds outside Coren&apos;s obedience evaluation are placed using known tendencies and relationships
             to ranked breeds in the same category.
           </p>
-          <BreedIntelligenceTable />
         </div>
       </section>
 

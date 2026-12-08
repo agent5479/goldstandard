@@ -6,7 +6,9 @@ import {
   findIntelligenceByBreedName,
   getNeuroPatternSignals,
   INSTINCT_SUBTYPE_META,
+  INTELLIGENCE_DIMENSIONS,
   scoreBoundsFor,
+  type DogIntelligenceProfile,
   type NeuroPattern,
   type TraitSegment,
   VOCAL_HUE,
@@ -344,6 +346,98 @@ function LifePhaseCard({ breedName }: { breedName: string }) {
   );
 }
 
+function buildDimensionJustification(
+  dimKey: (typeof INTELLIGENCE_DIMENSIONS)[number]['key'],
+  profile: DogIntelligenceProfile,
+  categoryLabel: string
+): string {
+  const s = profile.scores;
+  const topInstinct = profile.instinctSegments[0]?.label ?? 'category drive';
+  switch (dimKey) {
+    case 'iq':
+      return profile.source === 'coren'
+        ? 'Anchored to Coren obedience/working baseline.'
+        : `Estimated from ${categoryLabel.toLowerCase()} kinship & line focus.`;
+    case 'inst':
+      return `Driven primarily by ${topInstinct.toLowerCase()} (${s.inst.toFixed(1)}/10).`;
+    case 'adapt':
+      return s.adapt >= 8
+        ? 'Fast environmental problem-solver; self-tasks if under-worked.'
+        : s.adapt >= 6
+          ? 'Steady day-to-day adaptability with clear routine.'
+          : 'Prefers predictable structure over novel problem-solving.';
+    case 'work':
+      return s.work >= 8
+        ? 'High operational stamina; needs structured daily jobs.'
+        : s.work >= 6
+          ? 'Balanced working stamina for regular training.'
+          : 'Moderate/lower endurance; shorter sessions land best.';
+    case 'ei':
+      return s.ei >= 8
+        ? 'Strongly handler-attuned; reads tone and mood closely.'
+        : 'More independent emotional baseline; less approval-driven.';
+    case 'si':
+      return s.si >= 8
+        ? 'High social/environmental reading across dogs and people.'
+        : 'Selective or straightforward social cue reading.';
+    case 'dom':
+      return s.dom >= 7
+        ? 'Assertive boundary-tester; earned access matters early.'
+        : s.dom <= 4
+          ? 'Low hierarchy assertion; cooperative with calm leadership.'
+          : 'Moderate assertiveness; responds to consistent thresholds.';
+    case 'prot':
+      return s.prot >= 7
+        ? 'Strong territorial/guardian vigilance.'
+        : 'Low guarding drive; greets or observes without patrol focus.';
+    case 'neuro':
+      return s.neuro >= 6.5
+        ? 'Higher stress-loop/startle risk; avoid harsh frustration.'
+        : 'Stable baseline; tolerates fair, matter-of-fact resets.';
+    case 'vocal':
+      return s.vocal >= 7
+        ? 'Naturally vocal (alerting, baying, or commentary).'
+        : 'Quieter baseline unless aroused or frustrated.';
+  }
+}
+
+function TraitEvaluationCard({
+  profile,
+  categoryLabel,
+  trainerSummary,
+}: {
+  profile: DogIntelligenceProfile;
+  categoryLabel: string;
+  trainerSummary: string;
+}) {
+  return (
+    <DetailCard title="📊 Trait evaluations & justification">
+      <p className="intelligence-trait-eval-basis">
+        {profile.source === 'coren'
+          ? 'Coren obedience/working baseline combined with expert-informed temperament estimates.'
+          : 'Expert-informed estimate calibrated from category baselines, line selection, and kinship to Coren-ranked breeds.'}{' '}
+        {trainerSummary}
+      </p>
+      <div className="intelligence-trait-eval-grid">
+        {INTELLIGENCE_DIMENSIONS.map((dim) => {
+          const val = profile.scores[dim.key];
+          return (
+            <div key={dim.key} className="intelligence-trait-eval-item">
+              <div className="intelligence-trait-eval-head">
+                <span className="intelligence-trait-eval-name">{dim.label}</span>
+                <span className="intelligence-trait-eval-score">{val.toFixed(1)}/10</span>
+              </div>
+              <p className="intelligence-trait-eval-note">
+                {buildDimensionJustification(dim.key, profile, categoryLabel)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </DetailCard>
+  );
+}
+
 function VocalCard({ vocalScore }: { vocalScore: number }) {
   const bounds = scoreBoundsFor('vocal');
   const barFill = getTraitIntensityStyle(VOCAL_HUE, vocalScore, bounds).barFill;
@@ -415,6 +509,14 @@ function BreedDetailCardGrid({
       <AxisCard breed={breed} axis="personality" title="🧠 Personality & drive" />
       <AxisCard breed={breed} axis="working" title="⚡ Working style & energy" />
       <AxisCard breed={breed} axis="physical" title="💪 Physical build & size" />
+
+      {intelligenceProfile && (
+        <TraitEvaluationCard
+          profile={intelligenceProfile}
+          categoryLabel={category.label}
+          trainerSummary={getBreedClientMixTraitLabel(breed.name)}
+        />
+      )}
 
       {intelligenceProfile ? (
         <DetailCard title="🎯 Instinct composition">

@@ -4,10 +4,13 @@ import {
   type DogIntelligenceProfile,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
+import { computeMixIntelligence } from '../../utils/intelligenceMix';
 
 interface PinnedComparisonStripProps {
   pinnedList: DogIntelligenceProfile[];
   getRank: (breed: string) => number;
+  isMongrelMode: boolean;
+  onToggleMongrelMode: (next: boolean) => void;
   onUnpin: (breed: string) => void;
   onClearPins: () => void;
 }
@@ -34,22 +37,47 @@ const DIMENSION_ICONS: Record<IntelligenceDimension, string> = {
   vocal: '🗣️',
 };
 
+function getMongrelFractions(count: number, primaryThreeIndex: number): number[] {
+  if (count === 2) return [0.5, 0.5];
+  if (count === 3) {
+    const idx = primaryThreeIndex % 3;
+    return [0, 1, 2].map((i) => (i === idx ? 0.5 : 0.25));
+  }
+  if (count === 4) return [0.25, 0.25, 0.25, 0.25];
+  return [];
+}
+
 export default function PinnedComparisonStrip({
   pinnedList,
   getRank,
+  isMongrelMode,
+  onToggleMongrelMode,
   onUnpin,
   onClearPins,
 }: PinnedComparisonStripProps) {
   const [showAllDimensions, setShowAllDimensions] = useState(false);
+  const [primaryThreeIndex, setPrimaryThreeIndex] = useState(2);
 
   if (pinnedList.length < 2) return null;
 
+  const activeBreeds = isMongrelMode ? pinnedList.slice(0, 4) : pinnedList;
+  const fractions = isMongrelMode ? getMongrelFractions(activeBreeds.length, primaryThreeIndex) : [];
+  const mixResult =
+    isMongrelMode && activeBreeds.length >= 2 && activeBreeds.length <= 4
+      ? computeMixIntelligence(
+          activeBreeds.map((p, i) => ({ breed: p.breed, fraction: fractions[i] }))
+        )
+      : null;
+  const mixRangeByDim = new Map(
+    mixResult?.valid ? mixResult.ranges.map((r) => [r.dimension, r]) : []
+  );
+
   const breedColors = new Map<string, string>(
-    pinnedList.map((p, idx) => [p.breed, BREED_COMPARE_PALETTE[idx % BREED_COMPARE_PALETTE.length]])
+    activeBreeds.map((p, idx) => [p.breed, BREED_COMPARE_PALETTE[idx % BREED_COMPARE_PALETTE.length]])
   );
 
   const rankedSpreads = INTELLIGENCE_DIMENSIONS.map((dim) => {
-    const values = pinnedList.map((p) => p.scores[dim.key]);
+    const values = activeBreeds.map((p) => p.scores[dim.key]);
     const min = Math.min(...values);
     const max = Math.max(...values);
     return { dim, spread: +(max - min).toFixed(1), max };
@@ -67,15 +95,31 @@ export default function PinnedComparisonStrip({
       <div className="intelligence-compare-header">
         <div className="intelligence-compare-title-group">
           <span className="intelligence-compare-title">
-            Side-by-side comparison ({pinnedList.length} pinned)
+            {isMongrelMode
+              ? `Mongrel probability forecast (${activeBreeds.length}/4 breeds)`
+              : `Side-by-side comparison (${activeBreeds.length} pinned)`}
           </span>
           <span className="intelligence-compare-subtitle">
-            {showAllDimensions
-              ? 'Showing all 10 dimensions'
-              : 'Showing largest differences first'}
+            {isMongrelMode
+              ? activeBreeds.length === 3
+                ? '25% / 25% / 50% mix — click a breed % to assign the 50% primary'
+                : activeBreeds.length === 2
+                  ? '50% / 50% equal split'
+                  : '25% each (4-way mix)'
+              : showAllDimensions
+                ? 'Showing all 10 dimensions'
+                : 'Showing largest differences first'}
           </span>
         </div>
         <div className="intelligence-compare-actions">
+          <label className="intelligence-mongrel-toggle">
+            <input
+              type="checkbox"
+              checked={isMongrelMode}
+              onChange={(e) => onToggleMongrelMode(e.target.checked)}
+            />
+            <span>Are you investigating a mongrel?</span>
+          </label>
           <button
             type="button"
             className="intelligence-compare-toggle-btn"
@@ -90,8 +134,9 @@ export default function PinnedComparisonStrip({
       </div>
 
       <div className="intelligence-compare-breeds">
-        {pinnedList.map((p) => {
+        {activeBreeds.map((p, idx) => {
           const breedColor = breedColors.get(p.breed) ?? BREED_COMPARE_PALETTE[0];
+          const sharePct = isMongrelMode ? Math.round((fractions[idx] ?? 0) * 100) : null;
           return (
             <div
               key={p.breed}
@@ -105,7 +150,22 @@ export default function PinnedComparisonStrip({
               />
               <span className="intelligence-compare-chip-rank">#{getRank(p.breed)}</span>
               <span className="intelligence-compare-chip-name">{p.breed}</span>
-              <span className="intelligence-compare-chip-size">{p.sizeClass}</span>
+              {sharePct !== null ? (
+                activeBreeds.length === 3 ? (
+                  <button
+                    type="button"
+                    className={`intelligence-compare-share-btn${sharePct === 50 ? ' is-primary' : ''}`}
+                    onClick={() => setPrimaryThreeIndex(idx)}
+                    title="Click to assign 50% primary share to this breed"
+                  >
+                    {sharePct}%
+                  </button>
+                ) : (
+                  <span className="intelligence-compare-share-pill">{sharePct}%</span>
+                )
+              ) : (
+                <span className="intelligence-compare-chip-size">{p.sizeClass}</span>
+              )}
               <button
                 type="button"
                 className="intelligence-compare-chip-remove"
@@ -121,61 +181,95 @@ export default function PinnedComparisonStrip({
       </div>
 
       <div className="intelligence-compare-chart-grid">
-        {displayDimensions.map(({ dim, spread, max }) => (
-          <div
-            key={dim.key}
-            className="intelligence-compare-diff-card"
-            style={{ borderTopColor: dim.color }}
-          >
-            <div className="intelligence-compare-diff-head">
-              <span className="intelligence-compare-diff-dim">
-                <span aria-hidden="true">{DIMENSION_ICONS[dim.key]}</span> {dim.label}
-              </span>
-              <span
-                className="intelligence-compare-diff-spread"
-                style={{
-                  backgroundColor: `color-mix(in srgb, ${dim.color} 16%, transparent)`,
-                  color: 'var(--text)',
-                }}
-              >
-                {spread > 0 ? `Diff ${spread.toFixed(1)}` : 'Tied'}
-              </span>
-            </div>
+        {displayDimensions.map(({ dim, spread, max }) => {
+          const mixRange = mixRangeByDim.get(dim.key);
+          return (
+            <div
+              key={dim.key}
+              className="intelligence-compare-diff-card"
+              style={{ borderTopColor: dim.color }}
+            >
+              <div className="intelligence-compare-diff-head">
+                <span className="intelligence-compare-diff-dim">
+                  <span aria-hidden="true">{DIMENSION_ICONS[dim.key]}</span> {dim.label}
+                </span>
+                <span
+                  className="intelligence-compare-diff-spread"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${dim.color} 16%, transparent)`,
+                    color: 'var(--text)',
+                  }}
+                >
+                  {spread > 0 ? `Diff ${spread.toFixed(1)}` : 'Tied'}
+                </span>
+              </div>
 
-            <div className="intelligence-compare-bar-list">
-              {pinnedList.map((p) => {
-                const val = p.scores[dim.key];
-                const isLeader = spread > 0 && val === max;
-                const breedColor = breedColors.get(p.breed) ?? BREED_COMPARE_PALETTE[0];
-                return (
-                  <div
-                    key={p.breed}
-                    className={`intelligence-compare-bar-row${isLeader ? ' is-leader' : ''}`}
-                  >
-                    <span className="intelligence-compare-bar-breed" title={p.breed}>
-                      {isLeader && (
-                        <span className="intelligence-compare-leader-star" aria-label="Highest">
-                          ★
-                        </span>
-                      )}
-                      {p.breed}
-                    </span>
-                    <span className="intelligence-compare-bar-track" aria-hidden="true">
-                      <span
-                        className="intelligence-compare-bar-fill"
-                        style={{
-                          width: `${val * 10}%`,
-                          backgroundColor: breedColor,
-                        }}
-                      />
-                    </span>
-                    <span className="intelligence-compare-bar-val">{val.toFixed(1)}</span>
+              <div className="intelligence-compare-bar-list">
+                {activeBreeds.map((p) => {
+                  const val = p.scores[dim.key];
+                  const isLeader = spread > 0 && val === max;
+                  const breedColor = breedColors.get(p.breed) ?? BREED_COMPARE_PALETTE[0];
+                  return (
+                    <div
+                      key={p.breed}
+                      className={`intelligence-compare-bar-row${isLeader ? ' is-leader' : ''}`}
+                    >
+                      <span className="intelligence-compare-bar-breed" title={p.breed}>
+                        {isLeader && (
+                          <span className="intelligence-compare-leader-star" aria-label="Highest">
+                            ★
+                          </span>
+                        )}
+                        {p.breed}
+                      </span>
+                      <span className="intelligence-compare-bar-track" aria-hidden="true">
+                        <span
+                          className="intelligence-compare-bar-fill"
+                          style={{
+                            width: `${val * 10}%`,
+                            backgroundColor: breedColor,
+                          }}
+                        />
+                      </span>
+                      <span className="intelligence-compare-bar-val">{val.toFixed(1)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {mixRange && (
+                <div className="intelligence-compare-mix-forecast">
+                  <div className="intelligence-compare-mix-head">
+                    <span>Projected mix</span>
+                    <strong>
+                      {mixRange.expected.toFixed(1)}{' '}
+                      <span className="intelligence-compare-mix-bounds">
+                        ({mixRange.likelyLow.toFixed(1)}–{mixRange.likelyHigh.toFixed(1)})
+                      </span>
+                    </strong>
                   </div>
-                );
-              })}
+                  <div className="intelligence-compare-mix-track" aria-hidden="true">
+                    <span
+                      className="intelligence-compare-mix-band"
+                      style={{
+                        left: `${mixRange.likelyLow * 10}%`,
+                        width: `${Math.max(4, (mixRange.likelyHigh - mixRange.likelyLow) * 10)}%`,
+                        backgroundColor: dim.color,
+                      }}
+                    />
+                    <span
+                      className="intelligence-compare-mix-dot"
+                      style={{
+                        left: `${mixRange.expected * 10}%`,
+                        borderColor: dim.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

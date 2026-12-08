@@ -36,6 +36,7 @@ interface BreedIntelligenceTableNarrowProps {
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   togglePin: (breed: string) => void;
+  pinLimitReached?: boolean;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
   getRank: (breed: string) => number;
@@ -51,6 +52,7 @@ function renderNarrowRow(
   showDivider: boolean,
   activeDimension: IntelligenceDimension,
   activeInstinct: ActiveInstinctDisplay | null | undefined,
+  pinLimitReached: boolean,
   togglePin: (breed: string) => void,
   onOpenDetail: (name: string, breedKeys: string[]) => void
 ): ReactNode {
@@ -77,6 +79,7 @@ function renderNarrowRow(
         <button
           type="button"
           className={`intelligence-pin-btn${isPinned ? ' is-pinned' : ''}`}
+          disabled={!isPinned && pinLimitReached}
           onClick={() => togglePin(profile.breed)}
           aria-pressed={isPinned}
           aria-label={isPinned ? `Unpin ${profile.breed}` : `Pin ${profile.breed}`}
@@ -111,6 +114,7 @@ export default function BreedIntelligenceTableNarrow({
   toggleRankSort,
   toggleSort,
   togglePin,
+  pinLimitReached = false,
   pinnedList,
   unpinnedList,
   getRank,
@@ -196,6 +200,7 @@ export default function BreedIntelligenceTableNarrow({
                 i === pinnedList.length - 1 && unpinnedList.length > 0,
                 activeDimension,
                 activeInstinct,
+                pinLimitReached,
                 togglePin,
                 onOpenDetail
               )
@@ -208,6 +213,7 @@ export default function BreedIntelligenceTableNarrow({
                 false,
                 activeDimension,
                 activeInstinct,
+                pinLimitReached,
                 togglePin,
                 onOpenDetail
               )

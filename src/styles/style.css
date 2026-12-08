@@ -5901,6 +5901,134 @@ body.page-intelligence {
   font-variant-numeric: tabular-nums;
 }
 
+.intelligence-mongrel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.intelligence-compare-share-btn,
+.intelligence-compare-share-pill {
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.intelligence-compare-share-btn {
+  cursor: pointer;
+}
+
+.intelligence-compare-share-btn.is-primary {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff;
+}
+
+.intelligence-compare-mix-forecast {
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border);
+}
+
+.intelligence-compare-mix-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.7rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.intelligence-compare-mix-bounds {
+  font-weight: 500;
+  color: var(--light-text);
+}
+
+.intelligence-compare-mix-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.1);
+}
+
+.intelligence-compare-mix-band {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 999px;
+  opacity: 0.38;
+}
+
+.intelligence-compare-mix-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--forest);
+  transform: translate(-50%, -50%);
+}
+
+.intelligence-table-methodology {
+  margin-top: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--light-text);
+  line-height: 1.55;
+}
+
+.intelligence-trait-eval-basis {
+  font-size: 0.76rem;
+  color: var(--light-text);
+  margin: 0 0 0.55rem;
+  line-height: 1.45;
+}
+
+.intelligence-trait-eval-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+}
+
+.intelligence-trait-eval-item {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+
+.intelligence-trait-eval-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.intelligence-trait-eval-score {
+  color: var(--forest);
+}
+
+.intelligence-trait-eval-note {
+  margin: 0.18rem 0 0;
+  font-size: 0.69rem;
+  line-height: 1.35;
+  color: var(--light-text);
+}
+
 /* Sticky left columns & sorted column highlight on desktop table */
 .intelligence-table th.is-sticky-col,
 .intelligence-table td.is-sticky-col {

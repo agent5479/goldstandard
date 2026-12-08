@@ -248,6 +248,7 @@ function DesktopBreedTable({
   toggleRankSort,
   toggleSort,
   togglePin,
+  pinLimitReached,
   pinnedList,
   unpinnedList,
 }: {
@@ -260,6 +261,7 @@ function DesktopBreedTable({
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   togglePin: (breed: string) => void;
+  pinLimitReached: boolean;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
 }) {
@@ -310,11 +312,14 @@ function DesktopBreedTable({
               type="checkbox"
               className="intelligence-detail-checkbox"
               checked={isPinned}
+              disabled={!isPinned && pinLimitReached}
               onChange={() => togglePin(profile.breed)}
               aria-label={
                 isPinned
                   ? `Unpin ${profile.breed} from top`
-                  : `Pin ${profile.breed} to top`
+                  : pinLimitReached
+                    ? `Mongrel mode limit reached (max 4 breeds)`
+                    : `Pin ${profile.breed} to top`
               }
             />
           </label>
@@ -385,6 +390,7 @@ export default function BreedIntelligenceTable() {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<TableFilterKey>>(() => new Set());
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
@@ -413,10 +419,24 @@ export default function BreedIntelligenceTable() {
   const togglePin = (breed: string) => {
     setPinned((prev) => {
       const next = new Set(prev);
-      if (next.has(breed)) next.delete(breed);
-      else next.add(breed);
+      if (next.has(breed)) {
+        next.delete(breed);
+      } else {
+        if (isMongrelMode && next.size >= 4) return prev;
+        next.add(breed);
+      }
       return next;
     });
+  };
+
+  const handleToggleMongrelMode = (nextMode: boolean) => {
+    setIsMongrelMode(nextMode);
+    if (nextMode) {
+      setPinned((prev) => {
+        if (prev.size <= 4) return prev;
+        return new Set([...prev].slice(0, 4));
+      });
+    }
   };
 
   const clearPins = () => setPinned(new Set());
@@ -522,6 +542,7 @@ export default function BreedIntelligenceTable() {
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       togglePin={togglePin}
+      pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}
       unpinnedList={unpinnedList}
       getRank={getRank}
@@ -546,6 +567,7 @@ export default function BreedIntelligenceTable() {
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       togglePin={togglePin}
+      pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}
       unpinnedList={unpinnedList}
     />
@@ -579,8 +601,18 @@ export default function BreedIntelligenceTable() {
             Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
             <strong>{rankDimLabel}</strong>
           </span>
+          <label className="intelligence-mongrel-toggle">
+            <input
+              type="checkbox"
+              checked={isMongrelMode}
+              onChange={(e) => handleToggleMongrelMode(e.target.checked)}
+            />
+            <span>Are you investigating a mongrel?</span>
+          </label>
           {pinned.size > 0 && (
-            <span className="intelligence-pin-count">{pinned.size} pinned</span>
+            <span className="intelligence-pin-count">
+              {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
+            </span>
           )}
           {pinned.size > 0 && (
             <button type="button" className="intelligence-clear-btn" onClick={clearPins}>
@@ -608,6 +640,8 @@ export default function BreedIntelligenceTable() {
         <PinnedComparisonStrip
           pinnedList={pinnedList}
           getRank={getRank}
+          isMongrelMode={isMongrelMode}
+          onToggleMongrelMode={handleToggleMongrelMode}
           onUnpin={togglePin}
           onClearPins={clearPins}
         />
