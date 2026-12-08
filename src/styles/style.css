@@ -5708,34 +5708,75 @@ body.page-intelligence {
 
 .intelligence-compare-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.intelligence-compare-title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .intelligence-compare-title {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--text);
+}
+
+.intelligence-compare-subtitle {
+  font-size: 0.72rem;
+  color: var(--light-text);
+}
+
+.intelligence-compare-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.intelligence-compare-toggle-btn {
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.intelligence-compare-toggle-btn:hover {
+  border-color: var(--forest);
 }
 
 .intelligence-compare-breeds {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
 }
 
 .intelligence-compare-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--border);
+  padding: 0.26rem 0.55rem;
+  border: 1.5px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   font-size: 0.74rem;
+}
+
+.intelligence-compare-chip-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .intelligence-compare-chip-rank {
@@ -5768,23 +5809,16 @@ body.page-intelligence {
   color: var(--text);
 }
 
-.intelligence-compare-diffs-label {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--light-text);
-  margin-bottom: 0.4rem;
-}
-
-.intelligence-compare-diff-grid {
+.intelligence-compare-chart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
 }
 
 .intelligence-compare-diff-card {
-  padding: 0.45rem 0.6rem;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
+  border-top-width: 3px;
   border-radius: 8px;
   background: var(--surface);
 }
@@ -5793,40 +5827,78 @@ body.page-intelligence {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.72rem;
+  gap: 6px;
+  font-size: 0.76rem;
   font-weight: 700;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.intelligence-compare-diff-dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .intelligence-compare-diff-spread {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
   font-size: 0.68rem;
-  color: var(--forest);
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.intelligence-compare-diff-scores {
+.intelligence-compare-bar-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
 }
 
-.intelligence-compare-diff-row {
-  display: flex;
-  justify-content: space-between;
+.intelligence-compare-bar-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) 74px 28px;
+  align-items: center;
   gap: 6px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--light-text);
 }
 
-.intelligence-compare-diff-row.is-leader {
+.intelligence-compare-bar-row.is-leader {
   color: var(--text);
   font-weight: 600;
 }
 
-.intelligence-compare-diff-breed {
+.intelligence-compare-bar-breed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.intelligence-compare-leader-star {
+  color: #d97706;
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+.intelligence-compare-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.1);
+  overflow: hidden;
+}
+
+.intelligence-compare-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.intelligence-compare-bar-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Sticky left columns & sorted column highlight on desktop table */
