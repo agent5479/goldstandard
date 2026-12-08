@@ -508,6 +508,7 @@ export interface DogIntelligenceProfile {
   sizeClass: SizeClass;
   scores: IntelligenceScores;
   instinctScores: Record<InstinctSubtype, number>;
+  neuroScores: Record<NeuroPattern, number>;
   instinctSegments: TraitSegment[];
   neuroSegments: TraitSegment[];
   source: 'coren' | 'estimated';
@@ -1070,6 +1071,363 @@ export function buildInstinctScores(
   return result;
 }
 
+const NEURO_KEYS: NeuroPattern[] = [
+  'separation',
+  'hyper_vigilant',
+  'handler_sensitive',
+  'anxious_attachment',
+  'fixation_loop',
+  'frenetic_arousal',
+  'frustration_reactive',
+  'barrier_frustration',
+  'territorial_vigilance',
+  'noise_reactive',
+  'fear_reactive',
+];
+
+const CATEGORY_NEURO_VECTORS: Record<BreedCategory, Record<NeuroPattern, number>> = {
+  clingy: {
+    separation: 6.0,
+    hyper_vigilant: 3.5,
+    handler_sensitive: 7.4,
+    anxious_attachment: 6.2,
+    fixation_loop: 3.0,
+    frenetic_arousal: 5.5,
+    frustration_reactive: 4.5,
+    barrier_frustration: 4.2,
+    territorial_vigilance: 2.8,
+    noise_reactive: 3.5,
+    fear_reactive: 3.0,
+  },
+  herding: {
+    separation: 5.2,
+    hyper_vigilant: 6.8,
+    handler_sensitive: 7.2,
+    anxious_attachment: 4.8,
+    fixation_loop: 7.8,
+    frenetic_arousal: 6.0,
+    frustration_reactive: 6.4,
+    barrier_frustration: 6.2,
+    territorial_vigilance: 5.0,
+    noise_reactive: 6.2,
+    fear_reactive: 4.2,
+  },
+  guardian: {
+    separation: 3.5,
+    hyper_vigilant: 7.4,
+    handler_sensitive: 5.2,
+    anxious_attachment: 3.0,
+    fixation_loop: 5.5,
+    frenetic_arousal: 3.8,
+    frustration_reactive: 5.2,
+    barrier_frustration: 6.5,
+    territorial_vigilance: 8.4,
+    noise_reactive: 3.8,
+    fear_reactive: 4.0,
+  },
+  giant: {
+    separation: 4.2,
+    hyper_vigilant: 5.8,
+    handler_sensitive: 4.5,
+    anxious_attachment: 3.5,
+    fixation_loop: 3.2,
+    frenetic_arousal: 2.8,
+    frustration_reactive: 3.5,
+    barrier_frustration: 4.5,
+    territorial_vigilance: 7.4,
+    noise_reactive: 3.2,
+    fear_reactive: 3.0,
+  },
+  terrier: {
+    separation: 3.8,
+    hyper_vigilant: 5.8,
+    handler_sensitive: 4.2,
+    anxious_attachment: 3.5,
+    fixation_loop: 7.4,
+    frenetic_arousal: 6.8,
+    frustration_reactive: 7.6,
+    barrier_frustration: 7.4,
+    territorial_vigilance: 5.2,
+    noise_reactive: 4.5,
+    fear_reactive: 3.2,
+  },
+  sighthound: {
+    separation: 5.8,
+    hyper_vigilant: 4.0,
+    handler_sensitive: 6.2,
+    anxious_attachment: 4.5,
+    fixation_loop: 5.8,
+    frenetic_arousal: 3.0,
+    frustration_reactive: 3.2,
+    barrier_frustration: 4.2,
+    territorial_vigilance: 2.2,
+    noise_reactive: 5.4,
+    fear_reactive: 4.8,
+  },
+  scenthound: {
+    separation: 6.4,
+    hyper_vigilant: 3.5,
+    handler_sensitive: 4.5,
+    anxious_attachment: 5.2,
+    fixation_loop: 6.2,
+    frenetic_arousal: 4.2,
+    frustration_reactive: 5.0,
+    barrier_frustration: 5.4,
+    territorial_vigilance: 3.0,
+    noise_reactive: 3.5,
+    fear_reactive: 3.0,
+  },
+  spitz: {
+    separation: 6.2,
+    hyper_vigilant: 5.4,
+    handler_sensitive: 3.8,
+    anxious_attachment: 3.2,
+    fixation_loop: 4.8,
+    frenetic_arousal: 5.5,
+    frustration_reactive: 6.8,
+    barrier_frustration: 6.8,
+    territorial_vigilance: 5.2,
+    noise_reactive: 4.2,
+    fear_reactive: 3.8,
+  },
+  small: {
+    separation: 7.2,
+    hyper_vigilant: 6.0,
+    handler_sensitive: 6.8,
+    anxious_attachment: 7.8,
+    fixation_loop: 4.5,
+    frenetic_arousal: 5.8,
+    frustration_reactive: 4.8,
+    barrier_frustration: 5.0,
+    territorial_vigilance: 5.2,
+    noise_reactive: 6.8,
+    fear_reactive: 6.4,
+  },
+};
+
+const NEURO_SCORE_OVERRIDES: Record<string, Partial<Record<NeuroPattern, number>>> = {
+  'Field Golden Retriever': {
+    handler_sensitive: 7.6,
+    frustration_reactive: 7.0,
+    frenetic_arousal: 6.8,
+    separation: 5.4,
+    anxious_attachment: 4.2,
+    barrier_frustration: 4.8,
+    fixation_loop: 4.2,
+    hyper_vigilant: 3.8,
+    territorial_vigilance: 2.5,
+    noise_reactive: 2.5,
+    fear_reactive: 2.0,
+  },
+  'Show Golden Retriever': {
+    handler_sensitive: 7.4,
+    anxious_attachment: 5.8,
+    separation: 5.5,
+    frenetic_arousal: 3.8,
+    frustration_reactive: 3.4,
+    barrier_frustration: 3.2,
+    fixation_loop: 2.5,
+    hyper_vigilant: 2.8,
+    territorial_vigilance: 2.4,
+    noise_reactive: 2.5,
+    fear_reactive: 2.0,
+  },
+  'Labrador Retriever': {
+    handler_sensitive: 7.0,
+    separation: 5.6,
+    anxious_attachment: 5.4,
+    frenetic_arousal: 6.2,
+    frustration_reactive: 5.0,
+    barrier_frustration: 4.5,
+    fear_reactive: 2.0,
+    territorial_vigilance: 2.5,
+    noise_reactive: 2.4,
+  },
+  'Border Collie': {
+    fixation_loop: 8.6,
+    handler_sensitive: 8.2,
+    hyper_vigilant: 7.6,
+    noise_reactive: 7.2,
+    frustration_reactive: 7.0,
+    anxious_attachment: 5.8,
+    separation: 5.4,
+    barrier_frustration: 6.2,
+    frenetic_arousal: 6.4,
+    fear_reactive: 4.5,
+    territorial_vigilance: 4.0,
+  },
+  'Belgian Malinois': {
+    territorial_vigilance: 8.5,
+    hyper_vigilant: 8.4,
+    fixation_loop: 8.0,
+    frustration_reactive: 7.8,
+    barrier_frustration: 7.6,
+    frenetic_arousal: 7.2,
+    handler_sensitive: 6.8,
+    separation: 4.2,
+    fear_reactive: 3.0,
+    noise_reactive: 3.5,
+  },
+  'German Shepherd': {
+    territorial_vigilance: 8.2,
+    hyper_vigilant: 7.8,
+    handler_sensitive: 7.0,
+    barrier_frustration: 7.0,
+    frustration_reactive: 6.4,
+    fixation_loop: 6.5,
+    noise_reactive: 5.2,
+    separation: 5.0,
+    fear_reactive: 4.8,
+  },
+  'Poodle (Standard)': {
+    handler_sensitive: 8.0,
+    anxious_attachment: 6.0,
+    separation: 5.8,
+    frustration_reactive: 5.8,
+    hyper_vigilant: 5.2,
+    noise_reactive: 5.0,
+    fear_reactive: 3.2,
+  },
+  'Miniature Poodle': {
+    handler_sensitive: 8.4,
+    anxious_attachment: 8.0,
+    separation: 7.6,
+    hyper_vigilant: 6.8,
+    noise_reactive: 7.0,
+    fear_reactive: 5.8,
+  },
+  'Toy Poodle': {
+    handler_sensitive: 8.6,
+    anxious_attachment: 8.6,
+    separation: 8.2,
+    hyper_vigilant: 7.2,
+    noise_reactive: 7.6,
+    fear_reactive: 6.8,
+  },
+  'Jack Russell Terrier': {
+    frustration_reactive: 8.2,
+    fixation_loop: 8.0,
+    barrier_frustration: 7.8,
+    frenetic_arousal: 7.6,
+    territorial_vigilance: 5.8,
+    fear_reactive: 2.8,
+  },
+  'Siberian Husky': {
+    separation: 7.4,
+    frustration_reactive: 7.6,
+    barrier_frustration: 7.8,
+    frenetic_arousal: 6.4,
+    handler_sensitive: 3.2,
+    fear_reactive: 3.0,
+  },
+  Greyhound: {
+    separation: 6.2,
+    noise_reactive: 5.8,
+    fear_reactive: 5.2,
+    handler_sensitive: 6.5,
+    territorial_vigilance: 2.0,
+    frustration_reactive: 2.8,
+    frenetic_arousal: 2.4,
+  },
+  Beagle: {
+    separation: 7.2,
+    fixation_loop: 7.0,
+    frustration_reactive: 5.8,
+    barrier_frustration: 5.8,
+    territorial_vigilance: 2.5,
+    fear_reactive: 2.5,
+  },
+  'Cavalier King Charles Spaniel': {
+    anxious_attachment: 8.5,
+    separation: 8.0,
+    handler_sensitive: 8.4,
+    fear_reactive: 6.2,
+    noise_reactive: 6.0,
+    territorial_vigilance: 2.0,
+    frustration_reactive: 2.5,
+  },
+};
+
+export function buildNeuroScores(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass,
+  scores: IntelligenceScores,
+  instinctScores: Record<InstinctSubtype, number>
+): Record<NeuroPattern, number> {
+  const base = CATEGORY_NEURO_VECTORS[category];
+  const resolvedBlend = getResolvedNeuroBlend(breedName, category);
+  const corenName = BREED_TO_COREN[breedName];
+  const override =
+    NEURO_SCORE_OVERRIDES[breedName] ?? (corenName ? NEURO_SCORE_OVERRIDES[corenName] : undefined);
+  const result = {} as Record<NeuroPattern, number>;
+
+  const sizeSmallBoost = sizeClass === 'toy' ? 1.2 : sizeClass === 'small' ? 0.7 : 0;
+  const sizeLargeDamp = sizeClass === 'giant' ? -0.7 : sizeClass === 'large' ? -0.3 : 0;
+
+  for (const key of NEURO_KEYS) {
+    if (override?.[key] !== undefined) {
+      result[key] = roundScore(override[key]!);
+      continue;
+    }
+
+    let val = base[key];
+    const blendWeight = resolvedBlend[key];
+    if (blendWeight !== undefined) {
+      val = Math.max(val, 4.5 + blendWeight * 6.5);
+    }
+
+    switch (key) {
+      case 'separation':
+        val = val * 0.7 + scores.ei * 0.2 + sizeSmallBoost * 0.6;
+        break;
+      case 'hyper_vigilant':
+        val = val * 0.68 + scores.neuro * 0.2 + instinctScores.guard * 0.12;
+        break;
+      case 'handler_sensitive':
+        val = val * 0.55 + scores.ei * 0.45;
+        break;
+      case 'anxious_attachment':
+        val = val * 0.65 + scores.ei * 0.2 + sizeSmallBoost * 0.8;
+        break;
+      case 'fixation_loop':
+        val = val * 0.6 + Math.max(instinctScores.herding_eye, instinctScores.chase, instinctScores.scent) * 0.4;
+        break;
+      case 'frenetic_arousal':
+        val = val * 0.65 + scores.work * 0.25 + scores.neuro * 0.1;
+        break;
+      case 'frustration_reactive':
+        val = val * 0.6 + scores.work * 0.25 + Math.max(instinctScores.hunt_dig, instinctScores.chase) * 0.15;
+        break;
+      case 'barrier_frustration':
+        val = val * 0.65 + instinctScores.guard * 0.15 + instinctScores.chase * 0.2;
+        break;
+      case 'territorial_vigilance':
+        val = val * 0.45 + scores.prot * 0.35 + instinctScores.guard * 0.2;
+        break;
+      case 'noise_reactive':
+        val = val * 0.7 + scores.neuro * 0.25 + sizeSmallBoost * 0.7 + sizeLargeDamp * 0.4;
+        break;
+      case 'fear_reactive':
+        val = val * 0.65 + scores.neuro * 0.3 + sizeSmallBoost * 0.7 + sizeLargeDamp * 0.5;
+        break;
+    }
+
+    result[key] = roundScore(val);
+  }
+
+  return result;
+}
+
+function averageNeuroScores(profiles: DogIntelligenceProfile[]): Record<NeuroPattern, number> {
+  const result = {} as Record<NeuroPattern, number>;
+  for (const key of NEURO_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.neuroScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
+}
+
 function averageInstinctScores(profiles: DogIntelligenceProfile[]): Record<InstinctSubtype, number> {
   const result = {} as Record<InstinctSubtype, number>;
   for (const key of INSTINCT_KEYS) {
@@ -1306,13 +1664,17 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
   const corenAlias = BREED_TO_COREN[breedName];
   if (corenAlias) aliasKeys.push(corenAlias);
 
+  const sizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium';
+  const instinctScores = buildInstinctScores(breedName, category, scores);
+
   return {
     breed: breedName,
     breedKeys: aliasKeys,
     rank: 0,
-    sizeClass: BREED_SIZE_GRADES[breedName] ?? 'medium',
+    sizeClass,
     scores,
-    instinctScores: buildInstinctScores(breedName, category, scores),
+    instinctScores,
+    neuroScores: buildNeuroScores(breedName, category, sizeClass, scores, instinctScores),
     instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
     source,
@@ -1409,6 +1771,7 @@ function buildNamedCrossProxyProfiles(
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
       scores,
       instinctScores: averageInstinctScores(parentProfiles),
+      neuroScores: averageNeuroScores(parentProfiles),
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
       neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
       source: 'estimated',
@@ -1477,13 +1840,16 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
     if (!seen.has(entry.breed)) {
       const category = COREN_BREED_CATEGORY[entry.breed] ?? 'clingy';
       const scores = corenToFullScores(entry, entry.breed, category);
+      const sizeClass = BREED_SIZE_GRADES[entry.breed] ?? 'medium';
+      const instinctScores = buildInstinctScores(entry.breed, category, scores);
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
         breedKeys: [entry.breed],
         rank: entry.rank,
-        sizeClass: BREED_SIZE_GRADES[entry.breed] ?? 'medium',
+        sizeClass,
         scores,
-        instinctScores: buildInstinctScores(entry.breed, category, scores),
+        instinctScores,
+        neuroScores: buildNeuroScores(entry.breed, category, sizeClass, scores, instinctScores),
         instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
         source: 'coren',

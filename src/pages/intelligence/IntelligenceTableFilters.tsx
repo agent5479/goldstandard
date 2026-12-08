@@ -41,6 +41,7 @@ export function matchesTableFilters(
   if (filters.size === 0) return true;
 
   const instFilterCount = [...filters].filter((f) => f.startsWith('inst:')).length;
+  const neuroFilterCount = [...filters].filter((f) => f.startsWith('neuro:')).length;
 
   for (const filter of filters) {
     if (filter.startsWith('inst:')) {
@@ -61,10 +62,15 @@ export function matchesTableFilters(
     }
 
     if (filter.startsWith('neuro:')) {
+      if (neuroFilterCount > 1) {
+        continue;
+      }
       const key = filter.slice(6) as NeuroPattern;
-      if (
-        !profile.neuroSegments.some((seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT)
-      ) {
+      const hasSegment = profile.neuroSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      );
+      const hasHighScore = (profile.neuroScores[key] ?? 0) >= 6.5;
+      if (!hasSegment && !hasHighScore) {
         return false;
       }
       continue;

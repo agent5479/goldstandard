@@ -7,6 +7,7 @@ import {
   getNeuroPatternSignals,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
+  NEURO_PATTERN_META,
   scoreBoundsFor,
   type DogIntelligenceProfile,
   type NeuroPattern,
@@ -153,6 +154,7 @@ function SegmentCardContent({
 function StressCard({
   segments,
   totalScore,
+  neuroScores,
   neuroDetail,
   neuroScore,
   isEstimated,
@@ -160,6 +162,7 @@ function StressCard({
 }: {
   segments: TraitSegment[];
   totalScore: number;
+  neuroScores?: Record<NeuroPattern, number>;
   neuroDetail: ReturnType<typeof getBreedNeuroticismPropensityDetail>;
   neuroScore: number | undefined;
   isEstimated: boolean;
@@ -217,6 +220,33 @@ function StressCard({
         showOverall={neuroScore === undefined}
         minLegendWeight={0.05}
       />
+      {neuroScores && (
+        <div className="intelligence-neuro-all-wrap">
+          <p className="intelligence-breed-detail-neuro-baseline-hint">
+            All 11 sub-categories (1–10): traits like handler-sensitivity, fixation, and vigilance can
+            support working function and are highly manageable with clear structure.
+          </p>
+          <ul className="intelligence-instinct-all-list" aria-label="All neuroticism sub-category scores">
+            {[...NEURO_PATTERN_META]
+              .sort((a, b) => neuroScores[b.key] - neuroScores[a.key])
+              .map((meta) => {
+                const val = neuroScores[meta.key];
+                return (
+                  <li key={meta.key} className="intelligence-instinct-all-row" title={meta.description}>
+                    <span className="intelligence-instinct-all-label">{meta.label}</span>
+                    <span className="intelligence-instinct-all-track" aria-hidden="true">
+                      <span
+                        className="intelligence-instinct-all-fill"
+                        style={{ width: `${val * 10}%`, background: meta.hue }}
+                      />
+                    </span>
+                    <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
       {expressionSignals.length > 0 && (
         <div className="intelligence-breed-detail-expressions">
           <p className="intelligence-breed-detail-expressions-title">Typical stress expressions</p>
@@ -566,6 +596,7 @@ function BreedDetailCardGrid({
       <StressCard
         segments={intelligenceProfile?.neuroSegments ?? []}
         totalScore={neuroScore ?? 0}
+        neuroScores={intelligenceProfile?.neuroScores}
         neuroDetail={neuroDetail}
         neuroScore={neuroScore}
         isEstimated={isEstimated}

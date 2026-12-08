@@ -31,6 +31,19 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       sled_endurance: 5,
       companion: 7,
     },
+    neuroScores: {
+      separation: 5,
+      hyper_vigilant: 4,
+      handler_sensitive: 6,
+      anxious_attachment: 5,
+      fixation_loop: 4,
+      frenetic_arousal: 4,
+      frustration_reactive: 4,
+      barrier_frustration: 4,
+      territorial_vigilance: 3,
+      noise_reactive: 3,
+      fear_reactive: 3,
+    },
     instinctSegments: [],
     neuroSegments: [],
     source: 'estimated',
@@ -118,5 +131,25 @@ describe('computeDimensionRanks', () => {
 
     const filters = new Set<TableFilterKey>(['inst:chase', 'inst:scent']);
     expect(matchesTableFilters(lowPair, filters)).toBe(true);
+  });
+
+  it('ranks by individual neuroticism sub-category and keeps multi-neuro selections open', () => {
+    const handlerAttuned = makeProfile('Field Golden Retriever', 1, 9.3);
+    handlerAttuned.scores.neuro = 3.0;
+    handlerAttuned.neuroScores.handler_sensitive = 7.6;
+
+    const guarded = makeProfile('Rottweiler', 2, 8.6);
+    guarded.scores.neuro = 5.0;
+    guarded.neuroScores.handler_sensitive = 4.2;
+
+    const ranks = computeRanksByScorer((p) => p.neuroScores.handler_sensitive, [
+      handlerAttuned,
+      guarded,
+    ]);
+    expect(ranks.get('Field Golden Retriever')).toBe(1);
+    expect(ranks.get('Rottweiler')).toBe(2);
+
+    const multiNeuro = new Set<TableFilterKey>(['neuro:handler_sensitive', 'neuro:separation']);
+    expect(matchesTableFilters(guarded, multiNeuro)).toBe(true);
   });
 });

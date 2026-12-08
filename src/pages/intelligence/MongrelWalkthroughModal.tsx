@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { resolveTrainingLeverage } from '../../data/instinctTrainingLeverage';
-import { INTELLIGENCE_DIMENSIONS } from '../../data/dogIntelligence';
+import {
+  findIntelligenceByBreedName,
+  INTELLIGENCE_DIMENSIONS,
+  NEURO_PATTERN_META,
+} from '../../data/dogIntelligence';
 import {
   classifyMixGambit,
   computeMixIntelligence,
@@ -43,6 +47,16 @@ export default function MongrelWalkthroughModal({
   const topRanges = [...mixResult.ranges]
     .sort((a, b) => b.expected - a.expected)
     .slice(0, 4);
+
+  const projectedNeuroRows = NEURO_PATTERN_META.map((meta) => {
+    const weighted = parents.reduce((sum, parent) => {
+      const profile = findIntelligenceByBreedName(parent.breed);
+      return sum + (profile?.neuroScores[meta.key] ?? 4) * parent.fraction;
+    }, 0);
+    return { meta, score: Math.round(weighted * 10) / 10 };
+  })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
 
   return (
     <div className="intelligence-breed-detail-drawer-wrap">
@@ -137,22 +151,22 @@ export default function MongrelWalkthroughModal({
                   ))}
                 </ul>
               </div>
-              {mixResult.neuroSegments.length > 0 && (
+              {projectedNeuroRows.length > 0 && (
                 <div className="intelligence-mongrel-seg-group">
-                  <span className="intelligence-mongrel-seg-heading">Likely stress patterns</span>
+                  <span className="intelligence-mongrel-seg-heading">
+                    Top neuroticism &amp; stress potentials (1–10)
+                  </span>
                   <ul className="intelligence-instinct-all-list">
-                    {mixResult.neuroSegments.map((seg) => (
-                      <li key={String(seg.key)} className="intelligence-instinct-all-row">
-                        <span className="intelligence-instinct-all-label">{seg.label}</span>
+                    {projectedNeuroRows.map(({ meta, score }) => (
+                      <li key={meta.key} className="intelligence-instinct-all-row" title={meta.description}>
+                        <span className="intelligence-instinct-all-label">{meta.label}</span>
                         <span className="intelligence-instinct-all-track" aria-hidden="true">
                           <span
                             className="intelligence-instinct-all-fill"
-                            style={{ width: `${seg.weight * 100}%`, background: seg.hue }}
+                            style={{ width: `${score * 10}%`, background: meta.hue }}
                           />
                         </span>
-                        <span className="intelligence-instinct-all-val">
-                          {Math.round(seg.weight * 100)}%
-                        </span>
+                        <span className="intelligence-instinct-all-val">{score.toFixed(1)}</span>
                       </li>
                     ))}
                   </ul>
