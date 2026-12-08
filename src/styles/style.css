@@ -5901,6 +5901,48 @@ body.page-intelligence {
   color: var(--forest);
 }
 
+.intelligence-instinct-all-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0.55rem 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 5px 12px;
+}
+
+.intelligence-instinct-all-row {
+  display: grid;
+  grid-template-columns: minmax(78px, auto) 1fr 28px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+}
+
+.intelligence-instinct-all-label {
+  color: var(--light-text);
+  white-space: nowrap;
+}
+
+.intelligence-instinct-all-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.1);
+  overflow: hidden;
+}
+
+.intelligence-instinct-all-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.intelligence-instinct-all-val {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .intelligence-filter-badge-label {
   line-height: 1.2;
 }

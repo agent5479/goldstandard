@@ -43,9 +43,11 @@ export function matchesTableFilters(
   for (const filter of filters) {
     if (filter.startsWith('inst:')) {
       const key = filter.slice(5) as InstinctSubtype;
-      if (
-        !profile.instinctSegments.some((seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT)
-      ) {
+      const hasSegment = profile.instinctSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      );
+      const hasHighScore = (profile.instinctScores[key] ?? 0) >= 7;
+      if (!hasSegment && !hasHighScore) {
         return false;
       }
       continue;

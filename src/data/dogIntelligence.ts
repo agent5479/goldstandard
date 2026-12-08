@@ -507,6 +507,7 @@ export interface DogIntelligenceProfile {
   rank: number;
   sizeClass: SizeClass;
   scores: IntelligenceScores;
+  instinctScores: Record<InstinctSubtype, number>;
   instinctSegments: TraitSegment[];
   neuroSegments: TraitSegment[];
   source: 'coren' | 'estimated';
@@ -924,6 +925,85 @@ function corenToFullScores(
   });
 }
 
+const CATEGORY_INSTINCT_VECTORS: Record<BreedCategory, Record<InstinctSubtype, number>> = {
+  herding: { herding_eye: 8.8, chase: 6.8, scent: 4.5, guard: 4.8, retrieve: 5.2, hunt_dig: 4.0, sled_endurance: 5.5, companion: 6.2 },
+  clingy: { herding_eye: 2.2, chase: 4.2, scent: 6.0, guard: 3.2, retrieve: 8.2, hunt_dig: 3.5, sled_endurance: 4.2, companion: 8.8 },
+  sighthound: { herding_eye: 2.5, chase: 9.4, scent: 3.5, guard: 2.5, retrieve: 3.0, hunt_dig: 4.2, sled_endurance: 5.5, companion: 6.0 },
+  scenthound: { herding_eye: 2.0, chase: 5.5, scent: 9.4, guard: 3.0, retrieve: 3.5, hunt_dig: 5.2, sled_endurance: 6.5, companion: 6.4 },
+  guardian: { herding_eye: 4.5, chase: 4.8, scent: 4.8, guard: 9.0, retrieve: 4.5, hunt_dig: 3.8, sled_endurance: 5.2, companion: 5.8 },
+  giant: { herding_eye: 2.5, chase: 3.2, scent: 4.2, guard: 8.6, retrieve: 3.5, hunt_dig: 3.0, sled_endurance: 5.5, companion: 6.8 },
+  terrier: { herding_eye: 2.8, chase: 7.4, scent: 6.2, guard: 4.8, retrieve: 4.5, hunt_dig: 9.0, sled_endurance: 5.0, companion: 5.5 },
+  spitz: { herding_eye: 3.0, chase: 6.8, scent: 5.2, guard: 5.5, retrieve: 3.2, hunt_dig: 5.5, sled_endurance: 9.0, companion: 5.4 },
+  small: { herding_eye: 1.8, chase: 3.8, scent: 4.2, guard: 3.5, retrieve: 3.5, hunt_dig: 4.5, sled_endurance: 2.5, companion: 9.0 },
+};
+
+const INSTINCT_SCORE_OVERRIDES: Record<string, Partial<Record<InstinctSubtype, number>>> = {
+  'Field Golden Retriever': { retrieve: 9.5, scent: 8.2, companion: 8.5, chase: 5.5, hunt_dig: 4.5, sled_endurance: 5.5, herding_eye: 2.5, guard: 3.5 },
+  'Show Golden Retriever': { retrieve: 8.4, companion: 9.2, scent: 6.0, chase: 3.8, hunt_dig: 3.2, sled_endurance: 3.6, herding_eye: 2.0, guard: 3.0 },
+  'Labrador Retriever': { retrieve: 9.2, scent: 7.6, companion: 8.8, chase: 4.5, hunt_dig: 3.8, sled_endurance: 5.0, herding_eye: 2.0, guard: 3.2 },
+  'Border Collie': { herding_eye: 9.8, chase: 7.8, retrieve: 7.5, sled_endurance: 7.5, scent: 5.0, guard: 4.0, hunt_dig: 3.5, companion: 6.0 },
+  'Poodle (Standard)': { retrieve: 8.6, companion: 8.2, scent: 6.8, chase: 5.2, sled_endurance: 6.0, guard: 4.2, hunt_dig: 4.0, herding_eye: 2.8 },
+  'Miniature Poodle': { retrieve: 7.0, companion: 8.8, scent: 5.8, chase: 4.5, sled_endurance: 3.5, guard: 3.8, hunt_dig: 4.2, herding_eye: 2.2 },
+  'Toy Poodle': { retrieve: 5.8, companion: 9.2, scent: 4.8, chase: 3.8, sled_endurance: 2.2, guard: 3.2, hunt_dig: 3.8, herding_eye: 1.8 },
+  'German Shepherd': { guard: 9.0, herding_eye: 7.6, scent: 7.8, retrieve: 7.2, chase: 6.8, sled_endurance: 7.0, hunt_dig: 4.0, companion: 6.5 },
+  'Belgian Malinois': { guard: 9.5, herding_eye: 8.0, chase: 8.4, retrieve: 8.2, scent: 7.5, sled_endurance: 8.2, hunt_dig: 4.5, companion: 5.5 },
+  Beagle: { scent: 9.6, companion: 7.4, chase: 6.2, hunt_dig: 5.8, sled_endurance: 6.5, retrieve: 4.0, guard: 2.5, herding_eye: 2.0 },
+  Bloodhound: { scent: 9.9, sled_endurance: 7.2, companion: 6.0, chase: 4.5, hunt_dig: 4.2, retrieve: 3.0, guard: 3.2, herding_eye: 1.8 },
+  Greyhound: { chase: 9.8, sled_endurance: 5.0, companion: 6.5, scent: 3.2, retrieve: 2.8, hunt_dig: 3.5, guard: 2.2, herding_eye: 2.5 },
+  'Jack Russell Terrier': { hunt_dig: 9.6, chase: 8.2, scent: 6.8, sled_endurance: 6.2, retrieve: 5.5, guard: 4.8, companion: 5.5, herding_eye: 3.0 },
+  'Siberian Husky': { sled_endurance: 9.8, chase: 8.0, hunt_dig: 6.5, scent: 5.5, guard: 3.5, companion: 5.2, retrieve: 2.8, herding_eye: 3.2 },
+};
+
+const INSTINCT_KEYS: InstinctSubtype[] = [
+  'herding_eye',
+  'chase',
+  'scent',
+  'guard',
+  'retrieve',
+  'hunt_dig',
+  'sled_endurance',
+  'companion',
+];
+
+export function buildInstinctScores(
+  breedName: string,
+  category: BreedCategory,
+  scores: IntelligenceScores
+): Record<InstinctSubtype, number> {
+  const base = CATEGORY_INSTINCT_VECTORS[category];
+  const blend = resolveInstinctBlend(breedName, category);
+  const corenName = BREED_TO_COREN[breedName];
+  const override = INSTINCT_SCORE_OVERRIDES[breedName] ?? (corenName ? INSTINCT_SCORE_OVERRIDES[corenName] : undefined);
+  const result = {} as Record<InstinctSubtype, number>;
+
+  for (const key of INSTINCT_KEYS) {
+    if (override?.[key] !== undefined) {
+      result[key] = roundScore(override[key]!);
+      continue;
+    }
+    let val = base[key];
+    const segmentWeight = blend[key];
+    if (segmentWeight !== undefined) {
+      val = Math.max(val, scores.inst * (0.7 + segmentWeight * 0.3));
+    }
+    if (key === 'guard') val = (val + scores.prot) / 2;
+    if (key === 'companion') val = (val + scores.ei) / 2;
+    if (key === 'sled_endurance') val = val * 0.8 + scores.work * 0.2;
+    result[key] = roundScore(val);
+  }
+
+  return result;
+}
+
+function averageInstinctScores(profiles: DogIntelligenceProfile[]): Record<InstinctSubtype, number> {
+  const result = {} as Record<InstinctSubtype, number>;
+  for (const key of INSTINCT_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.instinctScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
+}
+
 function resolveInstinctBlend(
   breedName: string,
   category: BreedCategory
@@ -1157,6 +1237,7 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     rank: 0,
     sizeClass: BREED_SIZE_GRADES[breedName] ?? 'medium',
     scores,
+    instinctScores: buildInstinctScores(breedName, category, scores),
     instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
     source,
@@ -1252,6 +1333,7 @@ function buildNamedCrossProxyProfiles(
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
       scores,
+      instinctScores: averageInstinctScores(parentProfiles),
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
       neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
       source: 'estimated',
@@ -1326,6 +1408,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         rank: entry.rank,
         sizeClass: BREED_SIZE_GRADES[entry.breed] ?? 'medium',
         scores,
+        instinctScores: buildInstinctScores(entry.breed, category, scores),
         instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
         source: 'coren',

@@ -5,6 +5,7 @@ import { breedCategories } from '../../data/breeds';
 import {
   findIntelligenceByBreedName,
   getNeuroPatternSignals,
+  INSTINCT_SUBTYPE_META,
   scoreBoundsFor,
   type NeuroPattern,
   type TraitSegment,
@@ -422,6 +423,29 @@ function BreedDetailCardGrid({
             totalScore={intelligenceProfile.scores.inst}
             dimension="inst"
           />
+          <ul className="intelligence-instinct-all-list" aria-label="All instinct scores">
+            {[...INSTINCT_SUBTYPE_META]
+              .sort(
+                (a, b) =>
+                  intelligenceProfile.instinctScores[b.key] -
+                  intelligenceProfile.instinctScores[a.key]
+              )
+              .map((meta) => {
+                const val = intelligenceProfile.instinctScores[meta.key];
+                return (
+                  <li key={meta.key} className="intelligence-instinct-all-row">
+                    <span className="intelligence-instinct-all-label">{meta.label}</span>
+                    <span className="intelligence-instinct-all-track" aria-hidden="true">
+                      <span
+                        className="intelligence-instinct-all-fill"
+                        style={{ width: `${val * 10}%`, background: meta.hue }}
+                      />
+                    </span>
+                    <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+                  </li>
+                );
+              })}
+          </ul>
         </DetailCard>
       ) : (
         <DetailCard title="🎯 Instinct composition">
