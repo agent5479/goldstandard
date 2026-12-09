@@ -11,6 +11,7 @@ import {
   type IntelligenceDimension,
   type TraitSegment,
   VOCAL_HUE,
+  WORKLOAD_HUE,
 } from '../../data/dogIntelligence';
 import {
   getScoreRangeSpectrumStyle,
@@ -37,6 +38,7 @@ function dimensionHue(key: IntelligenceDimension): string {
   if (key === 'neuro') return NEURO_HUE;
   if (key === 'soc_dog') return SOCIAL_DOG_HUE;
   if (key === 'soc_human') return SOCIAL_HUMAN_HUE;
+  if (key === 'workload') return WORKLOAD_HUE;
   return INTELLIGENCE_DIMENSIONS.find((d) => d.key === key)?.color ?? '#888888';
 }
 

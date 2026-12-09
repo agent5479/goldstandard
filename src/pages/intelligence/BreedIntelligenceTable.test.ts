@@ -39,6 +39,7 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       vocal: 4,
       soc_dog: 4,
       soc_human: 3,
+      workload: 6,
     },
     instinctScores: {
       herding_eye: 4,
@@ -366,5 +367,28 @@ describe('computeDimensionRanks', () => {
     // Cellphone chip override (e.g. tapped Neuroticism chip): ALL selected traits filter
     expect(matchesTableFilters(largeCompanionProt, filters, true)).toBe(true);
     expect(matchesTableFilters(largeCompanionLowProt, filters, true)).toBe(false);
+  });
+
+  it('calculates daily workload and excludes high/medium/low maintenance tiers', () => {
+    const malinois = dogIntelligenceProfiles.find((p) => p.breed === 'Belgian Malinois')!;
+    const showGolden = dogIntelligenceProfiles.find((p) => p.breed === 'Show Golden Retriever')!;
+    const cavalier = dogIntelligenceProfiles.find((p) => p.breed === 'Cavalier King Charles Spaniel')!;
+
+    expect(malinois.scores.workload).toBeGreaterThanOrEqual(7.0);
+    expect(showGolden.scores.workload).toBeGreaterThanOrEqual(4.5);
+    expect(showGolden.scores.workload).toBeLessThan(7.0);
+    expect(cavalier.scores.workload).toBeLessThan(4.5);
+
+    const excludeHigh = new Set<ExcludePatternKey>(['workload:high']);
+    expect(isExcludedByPatterns(malinois, excludeHigh)).toBe(true);
+    expect(isExcludedByPatterns(showGolden, excludeHigh)).toBe(false);
+
+    const excludeMedium = new Set<ExcludePatternKey>(['workload:medium']);
+    expect(isExcludedByPatterns(showGolden, excludeMedium)).toBe(true);
+    expect(isExcludedByPatterns(cavalier, excludeMedium)).toBe(false);
+
+    const excludeLow = new Set<ExcludePatternKey>(['workload:low']);
+    expect(isExcludedByPatterns(cavalier, excludeLow)).toBe(true);
+    expect(isExcludedByPatterns(malinois, excludeLow)).toBe(false);
   });
 });

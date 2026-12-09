@@ -31,7 +31,8 @@ export type IntelligenceDimension =
   | 'neuro'
   | 'vocal'
   | 'soc_dog'
-  | 'soc_human';
+  | 'soc_human'
+  | 'workload';
 
 export type InstinctSubtype =
   | 'herding_eye'
@@ -82,6 +83,7 @@ export const TRAIT_TYPED_DIMENSIONS: IntelligenceDimension[] = [
   'vocal',
   'soc_dog',
   'soc_human',
+  'workload',
 ];
 
 export const COGNITIVE_DIMENSIONS: IntelligenceDimension[] = [
@@ -111,6 +113,45 @@ export const VOCAL_HUE = '#F0A84A';
 export const SOCIAL_DOG_HUE = '#C47E4D';
 /** Muted plum for human-social friction column. */
 export const SOCIAL_HUMAN_HUE = '#8E6B9E';
+/** Slate teal for daily workload & tasking requirement column. */
+export const WORKLOAD_HUE = '#4D8B8B';
+
+export type WorkloadTier = 'high' | 'medium' | 'low';
+
+export const WORKLOAD_TIER_META: {
+  key: WorkloadTier;
+  label: string;
+  hue: string;
+  description: string;
+}[] = [
+  {
+    key: 'high',
+    label: 'High maintenance (7.0+)',
+    hue: '#B84A4A',
+    description:
+      'Demands daily structured jobs, mental tasking, and committed handler leadership — self-tasks destructively if under-worked.',
+  },
+  {
+    key: 'medium',
+    label: 'Medium maintenance (4.5–6.99)',
+    hue: '#D99A45',
+    description:
+      'Needs consistent daily walks, clear boundaries, and moderate enrichment, with a reliable household off-switch.',
+  },
+  {
+    key: 'low',
+    label: 'Low maintenance (< 4.5)',
+    hue: '#5EA87B',
+    description:
+      'Lower daily tasking demand and easier household settle — suited to owners trading top-end working drive for lower responsibility.',
+  },
+];
+
+export function getWorkloadTier(score: number): WorkloadTier {
+  if (score >= 7) return 'high';
+  if (score >= 4.5) return 'medium';
+  return 'low';
+}
 
 export const INSTINCT_SUBTYPE_META: {
   key: InstinctSubtype;
@@ -789,6 +830,14 @@ export const INTELLIGENCE_DIMENSIONS: {
     description:
       'Propensity for human-directed social friction (10 = stranger suspicion, door guarding, handling sensitivity, or heavy jumping/herding; 1 = warm, easygoing tolerance with visitors).',
   },
+  {
+    key: 'workload',
+    label: 'Daily workload',
+    shortLabel: 'Workload',
+    color: WORKLOAD_HUE,
+    description:
+      'Daily tasking, exercise, and handler responsibility required (10 = high-maintenance working engine needing daily jobs; 1 = low-maintenance companion with an easy off-switch).',
+  },
 ];
 
 export const INTELLIGENCE_DIMENSION_KEYS = INTELLIGENCE_DIMENSIONS.map((d) => d.key);
@@ -920,15 +969,15 @@ const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
 };
 
 const CATEGORY_DEFAULTS: Record<BreedCategory, IntelligenceScores> = {
-  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0, soc_dog: 5.8, soc_human: 5.2 },
-  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0, soc_dog: 3.4, soc_human: 2.8 },
-  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0, soc_dog: 4.2, soc_human: 3.6 },
-  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5, soc_dog: 6.8, soc_human: 5.4 },
-  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0, soc_dog: 6.6, soc_human: 4.8 },
-  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0, soc_dog: 3.2, soc_human: 2.6 },
-  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5, soc_dog: 7.6, soc_human: 7.2 },
-  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5, soc_dog: 4.8, soc_human: 4.2 },
-  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5, soc_dog: 4.9, soc_human: 4.6 },
+  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0, soc_dog: 5.8, soc_human: 5.2, workload: 8.2 },
+  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0, soc_dog: 3.4, soc_human: 2.8, workload: 5.6 },
+  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0, soc_dog: 4.2, soc_human: 3.6, workload: 4.4 },
+  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5, soc_dog: 6.8, soc_human: 5.4, workload: 7.4 },
+  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0, soc_dog: 6.6, soc_human: 4.8, workload: 6.6 },
+  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0, soc_dog: 3.2, soc_human: 2.6, workload: 5.4 },
+  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5, soc_dog: 7.6, soc_human: 7.2, workload: 7.8 },
+  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5, soc_dog: 4.8, soc_human: 4.2, workload: 4.6 },
+  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5, soc_dog: 4.9, soc_human: 4.6, workload: 3.4 },
 };
 
 /** Known estimates for breeds outside Coren top 50 (tier 2 hints). */
@@ -1041,26 +1090,26 @@ const COREN_BREED_CATEGORY: Record<string, BreedCategory> = {
 /** Breed-specific behavioural overrides — breeds.ts and Coren canonical names. */
 const BEHAVIORAL_OVERRIDES: Record<
   string,
-  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal' | 'soc_dog' | 'soc_human'>>
+  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal' | 'soc_dog' | 'soc_human' | 'workload'>>
 > = {
-  'German Shepherd': { dom: 7.5, prot: 9.2 },
-  'Doberman Pinscher': { dom: 7.2, prot: 9.0 },
-  Doberman: { dom: 7.2, prot: 9.0 },
-  Rottweiler: { dom: 8.0, prot: 9.5 },
-  'Belgian Malinois': { dom: 7.8, prot: 9.3 },
-  'Belgian Tervuren': { dom: 7.0, prot: 8.5 },
-  'Belgian Sheepdog': { dom: 7.0, prot: 8.5 },
-  Bullmastiff: { dom: 7.5, prot: 8.8 },
-  'Cane Corso': { dom: 8.0, prot: 9.2 },
-  Akita: { dom: 7.8, prot: 8.5 },
-  'Border Collie': { dom: 5.5, prot: 4.0 },
-  'Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.8, soc_human: 1.6 },
-  'Show Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.7, soc_human: 1.5 },
-  'Field Golden Retriever': { dom: 4.0, prot: 4.2, soc_dog: 3.4, soc_human: 2.8 },
-  'English Labrador Retriever': { dom: 3.6, prot: 3.8, soc_dog: 2.5, soc_human: 2.1 },
-  'American Labrador Retriever': { dom: 4.4, prot: 4.2, soc_dog: 4.6, soc_human: 3.6 },
-  'French Brittany': { dom: 3.6, prot: 3.8, soc_dog: 3.0, soc_human: 2.5 },
-  'American Brittany': { dom: 4.5, prot: 4.0, soc_dog: 4.5, soc_human: 3.4 },
+  'German Shepherd': { dom: 7.5, prot: 9.2, workload: 8.8 },
+  'Doberman Pinscher': { dom: 7.2, prot: 9.0, workload: 8.2 },
+  Doberman: { dom: 7.2, prot: 9.0, workload: 8.2 },
+  Rottweiler: { dom: 8.0, prot: 9.5, workload: 7.6 },
+  'Belgian Malinois': { dom: 7.8, prot: 9.3, workload: 9.8 },
+  'Belgian Tervuren': { dom: 7.0, prot: 8.5, workload: 8.6 },
+  'Belgian Sheepdog': { dom: 7.0, prot: 8.5, workload: 8.6 },
+  Bullmastiff: { dom: 7.5, prot: 8.8, workload: 4.6 },
+  'Cane Corso': { dom: 8.0, prot: 9.2, workload: 7.4 },
+  Akita: { dom: 7.8, prot: 8.5, workload: 7.2 },
+  'Border Collie': { dom: 5.5, prot: 4.0, workload: 9.5 },
+  'Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.8, soc_human: 1.6, workload: 4.6 },
+  'Show Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.7, soc_human: 1.5, workload: 4.1 },
+  'Field Golden Retriever': { dom: 4.0, prot: 4.2, soc_dog: 3.4, soc_human: 2.8, workload: 8.0 },
+  'English Labrador Retriever': { dom: 3.6, prot: 3.8, soc_dog: 2.5, soc_human: 2.1, workload: 4.4 },
+  'American Labrador Retriever': { dom: 4.4, prot: 4.2, soc_dog: 4.6, soc_human: 3.6, workload: 7.9 },
+  'French Brittany': { dom: 3.6, prot: 3.8, soc_dog: 3.0, soc_human: 2.5, workload: 6.4 },
+  'American Brittany': { dom: 4.5, prot: 4.0, soc_dog: 4.5, soc_human: 3.4, workload: 8.1 },
   'Flat-Coated Retriever': { dom: 3.8, prot: 4.2 },
   Beagle: { dom: 4.5, prot: 3.5, vocal: 8.5 },
   'Siberian Husky': { dom: 6.0, prot: 4.5, vocal: 8.8 },
@@ -1302,6 +1351,7 @@ function corenToFullScores(
     vocal: 0,
     soc_dog: 0,
     soc_human: 0,
+    workload: 0,
   });
 }
 
@@ -1995,12 +2045,14 @@ function enrichBehavioralScores(
   let vocal = defaults.vocal;
   let socDog = defaults.soc_dog;
   let socHuman = defaults.soc_human;
+  let workload = defaults.workload;
   let hasDom = false;
   let hasProt = false;
   let hasNeuro = false;
   let hasVocal = false;
   let hasSocDog = false;
   let hasSocHuman = false;
+  let hasWorkload = false;
 
   for (const name of lookupNames) {
     const override = BEHAVIORAL_OVERRIDES[name];
@@ -2028,6 +2080,10 @@ function enrichBehavioralScores(
     if (override.soc_human !== undefined) {
       socHuman = override.soc_human;
       hasSocHuman = true;
+    }
+    if (override.workload !== undefined) {
+      workload = override.workload;
+      hasWorkload = true;
     }
   }
 
@@ -2084,6 +2140,17 @@ function enrichBehavioralScores(
       0.14 * ((dom - 5) / 5) +
       0.08 * traitSignature
   );
+  const workloadSignal = clampUnit(
+    0.32 * ((scores.work + scores.adapt - 14) / 4) +
+      0.28 *
+        ((instBlend.herding_eye ?? 0) +
+          (instBlend.sled_endurance ?? 0) +
+          (instBlend.guard ?? 0) * 0.7 -
+          (instBlend.companion ?? 0) * 0.8) +
+      0.20 * ((scores.inst - 7.5) / 2.5) +
+      0.12 * ((neuroBlend.frustration_reactive ?? 0) + (neuroBlend.frenetic_arousal ?? 0) - 0.3) +
+      0.08 * traitSignature
+  );
 
   return {
     ...scores,
@@ -2093,6 +2160,7 @@ function enrichBehavioralScores(
     vocal: roundScore(vocal + vocalSignal * (hasVocal ? 0.04 : 0.28)),
     soc_dog: roundScore(socDog + socDogSignal * (hasSocDog ? 0.04 : 0.35)),
     soc_human: roundScore(socHuman + socHumanSignal * (hasSocHuman ? 0.04 : 0.35)),
+    workload: roundScore(workload + workloadSignal * (hasWorkload ? 0.05 : 0.45)),
   };
 }
 
@@ -2162,6 +2230,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           vocal: 0,
           soc_dog: 0,
           soc_human: 0,
+          workload: 0,
         },
         0.04
       );
@@ -2188,6 +2257,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           vocal: 0,
           soc_dog: 0,
           soc_human: 0,
+          workload: 0,
         },
         0.04
       );
@@ -2210,6 +2280,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
     vocal: 0,
     soc_dog: 0,
     soc_human: 0,
+    workload: 0,
   };
   const deltas = BREED_SCORE_DELTAS[breedName];
   if (deltas) cogScores = applyDeltas(cogScores, deltas);

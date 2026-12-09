@@ -437,6 +437,12 @@ function buildDimensionJustification(
         : s.soc_human >= 6.5
           ? 'Higher human-social friction (stranger suspicion, door guarding, or handling snap risk).'
           : 'Moderate human-social friction; manage jumping, demanding space, or visitor threshold early.';
+    case 'workload':
+      return s.workload >= 7.0
+        ? 'High maintenance — requires daily structured jobs, mental tasking, and committed handler leadership.'
+        : s.workload >= 4.5
+          ? 'Medium maintenance — steady daily walks, routine boundaries, and moderate enrichment.'
+          : 'Low maintenance — lower daily tasking demand and easier household off-switch.';
   }
 }
 

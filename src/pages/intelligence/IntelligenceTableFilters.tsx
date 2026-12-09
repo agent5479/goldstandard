@@ -6,6 +6,7 @@ import {
   INTELLIGENCE_SCORE_FLOORS,
   NEURO_PATTERN_META,
   scoreBoundsFor,
+  WORKLOAD_TIER_META,
   type DogIntelligenceProfile,
   type InstinctSubtype,
   type IntelligenceDimension,
@@ -297,8 +298,12 @@ export default function IntelligenceTableFilters({
   onClear,
 }: IntelligenceTableFiltersProps) {
   const [showStressExclusions, setShowStressExclusions] = useState(false);
+  const [showWorkloadExclusions, setShowWorkloadExclusions] = useState(false);
   const excludedNeuroCount = excludedPatterns
     ? [...excludedPatterns].filter((k) => k.startsWith('neuro:')).length
+    : 0;
+  const excludedWorkloadCount = excludedPatterns
+    ? [...excludedPatterns].filter((k) => k.startsWith('workload:')).length
     : 0;
   const activeSet = new Set(activeFilters);
   const requireAll = Boolean(rankColumnOverrideLabel);
@@ -323,12 +328,14 @@ export default function IntelligenceTableFilters({
   const mainTraitsByKey = new Map(INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d]));
   const instinctDim = mainTraitsByKey.get('inst');
   const neuroDim = mainTraitsByKey.get('neuro');
+  const workloadDim = mainTraitsByKey.get('workload');
   const socDogDim = mainTraitsByKey.get('soc_dog');
   const socHumanDim = mainTraitsByKey.get('soc_human');
   const coreDims = INTELLIGENCE_DIMENSIONS.filter(
     (d) =>
       d.key !== 'inst' &&
       d.key !== 'neuro' &&
+      d.key !== 'workload' &&
       d.key !== 'soc_dog' &&
       d.key !== 'soc_human'
   );
@@ -444,6 +451,69 @@ export default function IntelligenceTableFilters({
         <p className="intelligence-filter-group-link">
           <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
         </p>
+      </div>
+
+      <div className="intelligence-filter-group">
+        <span className="intelligence-filter-group-label">Daily workload &amp; maintenance</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Daily workload and maintenance filters">
+          {workloadDim && renderDimBadge(workloadDim)}
+          {onToggleExclude && (
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showWorkloadExclusions ? ' is-open' : ''}`}
+              aria-expanded={showWorkloadExclusions}
+              onClick={() => setShowWorkloadExclusions((prev) => !prev)}
+            >
+              <span>
+                {showWorkloadExclusions ? 'Hide maintenance exclusions' : 'Exclude maintenance tier'}
+              </span>
+              {excludedWorkloadCount > 0 && (
+                <span className="intelligence-stress-exclude-count">{excludedWorkloadCount} hidden</span>
+              )}
+              <span aria-hidden="true">{showWorkloadExclusions ? '▴' : '▾'}</span>
+            </button>
+          )}
+        </div>
+        {showWorkloadExclusions && onToggleExclude && (
+          <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude maintenance tiers">
+            <span className="intelligence-stress-exclude-hint">
+              🚫 Click a maintenance tier to hide breeds requiring that level of daily workload:
+            </span>
+            <div className="intelligence-trait-legend-list">
+              {WORKLOAD_TIER_META.map((meta) => {
+                const excludeKey = `workload:${meta.key}` as ExcludePatternKey;
+                const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                return (
+                  <button
+                    key={meta.key}
+                    type="button"
+                    className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                    aria-pressed={isExcluded}
+                    title={`${isExcluded ? 'Stop hiding' : 'Hide'} ${meta.label} breeds — ${meta.description}`}
+                    onClick={() => onToggleExclude(excludeKey)}
+                  >
+                    {isExcluded && (
+                      <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                        ✕
+                      </span>
+                    )}
+                    <span
+                      className="intelligence-trait-legend-swatch"
+                      style={{ backgroundColor: meta.hue }}
+                      aria-hidden="true"
+                    />
+                    <span className="intelligence-trait-legend-label">{meta.label}</span>
+                    {!isExcluded && (
+                      <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                        −
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="intelligence-filter-group">

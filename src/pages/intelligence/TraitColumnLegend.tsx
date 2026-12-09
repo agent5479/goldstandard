@@ -1,13 +1,16 @@
 import {
+  getWorkloadTier,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   NEURO_PATTERN_META,
   SOCIAL_PATTERN_META,
+  WORKLOAD_TIER_META,
   type DogIntelligenceProfile,
   type HumanSocialPattern,
   type InstinctSubtype,
   type NeuroPattern,
   type SocialPattern,
+  type WorkloadTier,
 } from '../../data/dogIntelligence';
 
 export type SegmentedLegendDimension = 'inst' | 'neuro' | 'soc_dog' | 'soc_human';
@@ -16,7 +19,8 @@ export type ExcludePatternKey =
   | `inst:${InstinctSubtype}`
   | `neuro:${NeuroPattern}`
   | `soc_dog:${SocialPattern}`
-  | `soc_human:${HumanSocialPattern}`;
+  | `soc_human:${HumanSocialPattern}`
+  | `workload:${WorkloadTier}`;
 
 const EXCLUDE_MIN_WEIGHT = 0.08;
 
@@ -44,6 +48,10 @@ export function matchesSingleExcludedPattern(
       profile.socialSegments.some((s) => s.key === key && s.weight >= EXCLUDE_MIN_WEIGHT) ||
       (profile.socialScores[key] ?? 0) >= 6.5
     );
+  }
+  if (excludeKey.startsWith('workload:')) {
+    const tier = excludeKey.slice(9) as WorkloadTier;
+    return getWorkloadTier(profile.scores.workload) === tier;
   }
   const key = excludeKey.slice(10) as HumanSocialPattern;
   return (
@@ -73,6 +81,10 @@ export function getExcludePatternMeta(excludeKey: ExcludePatternKey): { label: s
   }
   if (excludeKey.startsWith('soc_dog:')) {
     const meta = SOCIAL_PATTERN_META.find((m) => m.key === excludeKey.slice(8));
+    return meta ? { label: meta.label, hue: meta.hue } : null;
+  }
+  if (excludeKey.startsWith('workload:')) {
+    const meta = WORKLOAD_TIER_META.find((m) => m.key === excludeKey.slice(9));
     return meta ? { label: meta.label, hue: meta.hue } : null;
   }
   const meta = HUMAN_SOCIAL_PATTERN_META.find((m) => m.key === excludeKey.slice(10));
