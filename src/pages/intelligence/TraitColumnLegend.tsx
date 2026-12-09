@@ -115,12 +115,12 @@ export default function TraitColumnLegend({
         ? 'Social friction (humans) column key'
         : 'Neuroticism column key';
   const multiNote = isInst
-    ? 'Click any item to hide matching breeds · divided tile = multiple instincts'
+    ? 'Click to hide breeds with this instinct · divided tile = multiple instincts'
     : isSocDog
-      ? 'Click any item to hide matching breeds · 10 = high friction, 1 = soft tolerance'
+      ? 'Click to hide breeds with this friction · 10 = high friction, 1 = soft tolerance'
       : isSocHuman
-        ? 'Click any item to hide matching breeds · 10 = high friction, 1 = warm tolerance'
-        : 'Click any item to hide matching breeds · divided tile = multiple patterns';
+        ? 'Click to hide breeds with this friction · 10 = high friction, 1 = warm tolerance'
+        : 'Click to hide breeds with this pattern · divided tile = multiple patterns';
   const splitGradient = isInst
     ? 'linear-gradient(90deg, #8BC45A 0%, #8BC45A 58%, #4DB892 58%, #4DB892 100%)'
     : isSocDog
@@ -138,7 +138,14 @@ export default function TraitColumnLegend({
       {dimension && (
         <>
           <div className="intelligence-trait-legend-header">
-            <span className="intelligence-trait-legend-title">{title}</span>
+            <span className="intelligence-trait-legend-title">
+              {title}{' '}
+              {onToggleExclude && (
+                <span className="intelligence-trait-legend-exclude-tag" title="These toggles hide matching breeds from the list">
+                  🚫 Exclude filter
+                </span>
+              )}
+            </span>
             <span className="intelligence-trait-legend-multi">
               <span
                 className="intelligence-trait-legend-split-swatch"
@@ -159,18 +166,23 @@ export default function TraitColumnLegend({
                       type="button"
                       className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
                       aria-pressed={isExcluded}
-                      title={`${isExcluded ? 'Show' : 'Hide'} breeds with ${item.label} — ${item.description}`}
+                      title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${item.label} — ${item.description}`}
                       onClick={() => onToggleExclude(excludeKey)}
                     >
+                      {isExcluded && (
+                        <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                          ✕
+                        </span>
+                      )}
                       <span
                         className="intelligence-trait-legend-swatch"
                         style={{ backgroundColor: item.hue }}
                         aria-hidden="true"
                       />
                       <span className="intelligence-trait-legend-label">{item.label}</span>
-                      {isExcluded && (
-                        <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                          ✕
+                      {!isExcluded && (
+                        <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                          −
                         </span>
                       )}
                     </button>
@@ -193,7 +205,7 @@ export default function TraitColumnLegend({
 
       {excludedList.length > 0 && onToggleExclude && (
         <div className="intelligence-excluded-bar">
-          <span className="intelligence-excluded-bar-label">Hiding breeds with:</span>
+          <span className="intelligence-excluded-bar-label">🚫 Excluding breeds with:</span>
           {excludedList.map((key) => {
             const meta = getExcludePatternMeta(key);
             if (!meta) return null;
