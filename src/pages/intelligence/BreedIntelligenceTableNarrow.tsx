@@ -125,7 +125,12 @@ export default function BreedIntelligenceTableNarrow({
 
   return (
     <div className="intelligence-table-anchor intelligence-table-anchor--narrow">
-      <div className="intelligence-dimension-chips" role="group" aria-label="Select score dimension">
+      <div className="intelligence-dimension-explainer">
+        <span className="intelligence-dimension-explainer-label">
+          Rank &amp; view column (tap to rank filtered breeds)
+        </span>
+      </div>
+      <div className="intelligence-dimension-chips" role="group" aria-label="Select score dimension to rank and view">
         {INTELLIGENCE_DIMENSIONS.map((dim) => (
           <IntelligenceDimensionChip
             key={dim.key}

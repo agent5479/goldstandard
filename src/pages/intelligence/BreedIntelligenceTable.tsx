@@ -448,9 +448,11 @@ export default function BreedIntelligenceTable() {
 
   const clearPins = () => setPinned(new Set());
 
+  const narrowDimensionOverride = isNarrow && userChoseDimension;
+
   const { traitFilters, orderingTrait } = useMemo(
-    () => splitTableFilters(activeFilters),
-    [activeFilters]
+    () => splitTableFilters(activeFilters, narrowDimensionOverride),
+    [activeFilters, narrowDimensionOverride]
   );
   const orderingMeta = useMemo(
     () => (orderingTrait ? getTraitFilterMeta(orderingTrait) : null),
@@ -520,9 +522,11 @@ export default function BreedIntelligenceTable() {
   const filteredByBadges = useMemo(
     () =>
       dogIntelligenceProfiles.filter(
-        (p) => matchesTableFilters(p, activeFilters) && !isExcludedByPatterns(p, excludedPatterns)
+        (p) =>
+          matchesTableFilters(p, activeFilters, narrowDimensionOverride) &&
+          !isExcludedByPatterns(p, excludedPatterns)
       ),
-    [activeFilters, excludedPatterns]
+    [activeFilters, narrowDimensionOverride, excludedPatterns]
   );
 
   const rankMap = useMemo(() => {
@@ -646,6 +650,11 @@ export default function BreedIntelligenceTable() {
     });
   };
 
+  const narrowRankOverrideLabel =
+    narrowDimensionOverride && traitFilters.length > 0
+      ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)?.label ?? null
+      : null;
+
   return (
     <IntelligenceColumnTipProvider>
       <div className="intelligence-table-wrap">
@@ -699,6 +708,7 @@ export default function BreedIntelligenceTable() {
 
         <IntelligenceTableFilters
           activeFilters={activeFilters}
+          rankColumnOverrideLabel={narrowRankOverrideLabel}
           onToggle={(key) => {
             const next = toggleTableFilter(activeFilters, key);
             setActiveFilters(next);

@@ -42,7 +42,10 @@ export interface SplitTableFilters {
   orderingTrait: TraitFilterKey | null;
 }
 
-export function splitTableFilters(filters: Iterable<TableFilterKey>): SplitTableFilters {
+export function splitTableFilters(
+  filters: Iterable<TableFilterKey>,
+  requireAllTraits = false
+): SplitTableFilters {
   const sizeFilters: SizeClass[] = [];
   const traitFilters: TraitFilterKey[] = [];
 
@@ -59,6 +62,15 @@ export function splitTableFilters(filters: Iterable<TableFilterKey>): SplitTable
       sizeFilters,
       traitFilters,
       filteringTraits: [],
+      orderingTrait: null,
+    };
+  }
+
+  if (requireAllTraits) {
+    return {
+      sizeFilters,
+      traitFilters,
+      filteringTraits: traitFilters,
       orderingTrait: null,
     };
   }
@@ -184,9 +196,10 @@ export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | nul
 
 export function matchesTableFilters(
   profile: DogIntelligenceProfile,
-  filters: Iterable<TableFilterKey>
+  filters: Iterable<TableFilterKey>,
+  requireAllTraits = false
 ): boolean {
-  const { sizeFilters, filteringTraits } = splitTableFilters(filters);
+  const { sizeFilters, filteringTraits } = splitTableFilters(filters, requireAllTraits);
 
   if (sizeFilters.length > 0 && !sizeFilters.includes(profile.sizeClass)) {
     return false;
@@ -214,6 +227,7 @@ export function toggleTableFilter(
 
 interface IntelligenceTableFiltersProps {
   activeFilters: readonly TableFilterKey[];
+  rankColumnOverrideLabel?: string | null;
   onToggle: (key: TableFilterKey) => void;
   onClear: () => void;
 }
@@ -227,12 +241,19 @@ function buildIntensityScores(floor: number): number[] {
   return [10, midHigh, mid, midLow, floor];
 }
 
-function formatFilterPipelineSummary(filters: readonly TableFilterKey[]): string {
+function formatFilterPipelineSummary(
+  filters: readonly TableFilterKey[],
+  rankColumnOverrideLabel?: string | null
+): string {
   if (filters.length === 0) {
     return 'Size filters include any selected size (all if none). Trait selections apply in order: earlier traits filter, latest trait orders.';
   }
 
-  const { sizeFilters, traitFilters, filteringTraits, orderingTrait } = splitTableFilters(filters);
+  const requireAll = Boolean(rankColumnOverrideLabel);
+  const { sizeFilters, traitFilters, filteringTraits, orderingTrait } = splitTableFilters(
+    filters,
+    requireAll
+  );
   const parts: string[] = [];
 
   if (sizeFilters.length > 0) {
@@ -242,7 +263,13 @@ function formatFilterPipelineSummary(filters: readonly TableFilterKey[]): string
     parts.push(`Sizes: ${sizeLabels}`);
   }
 
-  if (traitFilters.length === 1 && orderingTrait) {
+  if (requireAll && traitFilters.length > 0) {
+    const filterLabels = filteringTraits
+      .map((t, idx) => `#${idx + 1} ${getTraitFilterMeta(t)?.label ?? t}`)
+      .join(', ');
+    parts.push(`Filtered by ${filterLabels}`);
+    parts.push(`Ranked by ${rankColumnOverrideLabel}`);
+  } else if (traitFilters.length === 1 && orderingTrait) {
     const label = getTraitFilterMeta(orderingTrait)?.label ?? orderingTrait;
     parts.push(`Filtered & ordered by #1 ${label}`);
   } else if (traitFilters.length >= 2 && orderingTrait) {
@@ -259,16 +286,19 @@ function formatFilterPipelineSummary(filters: readonly TableFilterKey[]): string
 
 export default function IntelligenceTableFilters({
   activeFilters,
+  rankColumnOverrideLabel,
   onToggle,
   onClear,
 }: IntelligenceTableFiltersProps) {
   const activeSet = new Set(activeFilters);
-  const { traitFilters } = splitTableFilters(activeFilters);
+  const requireAll = Boolean(rankColumnOverrideLabel);
+  const { traitFilters } = splitTableFilters(activeFilters, requireAll);
   const traitOrderMap = new Map<TraitFilterKey, { orderNumber: number; orderRole: FilterOrderRole }>();
   traitFilters.forEach((trait, idx) => {
     const orderNumber = idx + 1;
-    const orderRole: FilterOrderRole =
-      traitFilters.length === 1
+    const orderRole: FilterOrderRole = requireAll
+      ? 'filter'
+      : traitFilters.length === 1
         ? 'filter-and-order'
         : idx === traitFilters.length - 1
           ? 'order'
@@ -322,7 +352,7 @@ export default function IntelligenceTableFilters({
           </button>
         )}
         <span className="intelligence-table-filters-hint">
-          {formatFilterPipelineSummary(activeFilters)}
+          {formatFilterPipelineSummary(activeFilters, rankColumnOverrideLabel)}
         </span>
       </div>
 

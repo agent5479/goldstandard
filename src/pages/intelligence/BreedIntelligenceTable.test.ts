@@ -346,4 +346,25 @@ describe('computeDimensionRanks', () => {
     expect(isExcludedByPatterns(anxious, excluded)).toBe(true);
     expect(isExcludedByPatterns(calm, excluded)).toBe(false);
   });
+
+  it('filters by all selected traits when requireAllTraits is true (cellphone rank-by-column override)', () => {
+    const largeCompanionProt = makeProfile('Rottweiler', 1, 8.6);
+    largeCompanionProt.sizeClass = 'large';
+    largeCompanionProt.instinctScores.companion = 7.4;
+    largeCompanionProt.scores.prot = 9.0;
+
+    const largeCompanionLowProt = makeProfile('English Labrador Retriever', 2, 8.5);
+    largeCompanionLowProt.sizeClass = 'large';
+    largeCompanionLowProt.instinctScores.companion = 9.0;
+    largeCompanionLowProt.scores.prot = 3.8;
+
+    const filters: TableFilterKey[] = ['size:large', 'inst:companion', 'dim:prot'];
+
+    // Default ordered mode: companion filters, prot orders (so low-prot Lab is still included)
+    expect(matchesTableFilters(largeCompanionLowProt, filters, false)).toBe(true);
+
+    // Cellphone chip override (e.g. tapped Neuroticism chip): ALL selected traits filter
+    expect(matchesTableFilters(largeCompanionProt, filters, true)).toBe(true);
+    expect(matchesTableFilters(largeCompanionLowProt, filters, true)).toBe(false);
+  });
 });
