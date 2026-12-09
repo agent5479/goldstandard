@@ -142,7 +142,7 @@ function IntelligenceTableWithTips({
           : 'none'
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
-      style={{ width: 92 }}
+      style={{ width: 68 }}
     />
   );
 
@@ -163,10 +163,10 @@ function IntelligenceTableWithTips({
                 scope="col"
                 aria-label="Pin breed to top"
                 title="Pin breed to top"
-                style={{ width: 36 }}
+                style={{ width: 26 }}
               />
               <IntelligenceColumnHeader
-                label="Ranking"
+                label="Rank"
                 tipLabel={rankTipLabel}
                 description={rankDescription}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
@@ -179,11 +179,11 @@ function IntelligenceTableWithTips({
                     : 'none'
                 }
                 className="intelligence-rank-col is-sticky-col is-sticky-col--rank"
-                style={{ width: 76 }}
+                style={{ width: 50 }}
               />
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
-                style={{ minWidth: 140 }}
+                style={{ minWidth: 118 }}
               >
                 Breed
               </th>
@@ -205,7 +205,7 @@ function IntelligenceTableWithTips({
                         : 'none'
                     }
                     className={isOrdering ? 'is-sorted-col' : undefined}
-                    style={{ width: 92 }}
+                    style={{ width: 68 }}
                   />
                 );
               })}
