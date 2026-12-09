@@ -709,6 +709,8 @@ export default function BreedIntelligenceTable() {
         <IntelligenceTableFilters
           activeFilters={activeFilters}
           rankColumnOverrideLabel={narrowRankOverrideLabel}
+          excludedPatterns={excludedPatterns}
+          onToggleExclude={toggleExcludePattern}
           onToggle={(key) => {
             const next = toggleTableFilter(activeFilters, key);
             setActiveFilters(next);

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   COGNITIVE_DIMENSIONS,
   INSTINCT_SUBTYPE_META,
@@ -14,6 +15,7 @@ import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceFilterBadge, { type FilterOrderRole } from './IntelligenceFilterBadge';
 import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
+import type { ExcludePatternKey } from './TraitColumnLegend';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
@@ -228,6 +230,8 @@ export function toggleTableFilter(
 interface IntelligenceTableFiltersProps {
   activeFilters: readonly TableFilterKey[];
   rankColumnOverrideLabel?: string | null;
+  excludedPatterns?: ReadonlySet<ExcludePatternKey>;
+  onToggleExclude?: (key: ExcludePatternKey) => void;
   onToggle: (key: TableFilterKey) => void;
   onClear: () => void;
 }
@@ -287,9 +291,15 @@ function formatFilterPipelineSummary(
 export default function IntelligenceTableFilters({
   activeFilters,
   rankColumnOverrideLabel,
+  excludedPatterns,
+  onToggleExclude,
   onToggle,
   onClear,
 }: IntelligenceTableFiltersProps) {
+  const [showStressExclusions, setShowStressExclusions] = useState(false);
+  const excludedNeuroCount = excludedPatterns
+    ? [...excludedPatterns].filter((k) => k.startsWith('neuro:')).length
+    : 0;
   const activeSet = new Set(activeFilters);
   const requireAll = Boolean(rankColumnOverrideLabel);
   const { traitFilters } = splitTableFilters(activeFilters, requireAll);
@@ -437,26 +447,66 @@ export default function IntelligenceTableFilters({
       </div>
 
       <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Stress patterns</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Stress pattern filters">
+        <span className="intelligence-filter-group-label">Stress &amp; neuroticism</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Stress and neuroticism filters">
           {neuroDim && renderDimBadge(neuroDim)}
-          {NEURO_PATTERN_META.map((meta) => {
-            const key = `neuro:${meta.key}` as TraitFilterKey;
-            const orderInfo = traitOrderMap.get(key);
-            return (
-              <IntelligenceFilterBadge
-                key={key}
-                label={meta.label}
-                color={meta.hue}
-                description={meta.description}
-                active={activeSet.has(key)}
-                orderNumber={orderInfo?.orderNumber}
-                orderRole={orderInfo?.orderRole}
-                onToggle={() => onToggle(key)}
-              />
-            );
-          })}
+          {onToggleExclude && (
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showStressExclusions ? ' is-open' : ''}`}
+              aria-expanded={showStressExclusions}
+              onClick={() => setShowStressExclusions((prev) => !prev)}
+            >
+              <span>
+                {showStressExclusions ? 'Hide stress exclusions' : 'Exclude stress patterns'}
+              </span>
+              {excludedNeuroCount > 0 && (
+                <span className="intelligence-stress-exclude-count">{excludedNeuroCount} hidden</span>
+              )}
+              <span aria-hidden="true">{showStressExclusions ? '▴' : '▾'}</span>
+            </button>
+          )}
         </div>
+        {showStressExclusions && onToggleExclude && (
+          <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude stress patterns">
+            <span className="intelligence-stress-exclude-hint">
+              🚫 Click any stress pattern to hide matching breeds from the table:
+            </span>
+            <div className="intelligence-trait-legend-list">
+              {NEURO_PATTERN_META.map((meta) => {
+                const excludeKey = `neuro:${meta.key}` as ExcludePatternKey;
+                const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                return (
+                  <button
+                    key={meta.key}
+                    type="button"
+                    className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                    aria-pressed={isExcluded}
+                    title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
+                    onClick={() => onToggleExclude(excludeKey)}
+                  >
+                    {isExcluded && (
+                      <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                        ✕
+                      </span>
+                    )}
+                    <span
+                      className="intelligence-trait-legend-swatch"
+                      style={{ backgroundColor: meta.hue }}
+                      aria-hidden="true"
+                    />
+                    <span className="intelligence-trait-legend-label">{meta.label}</span>
+                    {!isExcluded && (
+                      <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                        −
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
