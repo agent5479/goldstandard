@@ -94,6 +94,7 @@ interface IntelligenceTableWithTipsProps {
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
   highlightedDimension: IntelligenceDimension | null;
+  visibleDimensions: (typeof INTELLIGENCE_DIMENSIONS)[number][];
   selectedSubTraits: ActiveSubTraitDisplay[];
   orderingSubTraitKey: TraitFilterKey | null;
   rankLabelOverride?: string | null;
@@ -113,6 +114,7 @@ function IntelligenceTableWithTips({
   sortDir,
   rankDimension,
   highlightedDimension,
+  visibleDimensions,
   selectedSubTraits,
   orderingSubTraitKey,
   rankLabelOverride,
@@ -187,7 +189,7 @@ function IntelligenceTableWithTips({
               />
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
-                style={{ minWidth: 118 }}
+                style={{ minWidth: 112 }}
               >
                 Breed
               </th>
@@ -209,11 +211,11 @@ function IntelligenceTableWithTips({
                         : 'none'
                     }
                     className={isOrdering ? 'is-sorted-col' : undefined}
-                    style={{ width: 68 }}
+                    style={{ width: 72 }}
                   />
                 );
               })}
-              {INTELLIGENCE_DIMENSIONS.map((dim) =>
+              {visibleDimensions.map((dim) =>
                 renderDimHeader(dim, highlightedDimension === dim.key)
               )}
             </tr>
@@ -239,6 +241,7 @@ function DesktopBreedTable({
   sortDir,
   rankDimension,
   highlightedDimension,
+  visibleDimensions,
   selectedSubTraits,
   orderingSubTraitKey,
   rankLabelOverride,
@@ -254,6 +257,7 @@ function DesktopBreedTable({
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
   highlightedDimension: IntelligenceDimension | null;
+  visibleDimensions: (typeof INTELLIGENCE_DIMENSIONS)[number][];
   selectedSubTraits: ActiveSubTraitDisplay[];
   orderingSubTraitKey: TraitFilterKey | null;
   rankLabelOverride?: string | null;
@@ -344,7 +348,7 @@ function DesktopBreedTable({
             </td>
           );
         })}
-        {INTELLIGENCE_DIMENSIONS.map((dim) => (
+        {visibleDimensions.map((dim) => (
           <IntelligenceScoreCell
             key={dim.key}
             profile={profile}
@@ -362,6 +366,7 @@ function DesktopBreedTable({
       sortDir={sortDir}
       rankDimension={rankDimension}
       highlightedDimension={highlightedDimension}
+      visibleDimensions={visibleDimensions}
       selectedSubTraits={selectedSubTraits}
       orderingSubTraitKey={orderingSubTraitKey}
       rankLabelOverride={rankLabelOverride}
@@ -388,6 +393,7 @@ export default function BreedIntelligenceTable() {
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
+  const [showAllColumns, setShowAllColumns] = useState(false);
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
   const breedTip = useBreedDetailTip();
@@ -543,6 +549,22 @@ export default function BreedIntelligenceTable() {
     setSortDir(1);
   };
 
+  const visibleDimensions = useMemo(() => {
+    if (showAllColumns || traitFilters.length === 0) {
+      return INTELLIGENCE_DIMENSIONS;
+    }
+    const selectedDimKeys = new Set<IntelligenceDimension>();
+    for (const trait of traitFilters) {
+      if (trait.startsWith('dim:')) {
+        selectedDimKeys.add(trait.slice(4) as IntelligenceDimension);
+      }
+    }
+    if (sortKey && sortKey !== 'rank') {
+      selectedDimKeys.add(sortKey);
+    }
+    return INTELLIGENCE_DIMENSIONS.filter((dim) => selectedDimKeys.has(dim.key));
+  }, [showAllColumns, traitFilters, sortKey]);
+
   const tableContent = isNarrow ? (
     <BreedIntelligenceTableNarrow
       sortKey={sortKey}
@@ -573,6 +595,7 @@ export default function BreedIntelligenceTable() {
       sortDir={sortDir}
       rankDimension={rankDimension}
       highlightedDimension={highlightedDimension}
+      visibleDimensions={visibleDimensions}
       selectedSubTraits={selectedSubTraits}
       orderingSubTraitKey={orderingSubTraitKey}
       rankLabelOverride={rankLabelOverride}
@@ -636,6 +659,15 @@ export default function BreedIntelligenceTable() {
             />
             <span>Are you investigating a mongrel?</span>
           </label>
+          {!isNarrow && traitFilters.length > 0 && (
+            <button
+              type="button"
+              className="intelligence-clear-btn"
+              onClick={() => setShowAllColumns((prev) => !prev)}
+            >
+              {showAllColumns ? 'Selected columns only' : 'Show all 12 columns'}
+            </button>
+          )}
           {pinned.size > 0 && (
             <span className="intelligence-pin-count">
               {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
