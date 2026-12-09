@@ -22,7 +22,11 @@ import IntelligenceTableFilters, {
 import BreedIntelligenceTableNarrow, { type ActiveSubTraitDisplay } from './BreedIntelligenceTableNarrow';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
 import PinnedComparisonStrip from './PinnedComparisonStrip';
-import TraitColumnLegend from './TraitColumnLegend';
+import TraitColumnLegend, {
+  isExcludedByPatterns,
+  type ExcludePatternKey,
+  type SegmentedLegendDimension,
+} from './TraitColumnLegend';
 import { BreedDetailPanel, useBreedDetailTip } from './BreedDetailTipRail';
 import {
   IntelligenceColumnTipProvider,
@@ -393,6 +397,7 @@ export default function BreedIntelligenceTable() {
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
+  const [excludedPatterns, setExcludedPatterns] = useState<Set<ExcludePatternKey>>(() => new Set());
   const [showAllColumns, setShowAllColumns] = useState(false);
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
@@ -513,8 +518,11 @@ export default function BreedIntelligenceTable() {
         : null;
 
   const filteredByBadges = useMemo(
-    () => dogIntelligenceProfiles.filter((p) => matchesTableFilters(p, activeFilters)),
-    [activeFilters]
+    () =>
+      dogIntelligenceProfiles.filter(
+        (p) => matchesTableFilters(p, activeFilters) && !isExcludedByPatterns(p, excludedPatterns)
+      ),
+    [activeFilters, excludedPatterns]
   );
 
   const rankMap = useMemo(() => {
@@ -614,7 +622,7 @@ export default function BreedIntelligenceTable() {
     INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ??
     'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
-  const activeLegendDimension: 'inst' | 'neuro' | 'soc_dog' | 'soc_human' | null = isNarrow
+  const activeLegendDimension: SegmentedLegendDimension | null = isNarrow
     ? !activeSubTrait &&
       (rankDimension === 'inst' ||
         rankDimension === 'neuro' ||
@@ -628,6 +636,15 @@ export default function BreedIntelligenceTable() {
         highlightedDimension === 'soc_human'
       ? highlightedDimension
       : null;
+
+  const toggleExcludePattern = (key: ExcludePatternKey) => {
+    setExcludedPatterns((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   return (
     <IntelligenceColumnTipProvider>
@@ -717,7 +734,12 @@ export default function BreedIntelligenceTable() {
           onClearPins={clearPins}
         />
 
-        <TraitColumnLegend dimension={activeLegendDimension} />
+        <TraitColumnLegend
+          dimension={activeLegendDimension}
+          excludedPatterns={excludedPatterns}
+          onToggleExclude={toggleExcludePattern}
+          onClearExclusions={() => setExcludedPatterns(new Set())}
+        />
 
         {tableContent}
 

@@ -8,6 +8,7 @@ import {
   toggleTableFilter,
   type TableFilterKey,
 } from './IntelligenceTableFilters';
+import { isExcludedByPatterns, type ExcludePatternKey } from './TraitColumnLegend';
 import {
   dogIntelligenceProfiles,
   HUMAN_SOCIAL_PATTERN_META,
@@ -325,5 +326,24 @@ describe('computeDimensionRanks', () => {
     expect(getBreedFamily('American Labrador Retriever')).toBe('Labrador Retriever');
     expect(getBreedFamily('French Brittany')).toBe('Brittany');
     expect(getBreedFamily('American Brittany')).toBe('Brittany');
+  });
+
+  it('excludes breeds matching any blocked legend pattern across columns', () => {
+    const barger = makeProfile('Barger', 1, 7.0);
+    barger.socialScores.shoulder_barging = 7.2;
+
+    const anxious = makeProfile('Anxious', 2, 7.0);
+    anxious.neuroScores.anxious_attachment = 7.0;
+
+    const calm = makeProfile('Calm', 3, 7.0);
+
+    const excluded = new Set<ExcludePatternKey>([
+      'soc_dog:shoulder_barging',
+      'neuro:anxious_attachment',
+    ]);
+
+    expect(isExcludedByPatterns(barger, excluded)).toBe(true);
+    expect(isExcludedByPatterns(anxious, excluded)).toBe(true);
+    expect(isExcludedByPatterns(calm, excluded)).toBe(false);
   });
 });

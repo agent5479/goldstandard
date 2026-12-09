@@ -283,8 +283,14 @@ export default function IntelligenceTableFilters({
   const mainTraitsByKey = new Map(INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d]));
   const instinctDim = mainTraitsByKey.get('inst');
   const neuroDim = mainTraitsByKey.get('neuro');
-  const standaloneDims = INTELLIGENCE_DIMENSIONS.filter(
-    (d) => d.key !== 'inst' && d.key !== 'neuro'
+  const socDogDim = mainTraitsByKey.get('soc_dog');
+  const socHumanDim = mainTraitsByKey.get('soc_human');
+  const coreDims = INTELLIGENCE_DIMENSIONS.filter(
+    (d) =>
+      d.key !== 'inst' &&
+      d.key !== 'neuro' &&
+      d.key !== 'soc_dog' &&
+      d.key !== 'soc_human'
   );
 
   const renderDimBadge = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number]) => {
@@ -359,9 +365,23 @@ export default function IntelligenceTableFilters({
       </div>
 
       <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Traits &amp; dimensions</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Trait and dimension filters">
-          {standaloneDims.map(renderDimBadge)}
+        <span className="intelligence-filter-group-label">Core &amp; behavioural</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Core and behavioural dimension filters">
+          {coreDims.map(renderDimBadge)}
+        </div>
+      </div>
+
+      <div className="intelligence-filter-group">
+        <span className="intelligence-filter-group-label">Social friction</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Social friction filters">
+          {socDogDim && renderDimBadge(socDogDim)}
+          {socHumanDim && renderDimBadge(socHumanDim)}
+        </div>
+      </div>
+
+      <div className="intelligence-filter-group">
+        <span className="intelligence-filter-group-label">Instinct types</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Instinct type filters">
           {instinctDim && renderDimBadge(instinctDim)}
           {INSTINCT_SUBTYPE_META.map((meta) => {
             const key = `inst:${meta.key}` as TraitFilterKey;
@@ -380,6 +400,15 @@ export default function IntelligenceTableFilters({
               />
             );
           })}
+        </div>
+        <p className="intelligence-filter-group-link">
+          <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
+        </p>
+      </div>
+
+      <div className="intelligence-filter-group">
+        <span className="intelligence-filter-group-label">Stress patterns</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Stress pattern filters">
           {neuroDim && renderDimBadge(neuroDim)}
           {NEURO_PATTERN_META.map((meta) => {
             const key = `neuro:${meta.key}` as TraitFilterKey;
@@ -398,9 +427,6 @@ export default function IntelligenceTableFilters({
             );
           })}
         </div>
-        <p className="intelligence-filter-group-link">
-          <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
-        </p>
       </div>
     </div>
   );

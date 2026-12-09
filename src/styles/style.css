@@ -6270,6 +6270,66 @@ body.page-intelligence {
   flex-shrink: 0;
 }
 
+.intelligence-trait-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.intelligence-trait-legend-btn:hover {
+  border-color: var(--forest);
+}
+
+.intelligence-trait-legend-btn.is-excluded {
+  border-color: #b84a4a;
+  background: rgba(184, 74, 74, 0.12);
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+.intelligence-trait-legend-blocked {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #b84a4a;
+}
+
+.intelligence-excluded-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.intelligence-excluded-bar-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--light-text);
+}
+
+.intelligence-excluded-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.45rem;
+  border: 1px solid #b84a4a;
+  border-radius: 999px;
+  background: rgba(184, 74, 74, 0.1);
+  color: var(--text);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
 .intelligence-segment-tooltip {
   position: fixed;
   z-index: 60;
