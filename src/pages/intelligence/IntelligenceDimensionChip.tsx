@@ -1,6 +1,6 @@
 interface IntelligenceDimensionChipProps {
   label: string;
-  shortLabel: string;
+  shortLabel?: string;
   color: string;
   active: boolean;
   onSelect: () => void;
@@ -8,7 +8,6 @@ interface IntelligenceDimensionChipProps {
 
 export default function IntelligenceDimensionChip({
   label,
-  shortLabel,
   color,
   active,
   onSelect,
@@ -22,7 +21,7 @@ export default function IntelligenceDimensionChip({
       onClick={onSelect}
     >
       <span className="intelligence-dimension-chip-dot" style={{ background: color }} aria-hidden="true" />
-      <span className="intelligence-dimension-chip-label">{shortLabel}</span>
+      <span className="intelligence-dimension-chip-label">{label}</span>
     </button>
   );
 }

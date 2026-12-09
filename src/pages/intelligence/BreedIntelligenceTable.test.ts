@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { computeDimensionRanks, computeRanksByScorer, getBreedFamily } from './BreedIntelligenceTable';
-import { matchesTableFilters, type TableFilterKey } from './IntelligenceTableFilters';
+import {
+  getTraitFilterMeta,
+  getTraitFilterScore,
+  matchesTableFilters,
+  splitTableFilters,
+  toggleTableFilter,
+  type TableFilterKey,
+} from './IntelligenceTableFilters';
 import {
   dogIntelligenceProfiles,
   INSTINCT_SUBTYPE_META,
+  INTELLIGENCE_DIMENSIONS,
   INTELLIGENCE_DIMENSION_KEYS,
   NEURO_PATTERN_META,
   type DogIntelligenceProfile,
@@ -130,16 +138,87 @@ describe('computeDimensionRanks', () => {
     expect(ranks.get('Bloodhound')).toBe(2);
   });
 
-  it('does not exclude lower-scoring breeds when multiple instinct filters are selected', () => {
-    const lowPair = makeProfile('Pug', 1, 4.6);
-    lowPair.instinctScores.chase = 3.0;
-    lowPair.instinctScores.scent = 3.8;
+  it('treats size filters as non-exclusive OR and includes all sizes when none are selected', () => {
+    const smallDog = makeProfile('Toy Fox', 1, 7.0);
+    smallDog.sizeClass = 'small';
+    const mediumDog = makeProfile('Kelpie', 2, 8.3);
+    mediumDog.sizeClass = 'medium';
+    const largeDog = makeProfile('Rottweiler', 3, 8.5);
+    largeDog.sizeClass = 'large';
 
-    const filters = new Set<TableFilterKey>(['inst:chase', 'inst:scent']);
-    expect(matchesTableFilters(lowPair, filters)).toBe(true);
+    expect(matchesTableFilters(smallDog, [])).toBe(true);
+    expect(matchesTableFilters(largeDog, [])).toBe(true);
+
+    const smallOrMedium: TableFilterKey[] = ['size:small', 'size:medium'];
+    expect(matchesTableFilters(smallDog, smallOrMedium)).toBe(true);
+    expect(matchesTableFilters(mediumDog, smallOrMedium)).toBe(true);
+    expect(matchesTableFilters(largeDog, smallOrMedium)).toBe(false);
   });
 
-  it('ranks by individual neuroticism sub-category and keeps multi-neuro selections open', () => {
+  it('filters by first selected trait and orders by second selected trait without cutting off second trait', () => {
+    const highChaseLowScent = makeProfile('Whippet', 1, 6.2);
+    highChaseLowScent.instinctScores.chase = 9.1;
+    highChaseLowScent.instinctScores.scent = 3.4;
+
+    const highChaseMidScent = makeProfile('Rhodesian Ridgeback', 2, 6.5);
+    highChaseMidScent.instinctScores.chase = 8.0;
+    highChaseMidScent.instinctScores.scent = 6.2;
+
+    const lowChaseHighScent = makeProfile('Bloodhound', 3, 5.5);
+    lowChaseHighScent.instinctScores.chase = 3.2;
+    lowChaseHighScent.instinctScores.scent = 9.8;
+
+    // Order 1: Chase (#1 filters) -> Scent (#2 orders)
+    const chaseThenScent: TableFilterKey[] = ['inst:chase', 'inst:scent'];
+    const split1 = splitTableFilters(chaseThenScent);
+    expect(split1.filteringTraits).toEqual(['inst:chase']);
+    expect(split1.orderingTrait).toBe('inst:scent');
+
+    expect(matchesTableFilters(highChaseLowScent, chaseThenScent)).toBe(true);
+    expect(matchesTableFilters(highChaseMidScent, chaseThenScent)).toBe(true);
+    expect(matchesTableFilters(lowChaseHighScent, chaseThenScent)).toBe(false);
+
+    const matched1 = [highChaseLowScent, highChaseMidScent, lowChaseHighScent].filter((p) =>
+      matchesTableFilters(p, chaseThenScent)
+    );
+    const ranks1 = computeRanksByScorer((p) => getTraitFilterScore(p, split1.orderingTrait!), matched1);
+    expect(ranks1.get('Rhodesian Ridgeback')).toBe(1);
+    expect(ranks1.get('Whippet')).toBe(2);
+
+    // Order 2 reversed: Scent (#1 filters) -> Chase (#2 orders)
+    const scentThenChase: TableFilterKey[] = ['inst:scent', 'inst:chase'];
+    expect(matchesTableFilters(lowChaseHighScent, scentThenChase)).toBe(true);
+    expect(matchesTableFilters(highChaseLowScent, scentThenChase)).toBe(false);
+  });
+
+  it('uses all earlier traits to filter and the latest trait to order when 3+ traits are selected', () => {
+    const matchBoth = makeProfile('Border Collie', 1, 9.8);
+    matchBoth.instinctScores.herding_eye = 9.5;
+    matchBoth.neuroScores.handler_sensitive = 8.2;
+    matchBoth.scores.prot = 4.2; // below standalone prot filter threshold (6), should still be included when prot is #3 ordering trait
+
+    const missingSecond = makeProfile('Kelpie', 2, 8.3);
+    missingSecond.instinctScores.herding_eye = 9.2;
+    missingSecond.neuroScores.handler_sensitive = 4.0;
+    missingSecond.scores.prot = 7.5;
+
+    const filters: TableFilterKey[] = ['size:medium', 'size:large', 'inst:herding_eye', 'neuro:handler_sensitive', 'dim:prot'];
+    const split = splitTableFilters(filters);
+    expect(split.sizeFilters).toEqual(['medium', 'large']);
+    expect(split.filteringTraits).toEqual(['inst:herding_eye', 'neuro:handler_sensitive']);
+    expect(split.orderingTrait).toBe('dim:prot');
+
+    expect(matchesTableFilters(matchBoth, filters)).toBe(true);
+    expect(matchesTableFilters(missingSecond, filters)).toBe(false);
+
+    // Removing #1 shifts #2 into filtering and keeps #3 as ordering
+    const afterRemoveFirst = toggleTableFilter(filters, 'inst:herding_eye');
+    const splitAfter = splitTableFilters(afterRemoveFirst);
+    expect(splitAfter.filteringTraits).toEqual(['neuro:handler_sensitive']);
+    expect(splitAfter.orderingTrait).toBe('dim:prot');
+  });
+
+  it('ranks by individual neuroticism sub-category and exposes full names for all trait filters', () => {
     const handlerAttuned = makeProfile('Field Golden Retriever', 1, 9.3);
     handlerAttuned.scores.neuro = 3.0;
     handlerAttuned.neuroScores.handler_sensitive = 7.6;
@@ -155,8 +234,10 @@ describe('computeDimensionRanks', () => {
     expect(ranks.get('Field Golden Retriever')).toBe(1);
     expect(ranks.get('Rottweiler')).toBe(2);
 
-    const multiNeuro = new Set<TableFilterKey>(['neuro:handler_sensitive', 'neuro:separation']);
-    expect(matchesTableFilters(guarded, multiNeuro)).toBe(true);
+    for (const dim of INTELLIGENCE_DIMENSIONS) {
+      const meta = getTraitFilterMeta(`dim:${dim.key}`);
+      expect(meta?.label).toBe(dim.label);
+    }
   });
 
   it('delineates all 10 dimensions to two decimal places with zero ties across breeds', () => {

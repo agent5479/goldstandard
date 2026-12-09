@@ -1,95 +1,200 @@
 import {
   COGNITIVE_DIMENSIONS,
-  DOM_HUE,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   INTELLIGENCE_SCORE_FLOORS,
-  NEURO_HUE,
   NEURO_PATTERN_META,
-  PROT_HUE,
   scoreBoundsFor,
-  VOCAL_HUE,
   type DogIntelligenceProfile,
   type InstinctSubtype,
   type IntelligenceDimension,
   type NeuroPattern,
 } from '../../data/dogIntelligence';
-import { useState } from 'react';
-import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
+import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
-import IntelligenceFilterBadge from './IntelligenceFilterBadge';
+import IntelligenceFilterBadge, { type FilterOrderRole } from './IntelligenceFilterBadge';
 import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
 export type DimensionFilterKey = `dim:${IntelligenceDimension}`;
+export type TraitFilterKey = InstinctFilterKey | NeuroFilterKey | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
-export type TableFilterKey =
-  | InstinctFilterKey
-  | NeuroFilterKey
-  | DimensionFilterKey
-  | SizeFilterKey;
+export type TableFilterKey = TraitFilterKey | SizeFilterKey;
 
 const SEGMENT_FILTER_MIN_WEIGHT = 0.08;
 const BEHAVIORAL_SCORE_MIN = 6;
 const COGNITIVE_SCORE_MIN = 7;
+const INSTINCT_DIM_SCORE_MIN = 8;
+
+export function isSizeFilterKey(key: TableFilterKey): key is SizeFilterKey {
+  return key.startsWith('size:');
+}
+
+export function isTraitFilterKey(key: TableFilterKey): key is TraitFilterKey {
+  return !isSizeFilterKey(key);
+}
+
+export interface SplitTableFilters {
+  sizeFilters: SizeClass[];
+  traitFilters: TraitFilterKey[];
+  filteringTraits: TraitFilterKey[];
+  orderingTrait: TraitFilterKey | null;
+}
+
+export function splitTableFilters(filters: Iterable<TableFilterKey>): SplitTableFilters {
+  const sizeFilters: SizeClass[] = [];
+  const traitFilters: TraitFilterKey[] = [];
+
+  for (const key of filters) {
+    if (isSizeFilterKey(key)) {
+      sizeFilters.push(key.slice(5) as SizeClass);
+    } else {
+      traitFilters.push(key);
+    }
+  }
+
+  if (traitFilters.length === 0) {
+    return {
+      sizeFilters,
+      traitFilters,
+      filteringTraits: [],
+      orderingTrait: null,
+    };
+  }
+
+  if (traitFilters.length === 1) {
+    return {
+      sizeFilters,
+      traitFilters,
+      filteringTraits: [traitFilters[0]],
+      orderingTrait: traitFilters[0],
+    };
+  }
+
+  return {
+    sizeFilters,
+    traitFilters,
+    filteringTraits: traitFilters.slice(0, -1),
+    orderingTrait: traitFilters[traitFilters.length - 1],
+  };
+}
+
+export function getDimensionFilterMinScore(key: IntelligenceDimension): number {
+  if (key === 'inst') return INSTINCT_DIM_SCORE_MIN;
+  if (COGNITIVE_DIMENSIONS.includes(key)) return COGNITIVE_SCORE_MIN;
+  return BEHAVIORAL_SCORE_MIN;
+}
+
+export function matchesSingleTraitFilter(
+  profile: DogIntelligenceProfile,
+  filter: TraitFilterKey
+): boolean {
+  if (filter.startsWith('inst:')) {
+    const key = filter.slice(5) as InstinctSubtype;
+    const hasSegment = profile.instinctSegments.some(
+      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    );
+    const hasHighScore = (profile.instinctScores[key] ?? 0) >= 7;
+    return hasSegment || hasHighScore;
+  }
+
+  if (filter.startsWith('neuro:')) {
+    const key = filter.slice(6) as NeuroPattern;
+    const hasSegment = profile.neuroSegments.some(
+      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    );
+    const hasHighScore = (profile.neuroScores[key] ?? 0) >= 6.5;
+    return hasSegment || hasHighScore;
+  }
+
+  const key = filter.slice(4) as IntelligenceDimension;
+  return profile.scores[key] >= getDimensionFilterMinScore(key);
+}
+
+export function getTraitFilterScore(
+  profile: DogIntelligenceProfile,
+  trait: TraitFilterKey
+): number {
+  if (trait.startsWith('inst:')) {
+    const key = trait.slice(5) as InstinctSubtype;
+    return profile.instinctScores[key] ?? 0;
+  }
+  if (trait.startsWith('neuro:')) {
+    const key = trait.slice(6) as NeuroPattern;
+    return profile.neuroScores[key] ?? 0;
+  }
+  const key = trait.slice(4) as IntelligenceDimension;
+  return profile.scores[key] ?? 0;
+}
+
+export interface TraitFilterMeta {
+  trait: TraitFilterKey;
+  kind: 'inst' | 'neuro' | 'dim';
+  label: string;
+  rankLabel: string;
+  hue: string;
+  description: string;
+  dimension?: IntelligenceDimension;
+}
+
+export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | null {
+  if (trait.startsWith('inst:')) {
+    const key = trait.slice(5) as InstinctSubtype;
+    const meta = INSTINCT_SUBTYPE_META.find((m) => m.key === key);
+    if (!meta) return null;
+    return {
+      trait,
+      kind: 'inst',
+      label: meta.label,
+      rankLabel: `${meta.label} instinct`,
+      hue: meta.hue,
+      description: meta.description,
+    };
+  }
+
+  if (trait.startsWith('neuro:')) {
+    const key = trait.slice(6) as NeuroPattern;
+    const meta = NEURO_PATTERN_META.find((m) => m.key === key);
+    if (!meta) return null;
+    return {
+      trait,
+      kind: 'neuro',
+      label: meta.label,
+      rankLabel: meta.label,
+      hue: meta.hue,
+      description: meta.description,
+    };
+  }
+
+  const key = trait.slice(4) as IntelligenceDimension;
+  const dim = INTELLIGENCE_DIMENSIONS.find((d) => d.key === key);
+  if (!dim) return null;
+  const hue = COGNITIVE_DIMENSIONS.includes(dim.key) ? COGNITIVE_GREEN_HUE : dim.color;
+  return {
+    trait,
+    kind: 'dim',
+    label: dim.label,
+    rankLabel: dim.label,
+    hue,
+    description: dim.description,
+    dimension: dim.key,
+  };
+}
 
 export function matchesTableFilters(
   profile: DogIntelligenceProfile,
-  filters: Set<TableFilterKey>
+  filters: Iterable<TableFilterKey>
 ): boolean {
-  if (filters.size === 0) return true;
+  const { sizeFilters, filteringTraits } = splitTableFilters(filters);
 
-  const instFilterCount = [...filters].filter((f) => f.startsWith('inst:')).length;
-  const neuroFilterCount = [...filters].filter((f) => f.startsWith('neuro:')).length;
+  if (sizeFilters.length > 0 && !sizeFilters.includes(profile.sizeClass)) {
+    return false;
+  }
 
-  for (const filter of filters) {
-    if (filter.startsWith('inst:')) {
-      if (instFilterCount > 1) {
-        // When multiple instincts are selected, rank all breeds by combined instinct score
-        // rather than excluding breeds below a high single-instinct threshold.
-        continue;
-      }
-      const key = filter.slice(5) as InstinctSubtype;
-      const hasSegment = profile.instinctSegments.some(
-        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
-      );
-      const hasHighScore = (profile.instinctScores[key] ?? 0) >= 7;
-      if (!hasSegment && !hasHighScore) {
-        return false;
-      }
-      continue;
-    }
-
-    if (filter.startsWith('neuro:')) {
-      if (neuroFilterCount > 1) {
-        continue;
-      }
-      const key = filter.slice(6) as NeuroPattern;
-      const hasSegment = profile.neuroSegments.some(
-        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
-      );
-      const hasHighScore = (profile.neuroScores[key] ?? 0) >= 6.5;
-      if (!hasSegment && !hasHighScore) {
-        return false;
-      }
-      continue;
-    }
-
-    if (filter.startsWith('size:')) {
-      const key = filter.slice(5) as DogIntelligenceProfile['sizeClass'];
-      if (profile.sizeClass !== key) return false;
-      continue;
-    }
-
-    if (filter.startsWith('dim:')) {
-      const key = filter.slice(4) as IntelligenceDimension;
-      const score = profile.scores[key];
-      const min =
-        key === 'iq' || key === 'adapt' || key === 'work' || key === 'ei' || key === 'si'
-          ? COGNITIVE_SCORE_MIN
-          : BEHAVIORAL_SCORE_MIN;
-      if (score < min) return false;
+  for (const trait of filteringTraits) {
+    if (!matchesSingleTraitFilter(profile, trait)) {
+      return false;
     }
   }
 
@@ -97,17 +202,18 @@ export function matchesTableFilters(
 }
 
 export function toggleTableFilter(
-  filters: Set<TableFilterKey>,
+  filters: readonly TableFilterKey[],
   key: TableFilterKey
-): Set<TableFilterKey> {
-  const next = new Set(filters);
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  return next;
+): TableFilterKey[] {
+  const index = filters.indexOf(key);
+  if (index >= 0) {
+    return [...filters.slice(0, index), ...filters.slice(index + 1)];
+  }
+  return [...filters, key];
 }
 
 interface IntelligenceTableFiltersProps {
-  activeFilters: Set<TableFilterKey>;
+  activeFilters: readonly TableFilterKey[];
   onToggle: (key: TableFilterKey) => void;
   onClear: () => void;
 }
@@ -121,36 +227,97 @@ function buildIntensityScores(floor: number): number[] {
   return [10, midHigh, mid, midLow, floor];
 }
 
+function formatFilterPipelineSummary(filters: readonly TableFilterKey[]): string {
+  if (filters.length === 0) {
+    return 'Size filters include any selected size (all if none). Trait selections apply in order: earlier traits filter, latest trait orders.';
+  }
+
+  const { sizeFilters, traitFilters, filteringTraits, orderingTrait } = splitTableFilters(filters);
+  const parts: string[] = [];
+
+  if (sizeFilters.length > 0) {
+    const sizeLabels = sizeFilters
+      .map((k) => SIZE_CLASS_META.find((m) => m.key === k)?.label ?? k)
+      .join(', ');
+    parts.push(`Sizes: ${sizeLabels}`);
+  }
+
+  if (traitFilters.length === 1 && orderingTrait) {
+    const label = getTraitFilterMeta(orderingTrait)?.label ?? orderingTrait;
+    parts.push(`Filtered & ordered by #1 ${label}`);
+  } else if (traitFilters.length >= 2 && orderingTrait) {
+    const filterLabels = filteringTraits
+      .map((t, idx) => `#${idx + 1} ${getTraitFilterMeta(t)?.label ?? t}`)
+      .join(', ');
+    const orderLabel = getTraitFilterMeta(orderingTrait)?.label ?? orderingTrait;
+    parts.push(`Filtered by ${filterLabels}`);
+    parts.push(`Ordered by #${traitFilters.length} ${orderLabel}`);
+  }
+
+  return parts.join(' · ');
+}
+
 export default function IntelligenceTableFilters({
   activeFilters,
   onToggle,
   onClear,
 }: IntelligenceTableFiltersProps) {
-  const cognitiveDims = INTELLIGENCE_DIMENSIONS.filter((d) =>
-    COGNITIVE_DIMENSIONS.includes(d.key)
-  );
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const hiddenActiveCount = [...activeFilters].filter(
-    (k) => k.startsWith('neuro:') || k.startsWith('dim:')
-  ).length;
+  const activeSet = new Set(activeFilters);
+  const { traitFilters } = splitTableFilters(activeFilters);
+  const traitOrderMap = new Map<TraitFilterKey, { orderNumber: number; orderRole: FilterOrderRole }>();
+  traitFilters.forEach((trait, idx) => {
+    const orderNumber = idx + 1;
+    const orderRole: FilterOrderRole =
+      traitFilters.length === 1
+        ? 'filter-and-order'
+        : idx === traitFilters.length - 1
+          ? 'order'
+          : 'filter';
+    traitOrderMap.set(trait, { orderNumber, orderRole });
+  });
+
   const iqFloor = INTELLIGENCE_SCORE_FLOORS.iq;
   const intensityScores = buildIntensityScores(iqFloor);
   const iqBounds = scoreBoundsFor('iq');
 
+  const mainTraitsByKey = new Map(INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d]));
+  const instinctDim = mainTraitsByKey.get('inst');
+  const neuroDim = mainTraitsByKey.get('neuro');
+  const standaloneDims = INTELLIGENCE_DIMENSIONS.filter(
+    (d) => d.key !== 'inst' && d.key !== 'neuro'
+  );
+
+  const renderDimBadge = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number]) => {
+    const key = `dim:${dim.key}` as TraitFilterKey;
+    const orderInfo = traitOrderMap.get(key);
+    const color = COGNITIVE_DIMENSIONS.includes(dim.key) ? COGNITIVE_GREEN_HUE : dim.color;
+    const minScore = getDimensionFilterMinScore(dim.key);
+    return (
+      <IntelligenceFilterBadge
+        key={key}
+        label={dim.label}
+        color={color}
+        description={`${dim.description} Filters breeds scoring ≥ ${minScore} when used as a filter.`}
+        active={activeSet.has(key)}
+        orderNumber={orderInfo?.orderNumber}
+        orderRole={orderInfo?.orderRole}
+        onToggle={() => onToggle(key)}
+      />
+    );
+  };
+
   return (
     <div className="intelligence-table-filters">
       <div className="intelligence-table-filters-header">
-        <span className="intelligence-table-filters-title">Filter by type</span>
-        <span className="intelligence-table-filters-hint">
-          {activeFilters.size > 0
-            ? 'Showing breeds that match all selected filters'
-            : 'Select badges to require matching traits'}
-        </span>
-        {activeFilters.size > 0 && (
+        <span className="intelligence-table-filters-title">Filter &amp; order by traits</span>
+        {activeFilters.length > 0 && (
           <button type="button" className="intelligence-clear-btn" onClick={onClear}>
-            Clear filters ({activeFilters.size})
+            Clear filters ({activeFilters.length})
           </button>
         )}
+        <span className="intelligence-table-filters-hint">
+          {formatFilterPipelineSummary(activeFilters)}
+        </span>
       </div>
 
       <div className="intelligence-filter-intensity" aria-label="Score intensity scale">
@@ -183,7 +350,7 @@ export default function IntelligenceTableFilters({
                 color={meta.hue}
                 description={meta.description}
                 icon={getSizeFilterIcon(meta.key, meta.hue)}
-                active={activeFilters.has(key)}
+                active={activeSet.has(key)}
                 onToggle={() => onToggle(key)}
               />
             );
@@ -192,18 +359,40 @@ export default function IntelligenceTableFilters({
       </div>
 
       <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Instinct types</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Instinct type filters">
+        <span className="intelligence-filter-group-label">Traits &amp; dimensions</span>
+        <div className="intelligence-filter-badges" role="group" aria-label="Trait and dimension filters">
+          {standaloneDims.map(renderDimBadge)}
+          {instinctDim && renderDimBadge(instinctDim)}
           {INSTINCT_SUBTYPE_META.map((meta) => {
-            const key = `inst:${meta.key}` as TableFilterKey;
+            const key = `inst:${meta.key}` as TraitFilterKey;
+            const orderInfo = traitOrderMap.get(key);
             return (
               <IntelligenceFilterBadge
-                key={meta.key}
+                key={key}
                 label={meta.label}
                 color={meta.hue}
                 description={meta.description}
                 icon={getInstinctFilterIcon(meta.key, meta.hue)}
-                active={activeFilters.has(key)}
+                active={activeSet.has(key)}
+                orderNumber={orderInfo?.orderNumber}
+                orderRole={orderInfo?.orderRole}
+                onToggle={() => onToggle(key)}
+              />
+            );
+          })}
+          {neuroDim && renderDimBadge(neuroDim)}
+          {NEURO_PATTERN_META.map((meta) => {
+            const key = `neuro:${meta.key}` as TraitFilterKey;
+            const orderInfo = traitOrderMap.get(key);
+            return (
+              <IntelligenceFilterBadge
+                key={key}
+                label={meta.label}
+                color={meta.hue}
+                description={meta.description}
+                active={activeSet.has(key)}
+                orderNumber={orderInfo?.orderNumber}
+                orderRole={orderInfo?.orderRole}
                 onToggle={() => onToggle(key)}
               />
             );
@@ -213,91 +402,6 @@ export default function IntelligenceTableFilters({
           <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
         </p>
       </div>
-
-      <div className="intelligence-filter-more-row">
-        <button
-          type="button"
-          className="intelligence-filter-more-btn"
-          aria-expanded={showMoreFilters}
-          onClick={() => setShowMoreFilters((prev) => !prev)}
-        >
-          <span>{showMoreFilters ? 'Hide stress & column filters' : 'More filters (Stress & Columns)'}</span>
-          {hiddenActiveCount > 0 && (
-            <span className="intelligence-filter-more-count">{hiddenActiveCount} active</span>
-          )}
-          <span aria-hidden="true">{showMoreFilters ? '▴' : '▾'}</span>
-        </button>
-      </div>
-
-      {showMoreFilters && (
-        <>
-          <div className="intelligence-filter-group">
-            <span className="intelligence-filter-group-label">Stress patterns</span>
-            <div className="intelligence-filter-badges" role="group" aria-label="Stress pattern filters">
-              {NEURO_PATTERN_META.map((meta) => {
-                const key = `neuro:${meta.key}` as TableFilterKey;
-                return (
-                  <IntelligenceFilterBadge
-                    key={meta.key}
-                    label={meta.label}
-                    color={meta.hue}
-                    description={meta.description}
-                    active={activeFilters.has(key)}
-                    onToggle={() => onToggle(key)}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="intelligence-filter-group">
-            <span className="intelligence-filter-group-label">Columns</span>
-            <div className="intelligence-filter-badges" role="group" aria-label="Column filters">
-              <IntelligenceFilterBadge
-                label="Vocal"
-                color={VOCAL_HUE}
-                description="Breeds with notable vocal output (score ≥ 6)."
-                active={activeFilters.has('dim:vocal')}
-                onToggle={() => onToggle('dim:vocal')}
-              />
-              <IntelligenceFilterBadge
-                label="Dominance"
-                color={DOM_HUE}
-                description="Breeds with notable assertive or rank-seeking tendency (score ≥ 6)."
-                active={activeFilters.has('dim:dom')}
-                onToggle={() => onToggle('dim:dom')}
-              />
-              <IntelligenceFilterBadge
-                label="Protectiveness"
-                color={PROT_HUE}
-                description="Breeds with notable guarding drive (score ≥ 6)."
-                active={activeFilters.has('dim:prot')}
-                onToggle={() => onToggle('dim:prot')}
-              />
-              <IntelligenceFilterBadge
-                label="Neuroticism"
-                color={NEURO_HUE}
-                description="Breeds with elevated stress-looping propensity (score ≥ 6)."
-                active={activeFilters.has('dim:neuro')}
-                onToggle={() => onToggle('dim:neuro')}
-              />
-              {cognitiveDims.map((dim) => {
-                const key = `dim:${dim.key}` as TableFilterKey;
-                return (
-                  <IntelligenceFilterBadge
-                    key={dim.key}
-                    label={dim.shortLabel}
-                    color={COGNITIVE_GREEN_HUE}
-                    description={`${dim.description} Shows breeds scoring ≥ 7.`}
-                    active={activeFilters.has(key)}
-                    onToggle={() => onToggle(key)}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }

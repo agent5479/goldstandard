@@ -1,10 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   dogIntelligenceProfiles,
-  INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   type DogIntelligenceProfile,
-  type InstinctSubtype,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { INTELLIGENCE_NARROW_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -12,11 +10,16 @@ import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceBar from './IntelligenceBar';
 import IntelligenceColumnHeader from './IntelligenceColumnHeader';
 import IntelligenceTableFilters, {
+  getTraitFilterMeta,
+  getTraitFilterScore,
+  isTraitFilterKey,
   matchesTableFilters,
+  splitTableFilters,
   toggleTableFilter,
   type TableFilterKey,
+  type TraitFilterKey,
 } from './IntelligenceTableFilters';
-import BreedIntelligenceTableNarrow from './BreedIntelligenceTableNarrow';
+import BreedIntelligenceTableNarrow, { type ActiveSubTraitDisplay } from './BreedIntelligenceTableNarrow';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
 import PinnedComparisonStrip from './PinnedComparisonStrip';
 import TraitColumnLegend from './TraitColumnLegend';
@@ -82,24 +85,13 @@ export function computeDimensionRanks(
   return computeRanksByScorer((p) => p.scores[dimension], profiles);
 }
 
-interface ActiveInstinctColumn {
-  keys: InstinctSubtype[];
-  label: string;
-  shortLabel: string;
-  hue: string;
-  description: string;
-}
-
-function getInstinctColumnScore(profile: DogIntelligenceProfile, keys: InstinctSubtype[]): number {
-  const sum = keys.reduce((acc, k) => acc + profile.instinctScores[k], 0);
-  return Math.round((sum / keys.length) * 100) / 100;
-}
-
 interface IntelligenceTableWithTipsProps {
   sortKey: SortKey;
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
-  activeInstinct?: ActiveInstinctColumn | null;
+  highlightedDimension: IntelligenceDimension | null;
+  selectedSubTraits: ActiveSubTraitDisplay[];
+  orderingSubTraitKey: TraitFilterKey | null;
   rankLabelOverride?: string | null;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
@@ -116,7 +108,9 @@ function IntelligenceTableWithTips({
   sortKey,
   sortDir,
   rankDimension,
-  activeInstinct,
+  highlightedDimension,
+  selectedSubTraits,
+  orderingSubTraitKey,
   rankLabelOverride,
   toggleRankSort,
   toggleSort,
@@ -127,19 +121,15 @@ function IntelligenceTableWithTips({
   const tipContext = useIntelligenceColumnTip();
   const rankDimMeta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)!;
   const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
-  const selectedDim = activeSortDim
-    ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
-    : null;
-  const hasLeadingCol = Boolean(!selectedDim && activeInstinct);
   const rankTipLabel = rankLabelOverride ? `${rankLabelOverride} rank` : `${rankDimMeta.label} rank`;
   const rankDescription = rankLabelOverride
     ? `Rank by ${rankLabelOverride.toLowerCase()} — click to sort by rank.`
     : `Rank by ${rankDimMeta.label.toLowerCase()} — click to sort by rank.`;
 
-  const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number], isSelected = false) => (
+  const renderDimHeader = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number], isHighlighted = false) => (
     <IntelligenceColumnHeader
       key={dim.key}
-      label={dim.shortLabel}
+      label={dim.label}
       tipLabel={dim.label}
       description={dim.description}
       sortIndicator={sortKey === dim.key ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
@@ -151,8 +141,8 @@ function IntelligenceTableWithTips({
             : 'descending'
           : 'none'
       }
-      className={isSelected ? 'is-sorted-col' : undefined}
-      style={{ width: 76 }}
+      className={isHighlighted ? 'is-sorted-col' : undefined}
+      style={{ width: 92 }}
     />
   );
 
@@ -165,7 +155,7 @@ function IntelligenceTableWithTips({
         tabIndex={0}
         aria-label="Breed rankings table — scroll to browse all breeds"
       >
-        <table className={`intelligence-table${hasLeadingCol ? ' has-sorted-col' : ''}`}>
+        <table className="intelligence-table">
           <thead onMouseLeave={() => tipContext?.hideTip()}>
             <tr>
               <th
@@ -191,33 +181,36 @@ function IntelligenceTableWithTips({
                 className="intelligence-rank-col is-sticky-col is-sticky-col--rank"
                 style={{ width: 76 }}
               />
-              {!selectedDim && activeInstinct && (
-                <IntelligenceColumnHeader
-                  key={`inst-col-${activeInstinct.keys.join('-')}`}
-                  label={activeInstinct.shortLabel}
-                  tipLabel={activeInstinct.label}
-                  description={activeInstinct.description}
-                  sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
-                  onClick={toggleRankSort}
-                  ariaSort={
-                    sortKey === 'rank'
-                      ? sortDir === 1
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                  className="is-sorted-col is-sticky-col is-sticky-col--sorted"
-                  style={{ width: 76 }}
-                />
-              )}
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
                 style={{ minWidth: 140 }}
               >
                 Breed
               </th>
+              {selectedSubTraits.map((subTrait) => {
+                const isOrdering = !activeSortDim && orderingSubTraitKey === subTrait.trait;
+                return (
+                  <IntelligenceColumnHeader
+                    key={`subtrait-col-${subTrait.trait}`}
+                    label={subTrait.label}
+                    tipLabel={subTrait.label}
+                    description={subTrait.description}
+                    sortIndicator={isOrdering && sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
+                    onClick={isOrdering ? toggleRankSort : undefined}
+                    ariaSort={
+                      isOrdering && sortKey === 'rank'
+                        ? sortDir === 1
+                          ? 'ascending'
+                          : 'descending'
+                        : 'none'
+                    }
+                    className={isOrdering ? 'is-sorted-col' : undefined}
+                    style={{ width: 92 }}
+                  />
+                );
+              })}
               {INTELLIGENCE_DIMENSIONS.map((dim) =>
-                renderDimHeader(dim, selectedDim?.key === dim.key)
+                renderDimHeader(dim, highlightedDimension === dim.key)
               )}
             </tr>
           </thead>
@@ -241,7 +234,9 @@ function DesktopBreedTable({
   sortKey,
   sortDir,
   rankDimension,
-  activeInstinct,
+  highlightedDimension,
+  selectedSubTraits,
+  orderingSubTraitKey,
   rankLabelOverride,
   getRank,
   toggleRankSort,
@@ -254,7 +249,9 @@ function DesktopBreedTable({
   sortKey: SortKey;
   sortDir: 1 | -1;
   rankDimension: IntelligenceDimension;
-  activeInstinct?: ActiveInstinctColumn | null;
+  highlightedDimension: IntelligenceDimension | null;
+  selectedSubTraits: ActiveSubTraitDisplay[];
+  orderingSubTraitKey: TraitFilterKey | null;
   rankLabelOverride?: string | null;
   getRank: (breed: string) => number;
   toggleRankSort: () => void;
@@ -265,11 +262,7 @@ function DesktopBreedTable({
   unpinnedList: DogIntelligenceProfile[];
 }) {
   const breedTip = useBreedDetailTip();
-
   const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
-  const selectedDim = activeSortDim
-    ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
-    : null;
 
   const renderDesktopRow = (
     profile: DogIntelligenceProfile,
@@ -321,34 +314,38 @@ function DesktopBreedTable({
           </label>
         </td>
         <td className="intelligence-rank is-sticky-col is-sticky-col--rank">{getRank(profile.breed)}</td>
-        {!selectedDim && activeInstinct && (
-          <td
-            key={`inst-cell-${activeInstinct.keys.join('-')}`}
-            className="intelligence-score-cell is-sorted-col is-sticky-col is-sticky-col--sorted"
-            style={{
-              backgroundColor: getTraitIntensityStyle(
-                activeInstinct.hue,
-                getInstinctColumnScore(profile, activeInstinct.keys),
-                { floor: 1, ceiling: 10 }
-              ).cellBackground,
-            }}
-          >
-            <IntelligenceBar
-              value={getInstinctColumnScore(profile, activeInstinct.keys)}
-              hue={activeInstinct.hue}
-            />
-          </td>
-        )}
         <td className="intelligence-breed intelligence-breed--tip is-sticky-col is-sticky-col--breed is-sticky-edge">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
           <span className="intelligence-breed-label">{profile.breed}</span>
         </td>
+        {selectedSubTraits.map((subTrait) => {
+          const subTraitScore = getTraitFilterScore(profile, subTrait.trait);
+          const isOrdering = !activeSortDim && orderingSubTraitKey === subTrait.trait;
+          return (
+            <td
+              key={`subtrait-cell-${subTrait.trait}`}
+              className={`intelligence-score-cell${isOrdering ? ' is-sorted-col' : ''}`}
+              style={{
+                backgroundColor: getTraitIntensityStyle(
+                  subTrait.hue,
+                  subTraitScore,
+                  { floor: 1, ceiling: 10 }
+                ).cellBackground,
+              }}
+            >
+              <IntelligenceBar
+                value={subTraitScore}
+                hue={subTrait.hue}
+              />
+            </td>
+          );
+        })}
         {INTELLIGENCE_DIMENSIONS.map((dim) => (
           <IntelligenceScoreCell
             key={dim.key}
             profile={profile}
             dimension={dim.key}
-            className={selectedDim?.key === dim.key ? 'is-sorted-col' : undefined}
+            className={highlightedDimension === dim.key ? 'is-sorted-col' : undefined}
           />
         ))}
       </tr>
@@ -360,7 +357,9 @@ function DesktopBreedTable({
       sortKey={sortKey}
       sortDir={sortDir}
       rankDimension={rankDimension}
-      activeInstinct={activeInstinct}
+      highlightedDimension={highlightedDimension}
+      selectedSubTraits={selectedSubTraits}
+      orderingSubTraitKey={orderingSubTraitKey}
       rankLabelOverride={rankLabelOverride}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
@@ -384,7 +383,7 @@ export default function BreedIntelligenceTable() {
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [isMongrelMode, setIsMongrelMode] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<Set<TableFilterKey>>(() => new Set());
+  const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
   const breedTip = useBreedDetailTip();
@@ -434,57 +433,74 @@ export default function BreedIntelligenceTable() {
 
   const clearPins = () => setPinned(new Set());
 
-  const selectedInstincts = useMemo(
-    () =>
-      [...activeFilters]
-        .filter((k) => k.startsWith('inst:'))
-        .map((k) => k.slice(5) as InstinctSubtype),
+  const { traitFilters, orderingTrait } = useMemo(
+    () => splitTableFilters(activeFilters),
     [activeFilters]
   );
+  const orderingMeta = useMemo(
+    () => (orderingTrait ? getTraitFilterMeta(orderingTrait) : null),
+    [orderingTrait]
+  );
 
-  const rankByInstinct =
-    selectedInstincts.length > 0 &&
+  const selectedSubTraits: ActiveSubTraitDisplay[] = useMemo(() => {
+    const out: ActiveSubTraitDisplay[] = [];
+    for (const trait of traitFilters) {
+      const meta = getTraitFilterMeta(trait);
+      if (meta && meta.kind !== 'dim') {
+        out.push({
+          trait: meta.trait,
+          label: meta.label,
+          shortLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        });
+      }
+    }
+    return out;
+  }, [traitFilters]);
+
+  const rankByTraitFilter =
+    Boolean(orderingMeta) &&
     (!sortKey || sortKey === 'rank') &&
     (!isNarrow || !userChoseDimension);
 
-  const activeInstinct: ActiveInstinctColumn | null = useMemo(() => {
-    if (!rankByInstinct || selectedInstincts.length === 0) return null;
-    const metas = selectedInstincts
-      .map((k) => INSTINCT_SUBTYPE_META.find((m) => m.key === k))
-      .filter((m): m is NonNullable<typeof m> => Boolean(m));
-    if (metas.length === 0) return null;
-    if (metas.length === 1) {
-      return {
-        keys: [metas[0].key],
-        label: `${metas[0].label} instinct`,
-        shortLabel: metas[0].label,
-        hue: metas[0].hue,
-        description: metas[0].description,
-      };
-    }
-    const joined = metas.map((m) => m.label).join(' + ');
+  const activeSubTrait: ActiveSubTraitDisplay | null = useMemo(() => {
+    if (!rankByTraitFilter || !orderingMeta || orderingMeta.kind === 'dim') return null;
     return {
-      keys: metas.map((m) => m.key),
-      label: `${joined} (avg)`,
-      shortLabel: metas.length === 2 ? joined : `${metas.length} instincts`,
-      hue: metas[0].hue,
-      description: `Average score across ${joined}.`,
+      trait: orderingMeta.trait,
+      label: orderingMeta.rankLabel,
+      shortLabel: orderingMeta.label,
+      hue: orderingMeta.hue,
+      description: orderingMeta.description,
     };
-  }, [rankByInstinct, selectedInstincts]);
+  }, [rankByTraitFilter, orderingMeta]);
+
+  const orderingSubTraitKey: TraitFilterKey | null =
+    rankByTraitFilter && orderingMeta && orderingMeta.kind !== 'dim'
+      ? orderingMeta.trait
+      : null;
 
   const rankLabelOverride = useMemo(() => {
-    if (!rankByInstinct) return null;
-    const labels = selectedInstincts
-      .map((k) => INSTINCT_SUBTYPE_META.find((m) => m.key === k)?.label)
-      .filter(Boolean);
-    return labels.length === 1 ? `${labels[0]} instinct` : `${labels.join(' + ')} instincts`;
-  }, [rankByInstinct, selectedInstincts]);
+    if (!rankByTraitFilter || !orderingMeta || orderingMeta.kind === 'dim') return null;
+    return orderingMeta.rankLabel;
+  }, [rankByTraitFilter, orderingMeta]);
 
   const rankDimension: IntelligenceDimension = isNarrow
-    ? activeDimension
+    ? rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
+      ? orderingMeta.dimension
+      : activeDimension
     : sortKey && sortKey !== 'rank'
       ? sortKey
-      : 'iq';
+      : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
+        ? orderingMeta.dimension
+        : 'iq';
+
+  const highlightedDimension: IntelligenceDimension | null =
+    sortKey && sortKey !== 'rank'
+      ? sortKey
+      : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
+        ? orderingMeta.dimension
+        : null;
 
   const filteredByBadges = useMemo(
     () => dogIntelligenceProfiles.filter((p) => matchesTableFilters(p, activeFilters)),
@@ -492,16 +508,14 @@ export default function BreedIntelligenceTable() {
   );
 
   const rankMap = useMemo(() => {
-    if (rankByInstinct) {
+    if (rankByTraitFilter && orderingMeta && orderingMeta.kind !== 'dim') {
       return computeRanksByScorer(
-        (p) =>
-          selectedInstincts.reduce((sum, key) => sum + p.instinctScores[key], 0) /
-          selectedInstincts.length,
+        (p) => getTraitFilterScore(p, orderingMeta.trait),
         filteredByBadges
       );
     }
     return computeDimensionRanks(rankDimension, filteredByBadges);
-  }, [rankByInstinct, selectedInstincts, rankDimension, filteredByBadges]);
+  }, [rankByTraitFilter, orderingMeta, rankDimension, filteredByBadges]);
   const getRank = (breed: string) => rankMap.get(breed) ?? 0;
 
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {
@@ -529,8 +543,8 @@ export default function BreedIntelligenceTable() {
     <BreedIntelligenceTableNarrow
       sortKey={sortKey}
       sortDir={sortDir}
-      activeDimension={activeDimension}
-      activeInstinct={activeInstinct}
+      activeDimension={rankDimension}
+      activeSubTrait={activeSubTrait}
       onActiveDimensionChange={handleActiveDimensionChange}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
@@ -554,7 +568,9 @@ export default function BreedIntelligenceTable() {
       sortKey={sortKey}
       sortDir={sortDir}
       rankDimension={rankDimension}
-      activeInstinct={activeInstinct}
+      highlightedDimension={highlightedDimension}
+      selectedSubTraits={selectedSubTraits}
+      orderingSubTraitKey={orderingSubTraitKey}
       rankLabelOverride={rankLabelOverride}
       getRank={getRank}
       toggleRankSort={toggleRankSort}
@@ -572,11 +588,11 @@ export default function BreedIntelligenceTable() {
     'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
   const activeLegendDimension: 'inst' | 'neuro' | null = isNarrow
-    ? !activeInstinct && (activeDimension === 'inst' || activeDimension === 'neuro')
-      ? activeDimension
+    ? !activeSubTrait && (rankDimension === 'inst' || rankDimension === 'neuro')
+      ? rankDimension
       : null
-    : sortKey === 'inst' || sortKey === 'neuro'
-      ? sortKey
+    : highlightedDimension === 'inst' || highlightedDimension === 'neuro'
+      ? highlightedDimension
       : null;
 
   return (
@@ -624,16 +640,27 @@ export default function BreedIntelligenceTable() {
         <IntelligenceTableFilters
           activeFilters={activeFilters}
           onToggle={(key) => {
-            setActiveFilters((prev) => toggleTableFilter(prev, key));
-            if (key.startsWith('inst:')) {
+            const next = toggleTableFilter(activeFilters, key);
+            setActiveFilters(next);
+            if (isTraitFilterKey(key)) {
               setUserChoseDimension(false);
               setSortKey(null);
               setSortDir(1);
+              const { orderingTrait: nextOrdering } = splitTableFilters(next);
+              const nextMeta = nextOrdering ? getTraitFilterMeta(nextOrdering) : null;
+              if (nextMeta?.kind === 'dim' && nextMeta.dimension) {
+                setActiveDimension(nextMeta.dimension);
+              } else if (!nextOrdering) {
+                setActiveDimension('iq');
+              }
             }
           }}
           onClear={() => {
-            setActiveFilters(new Set());
+            setActiveFilters([]);
             setUserChoseDimension(false);
+            setSortKey(null);
+            setSortDir(1);
+            setActiveDimension('iq');
           }}
         />
 
@@ -654,14 +681,15 @@ export default function BreedIntelligenceTable() {
         <p className="intelligence-tip">
           Scroll the table to browse all {pinnedList.length + unpinnedList.length} breeds
           {search ? ' matching your search' : ''}
-          {activeFilters.size > 0 ? ' matching your filters' : ''}.
+          {activeFilters.length > 0 ? ' matching your filters' : ''}.
         </p>
         {isNarrow ? (
           <>
             <p className="intelligence-tip">
-              Select a dimension chip to choose which score column is shown. Tap filter badges to narrow breeds
-              by instinct, stress pattern, or column strength — breeds must match every selected filter. Tap a
-              breed name for details; use the pin button to compare breeds.
+              Select a dimension chip to choose which score column is shown. Size filters include any selected
+              size (or all if none are selected); trait filters apply in selection order so earlier traits filter
+              breeds and the latest trait orders them. Tap a breed name for details; use the pin button to
+              compare breeds.
             </p>
             <p className="intelligence-tip">
               Cognitive columns use green vividness (pale at low scores). Behavioural columns use colour for
@@ -671,14 +699,15 @@ export default function BreedIntelligenceTable() {
         ) : (
           <>
             <p className="intelligence-tip">
-              The <strong>Ranking</strong> column updates to show the rank for whichever column you sort by (overall
-              IQ by default). Cognitive columns shade green (vivid at high, pale at low); behavioural columns use
-              colour for type and vividness for strength.
+              The <strong>Ranking</strong> column updates to show the rank for whichever trait or column orders
+              the table (overall IQ by default). Cognitive columns shade green (vivid at high, pale at low);
+              behavioural columns use colour for type and vividness for strength.
             </p>
             <p className="intelligence-tip">
-              Tap filter badges to narrow the breed list by instinct type, stress pattern, or column strength.
-              Breeds must match every selected filter. Click any breed row to open temperament details in the
-              side panel; tick the checkbox on the left to lock breeds at the top for comparison.
+              Size badges include any selected size (all sizes if none are selected). Trait badges apply in
+              selection order: earlier selections filter the breed list, and your latest selection orders the
+              results. Click any breed row to open temperament details in the side panel; tick the checkbox on
+              the left to lock breeds at the top for comparison.
             </p>
           </>
         )}
