@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 type Rgb = { r: number; g: number; b: number };
 
 /** Cognitive columns — vivid green at ceiling, faded at column floor. */
@@ -118,11 +120,11 @@ export interface SegmentColorInput {
   score: number;
 }
 
-/** Cell background blended from segment hues weighted by proportion and score intensity. */
+/** Cell background divided proportionally by segment weights, each shaded by score intensity. */
 export function getSegmentCellStyle(
   segments: SegmentColorInput[],
   bounds?: ScoreIntensityBounds
-): { backgroundColor: string } {
+): CSSProperties {
   if (segments.length === 0) return getTraitNeutralCellStyle();
   if (segments.length === 1) {
     const seg = segments[0];
@@ -131,21 +133,21 @@ export function getSegmentCellStyle(
     };
   }
 
-  let r = 0;
-  let g = 0;
-  let b = 0;
+  const totalWeight = segments.reduce((sum, seg) => sum + seg.weight, 0) || 1;
+  let cursor = 0;
+  const stops: string[] = [];
+
   for (const seg of segments) {
-    const pastel = blendWithWhite(parseHexHue(seg.hue), traitColorWeight(seg.score, bounds));
-    r += pastel.r * seg.weight;
-    g += pastel.g * seg.weight;
-    b += pastel.b * seg.weight;
+    const pct = (seg.weight / totalWeight) * 100;
+    const color = getTraitIntensityStyle(seg.hue, seg.score, bounds).cellBackground;
+    const start = cursor.toFixed(2);
+    cursor += pct;
+    const end = cursor.toFixed(2);
+    stops.push(`${color} ${start}%`, `${color} ${end}%`);
   }
 
   return {
-    backgroundColor: toRgb({
-      r: Math.round(r),
-      g: Math.round(g),
-      b: Math.round(b),
-    }),
+    backgroundColor: getTraitIntensityStyle(segments[0].hue, segments[0].score, bounds).cellBackground,
+    backgroundImage: `linear-gradient(90deg, ${stops.join(', ')})`,
   };
 }

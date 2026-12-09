@@ -63,19 +63,22 @@ describe('getTraitIntensityStyle', () => {
 });
 
 describe('getSegmentCellStyle', () => {
-  it('blends segment hues by weight', () => {
+  it('divides cell area proportionally for multiple segments with shaded colors', () => {
     const bounds = { floor: 3, ceiling: 10 };
-    const blend = getSegmentCellStyle(
+    const divided = getSegmentCellStyle(
       [
-        { hue: '#7A73C9', weight: 0.5, score: 8 },
-        { hue: '#D97272', weight: 0.5, score: 8 },
+        { hue: '#7A73C9', weight: 0.6, score: 8 },
+        { hue: '#D97272', weight: 0.4, score: 8 },
       ],
       bounds
     );
     const single = getSegmentCellStyle([{ hue: '#7A73C9', weight: 1, score: 8 }], bounds);
 
-    expect(blend.backgroundColor).toMatch(/^rgb\(/);
-    expect(blend.backgroundColor).not.toBe(single.backgroundColor);
+    expect(divided.backgroundColor).toMatch(/^rgb\(/);
+    expect(divided.backgroundImage).toMatch(/^linear-gradient\(90deg,/);
+    expect(divided.backgroundImage).toContain('60.00%');
+    expect(divided.backgroundImage).toContain('100.00%');
+    expect(single.backgroundImage).toBeUndefined();
   });
 
   it('fades segment blend at the column floor', () => {

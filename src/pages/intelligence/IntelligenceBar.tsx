@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   INTELLIGENCE_DIMENSIONS,
   DOM_HUE,
@@ -180,7 +181,7 @@ export function getScoreRangeCellStyle(
 export function getSegmentCellStyleForDimension(
   segments: TraitSegment[],
   dimension: IntelligenceDimension
-): { backgroundColor: string } {
+): CSSProperties {
   return getSegmentCellStyle(segments, boundsFor(dimension));
 }
 

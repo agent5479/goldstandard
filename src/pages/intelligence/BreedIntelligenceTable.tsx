@@ -19,6 +19,7 @@ import IntelligenceTableFilters, {
 import BreedIntelligenceTableNarrow from './BreedIntelligenceTableNarrow';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
 import PinnedComparisonStrip from './PinnedComparisonStrip';
+import TraitColumnLegend from './TraitColumnLegend';
 import { BreedDetailPanel, useBreedDetailTip } from './BreedDetailTipRail';
 import {
   IntelligenceColumnTipProvider,
@@ -129,10 +130,7 @@ function IntelligenceTableWithTips({
   const selectedDim = activeSortDim
     ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
     : null;
-  const hasLeadingCol = Boolean(selectedDim || activeInstinct);
-  const remainingDimensions = selectedDim
-    ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
-    : INTELLIGENCE_DIMENSIONS;
+  const hasLeadingCol = Boolean(!selectedDim && activeInstinct);
   const rankTipLabel = rankLabelOverride ? `${rankLabelOverride} rank` : `${rankDimMeta.label} rank`;
   const rankDescription = rankLabelOverride
     ? `Rank by ${rankLabelOverride.toLowerCase()} — click to sort by rank.`
@@ -153,7 +151,7 @@ function IntelligenceTableWithTips({
             : 'descending'
           : 'none'
       }
-      className={isSelected ? 'is-sorted-col is-sticky-col is-sticky-col--sorted' : undefined}
+      className={isSelected ? 'is-sorted-col' : undefined}
       style={{ width: 76 }}
     />
   );
@@ -193,7 +191,6 @@ function IntelligenceTableWithTips({
                 className="intelligence-rank-col is-sticky-col is-sticky-col--rank"
                 style={{ width: 36 }}
               />
-              {selectedDim && renderDimHeader(selectedDim, true)}
               {!selectedDim && activeInstinct && (
                 <IntelligenceColumnHeader
                   key={`inst-col-${activeInstinct.keys.join('-')}`}
@@ -219,7 +216,9 @@ function IntelligenceTableWithTips({
               >
                 Breed
               </th>
-              {remainingDimensions.map((dim) => renderDimHeader(dim, false))}
+              {INTELLIGENCE_DIMENSIONS.map((dim) =>
+                renderDimHeader(dim, selectedDim?.key === dim.key)
+              )}
             </tr>
           </thead>
           <tbody>
@@ -271,9 +270,6 @@ function DesktopBreedTable({
   const selectedDim = activeSortDim
     ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeSortDim) ?? null
     : null;
-  const remainingDimensions = selectedDim
-    ? INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== selectedDim.key)
-    : INTELLIGENCE_DIMENSIONS;
 
   const renderDesktopRow = (
     profile: DogIntelligenceProfile,
@@ -325,14 +321,6 @@ function DesktopBreedTable({
           </label>
         </td>
         <td className="intelligence-rank is-sticky-col is-sticky-col--rank">{getRank(profile.breed)}</td>
-        {selectedDim && (
-          <IntelligenceScoreCell
-            key={selectedDim.key}
-            profile={profile}
-            dimension={selectedDim.key}
-            className="is-sorted-col is-sticky-col is-sticky-col--sorted"
-          />
-        )}
         {!selectedDim && activeInstinct && (
           <td
             key={`inst-cell-${activeInstinct.keys.join('-')}`}
@@ -355,8 +343,13 @@ function DesktopBreedTable({
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
           <span className="intelligence-breed-label">{profile.breed}</span>
         </td>
-        {remainingDimensions.map((dim) => (
-          <IntelligenceScoreCell key={dim.key} profile={profile} dimension={dim.key} />
+        {INTELLIGENCE_DIMENSIONS.map((dim) => (
+          <IntelligenceScoreCell
+            key={dim.key}
+            profile={profile}
+            dimension={dim.key}
+            className={selectedDim?.key === dim.key ? 'is-sorted-col' : undefined}
+          />
         ))}
       </tr>
     );
@@ -578,6 +571,13 @@ export default function BreedIntelligenceTable() {
     INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ??
     'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
+  const activeLegendDimension: 'inst' | 'neuro' | null = isNarrow
+    ? !activeInstinct && (activeDimension === 'inst' || activeDimension === 'neuro')
+      ? activeDimension
+      : null
+    : sortKey === 'inst' || sortKey === 'neuro'
+      ? sortKey
+      : null;
 
   return (
     <IntelligenceColumnTipProvider>
@@ -646,6 +646,8 @@ export default function BreedIntelligenceTable() {
           onUnpin={togglePin}
           onClearPins={clearPins}
         />
+
+        <TraitColumnLegend dimension={activeLegendDimension} />
 
         {tableContent}
 

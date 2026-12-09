@@ -153,64 +153,64 @@ export const NEURO_PATTERN_META: {
   {
     key: 'hyper_vigilant',
     label: 'Hyper-vigilant',
-    hue: '#B8554D',
+    hue: '#D99A45',
     description: 'Persistent threat scanning, anxious looping, and difficulty switching off.',
   },
   {
     key: 'handler_sensitive',
     label: 'Handler-sensitive',
-    hue: '#F07068',
+    hue: '#5B9BD5',
     description:
       'Reads handler mood and tension; sigh and micro-signals track handler state; may shut down or spin up with handler energy.',
   },
   {
     key: 'anxious_attachment',
     label: 'Anxious attachment',
-    hue: '#F08888',
+    hue: '#E88AA8',
     description:
       'Velcro bonding, demanding paw, gazing rituals, and small-dog handler indulgence — not the same as separation.',
   },
   {
     key: 'fixation_loop',
     label: 'Fixation loop',
-    hue: '#D96A62',
+    hue: '#7A73C9',
     description: 'Motion, stare, or scent lock — cannot break focus (stare-lock before lunge, yap-in-place).',
   },
   {
     key: 'frenetic_arousal',
     label: 'Frenetic arousal',
-    hue: '#E87870',
+    hue: '#E08855',
     description:
       'Cannot settle; matches excited handler energy; demanding paw and helicopter tail at greetings.',
   },
   {
     key: 'frustration_reactive',
     label: 'Frustration reactive',
-    hue: '#C85048',
+    hue: '#B8554D',
     description: 'Under-stimulated frustration → destruction, digging, or outbursts when outlets are denied.',
   },
   {
     key: 'barrier_frustration',
     label: 'Barrier frustration',
-    hue: '#B84840',
+    hue: '#8C6BB1',
     description: 'Restraint stress on leash, fence, or threshold (leash/fence lunging when access blocked).',
   },
   {
     key: 'territorial_vigilance',
     label: 'Territorial vigilance',
-    hue: '#9A3838',
+    hue: '#4DB892',
     description: 'Home and perimeter patrol arousal; pack guarding during handler vulnerability (bathroom, sleep).',
   },
   {
     key: 'noise_reactive',
     label: 'Noise reactive',
-    hue: '#C85A50',
+    hue: '#C9B449',
     description: 'Startle and stress sensitivity to sounds and environmental noise.',
   },
   {
     key: 'fear_reactive',
     label: 'Fear reactive',
-    hue: '#A04540',
+    hue: '#5A7D9A',
     description:
       'Caution, withdrawal, or defensive snappy patterns — whale eye, stiff freeze, weight back (often misread as guilt).',
   },
