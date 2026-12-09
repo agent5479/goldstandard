@@ -65,16 +65,6 @@ function renderNarrowRow(
       key={profile.breed}
       className={`intelligence-table-row--narrow${isPinned ? ' is-pinned' : ''}${showDivider ? ' pin-divider' : ''}`}
     >
-      <td className="intelligence-rank">{rank}</td>
-      <td className="intelligence-breed intelligence-breed--narrow">
-        <button
-          type="button"
-          className="intelligence-breed-open-btn"
-          onClick={() => onOpenDetail(profile.breed, profile.breedKeys)}
-        >
-          {profile.breed}
-        </button>
-      </td>
       <td className="intelligence-narrow-actions">
         <button
           type="button"
@@ -86,6 +76,16 @@ function renderNarrowRow(
           title={isPinned ? 'Unpin' : 'Pin'}
         >
           {isPinned ? '●' : '○'}
+        </button>
+      </td>
+      <td className="intelligence-rank">{rank}</td>
+      <td className="intelligence-breed intelligence-breed--narrow">
+        <button
+          type="button"
+          className="intelligence-breed-open-btn"
+          onClick={() => onOpenDetail(profile.breed, profile.breedKeys)}
+        >
+          {profile.breed}
         </button>
       </td>
       {activeInstinct && instinctVal !== undefined ? (
@@ -156,6 +156,7 @@ export default function BreedIntelligenceTableNarrow({
         <table className="intelligence-table intelligence-table--narrow">
           <thead>
             <tr>
+              <th className="intelligence-narrow-actions-col" aria-label="Pin" />
               <IntelligenceColumnHeader
                 label="Ranking"
                 tipLabel={rankTipLabel}
@@ -173,7 +174,6 @@ export default function BreedIntelligenceTableNarrow({
                 style={{ width: 76 }}
               />
               <th className="intelligence-breed-col">Breed</th>
-              <th className="intelligence-narrow-actions-col" aria-label="Pin" />
               <IntelligenceColumnHeader
                 label={activeInstinct ? activeInstinct.shortLabel : activeDim.shortLabel}
                 tipLabel={activeInstinct ? activeInstinct.label : activeDim.label}
