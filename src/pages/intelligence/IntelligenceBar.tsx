@@ -42,9 +42,9 @@ function boundsFor(dimension: IntelligenceDimension): ScoreIntensityBounds {
 
 function buildSegmentAriaLabel(segments: TraitSegment[], totalScore: number): string {
   const parts = segments.map(
-    (s) => `${s.label} ${(s.weight * 100).toFixed(0)}% at ${s.score.toFixed(1)}`
+    (s) => `${s.label} ${(s.weight * 100).toFixed(0)}% at ${s.score.toFixed(2)}`
   );
-  return `Score ${totalScore.toFixed(1)}: ${parts.join('; ')}`;
+  return `Score ${totalScore.toFixed(2)}: ${parts.join('; ')}`;
 }
 
 export default function IntelligenceBar({
@@ -76,12 +76,12 @@ export default function IntelligenceBar({
                   flex: seg.weight,
                   background: getTraitIntensityStyle(seg.hue, seg.score, bounds).barFill,
                 }}
-                title={`${seg.label}: ${seg.score.toFixed(1)}`}
+                title={`${seg.label}: ${seg.score.toFixed(2)}`}
               />
             ))}
           </div>
         </div>
-        <span className="intelligence-bar-label">{totalScore.toFixed(1)}</span>
+        <span className="intelligence-bar-label">{totalScore.toFixed(2)}</span>
       </div>
     );
   }
@@ -124,7 +124,7 @@ export default function IntelligenceBar({
             style={{ width: `${val * 10}%`, background: spectrum.barFill }}
           />
         </div>
-        <span className="intelligence-bar-label">{val.toFixed(1)}</span>
+        <span className="intelligence-bar-label">{val.toFixed(2)}</span>
       </div>
     );
   }
@@ -139,7 +139,7 @@ export default function IntelligenceBar({
             style={{ width: `${val * 10}%`, background: spectrum.barFill }}
           />
         </div>
-        <span className="intelligence-bar-label">{val.toFixed(1)}</span>
+        <span className="intelligence-bar-label">{val.toFixed(2)}</span>
       </div>
     );
   }
@@ -154,7 +154,7 @@ export default function IntelligenceBar({
           style={{ width: `${val * 10}%`, background: spectrum.barFill }}
         />
       </div>
-      <span className="intelligence-bar-label">{val.toFixed(1)}</span>
+      <span className="intelligence-bar-label">{val.toFixed(2)}</span>
     </div>
   );
 }

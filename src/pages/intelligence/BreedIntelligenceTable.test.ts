@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { computeDimensionRanks, computeRanksByScorer, getBreedFamily } from './BreedIntelligenceTable';
 import { matchesTableFilters, type TableFilterKey } from './IntelligenceTableFilters';
-import type { DogIntelligenceProfile } from '../../data/dogIntelligence';
+import {
+  dogIntelligenceProfiles,
+  INSTINCT_SUBTYPE_META,
+  INTELLIGENCE_DIMENSION_KEYS,
+  NEURO_PATTERN_META,
+  type DogIntelligenceProfile,
+} from '../../data/dogIntelligence';
 
 function makeProfile(breed: string, rank: number, iq: number): DogIntelligenceProfile {
   return {
@@ -151,5 +157,36 @@ describe('computeDimensionRanks', () => {
 
     const multiNeuro = new Set<TableFilterKey>(['neuro:handler_sensitive', 'neuro:separation']);
     expect(matchesTableFilters(guarded, multiNeuro)).toBe(true);
+  });
+
+  it('delineates all 10 dimensions to two decimal places with zero ties across breeds', () => {
+    expect(dogIntelligenceProfiles.length).toBeGreaterThan(15);
+
+    for (const dim of INTELLIGENCE_DIMENSION_KEYS) {
+      const seen = new Set<number>();
+      for (const profile of dogIntelligenceProfiles) {
+        const val = profile.scores[dim];
+        expect(val).toBeGreaterThanOrEqual(1);
+        expect(val).toBeLessThanOrEqual(10);
+        expect(Math.round(val * 100)).toBeCloseTo(val * 100, 5);
+        seen.add(val);
+      }
+      expect(seen.size).toBe(dogIntelligenceProfiles.length);
+
+      const ranks = computeDimensionRanks(dim, dogIntelligenceProfiles);
+      const top15Ranks = [...ranks.values()].filter((r) => r <= 15).sort((a, b) => a - b);
+      expect(top15Ranks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    }
+  });
+
+  it('delineates all instinct and neuroticism sub-category scores without ties', () => {
+    for (const meta of INSTINCT_SUBTYPE_META) {
+      const seen = new Set(dogIntelligenceProfiles.map((p) => p.instinctScores[meta.key]));
+      expect(seen.size).toBe(dogIntelligenceProfiles.length);
+    }
+    for (const meta of NEURO_PATTERN_META) {
+      const seen = new Set(dogIntelligenceProfiles.map((p) => p.neuroScores[meta.key]));
+      expect(seen.size).toBe(dogIntelligenceProfiles.length);
+    }
   });
 });

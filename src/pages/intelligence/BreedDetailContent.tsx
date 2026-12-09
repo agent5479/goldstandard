@@ -103,13 +103,13 @@ function SegmentCardContent({
     <>
       {showOverall && (
         <p className="intelligence-breed-detail-card-score">
-          Overall: <strong>{totalScore.toFixed(1)}/10</strong>
+          Overall: <strong>{totalScore.toFixed(2)}/10</strong>
         </p>
       )}
       <div
         className="intelligence-breed-detail-combo-bar"
         aria-label={segments
-          .map((s) => `${s.label} ${(s.weight * 100).toFixed(0)}% at ${s.score.toFixed(1)}`)
+          .map((s) => `${s.label} ${(s.weight * 100).toFixed(0)}% at ${s.score.toFixed(2)}`)
           .join('; ')}
       >
         <div className="intelligence-bar-bg intelligence-breed-detail-combo-bar-bg">
@@ -122,7 +122,7 @@ function SegmentCardContent({
                   flex: seg.weight,
                   background: getTraitIntensityStyle(seg.hue, seg.score, bounds).barFill,
                 }}
-                title={`${seg.label}: ${seg.score.toFixed(1)}`}
+                title={`${seg.label}: ${seg.score.toFixed(2)}`}
               />
             ))}
           </div>
@@ -141,7 +141,7 @@ function SegmentCardContent({
             </span>
             {Math.abs(seg.score - totalScore) > 0.05 && (
               <span className="intelligence-breed-detail-segment-legend-score">
-                {seg.score.toFixed(1)}
+                {seg.score.toFixed(2)}
               </span>
             )}
           </li>
@@ -203,7 +203,7 @@ function StressCard({
       {neuroScore !== undefined && (
         <>
           <p className="intelligence-breed-detail-card-score">
-            Table estimate: <strong>{neuroScore.toFixed(1)}/10</strong>
+            Table estimate: <strong>{neuroScore.toFixed(2)}/10</strong>
             {isEstimated ? ' (category-based)' : ''}
           </p>
           <p className="intelligence-breed-detail-neuro-baseline-hint">
@@ -240,7 +240,7 @@ function StressCard({
                         style={{ width: `${val * 10}%`, background: meta.hue }}
                       />
                     </span>
-                    <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+                    <span className="intelligence-instinct-all-val">{val.toFixed(2)}</span>
                   </li>
                 );
               })}
@@ -389,7 +389,7 @@ function buildDimensionJustification(
         ? 'Anchored to Coren obedience/working baseline.'
         : `Estimated from ${categoryLabel.toLowerCase()} kinship & line focus.`;
     case 'inst':
-      return `Driven primarily by ${topInstinct.toLowerCase()} (${s.inst.toFixed(1)}/10).`;
+      return `Driven primarily by ${topInstinct.toLowerCase()} (${s.inst.toFixed(2)}/10).`;
     case 'adapt':
       return s.adapt >= 8
         ? 'Fast environmental problem-solver; self-tasks if under-worked.'
@@ -455,7 +455,7 @@ function TraitEvaluationCard({
             <div key={dim.key} className="intelligence-trait-eval-item">
               <div className="intelligence-trait-eval-head">
                 <span className="intelligence-trait-eval-name">{dim.label}</span>
-                <span className="intelligence-trait-eval-score">{val.toFixed(1)}/10</span>
+                <span className="intelligence-trait-eval-score">{val.toFixed(2)}/10</span>
               </div>
               <p className="intelligence-trait-eval-note">
                 {buildDimensionJustification(dim.key, profile, categoryLabel)}
@@ -475,7 +475,7 @@ function VocalCard({ vocalScore }: { vocalScore: number }) {
   return (
     <DetailCard title="🗣 Vocal tendency">
       <p className="intelligence-breed-detail-card-score">
-        Typical output: <strong>{vocalScore.toFixed(1)}/10</strong>
+        Typical output: <strong>{vocalScore.toFixed(2)}/10</strong>
       </p>
       <span className="intelligence-breed-detail-vocal-bar-wrap">
         <span
@@ -514,7 +514,7 @@ function BreedDetailCardGrid({
         {neuroScore !== undefined && (
           <DetailCard title="😵‍💫 Stress pattern composition and propensity">
             <p>
-              Estimated score <strong>{neuroScore.toFixed(1)}/10</strong> on the breed analysis
+              Estimated score <strong>{neuroScore.toFixed(2)}/10</strong> on the breed analysis
               table — type-level temperament notes are not available for this name.
             </p>
           </DetailCard>
@@ -573,7 +573,7 @@ function BreedDetailCardGrid({
                         style={{ width: `${val * 10}%`, background: meta.hue }}
                       />
                     </span>
-                    <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+                    <span className="intelligence-instinct-all-val">{val.toFixed(2)}</span>
                   </li>
                 );
               })}

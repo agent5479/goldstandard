@@ -91,7 +91,7 @@ export default function IntelligenceScoreCell({
             <div className="intelligence-segment-tooltip-header">
               <span>{profile.breed}</span>
               <span className="intelligence-segment-tooltip-sub">
-                {kindLabel} · {score.toFixed(1)}
+                {kindLabel} · {score.toFixed(2)}
               </span>
             </div>
             <ul className="intelligence-segment-tooltip-list">

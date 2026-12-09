@@ -92,7 +92,7 @@ interface ActiveInstinctColumn {
 
 function getInstinctColumnScore(profile: DogIntelligenceProfile, keys: InstinctSubtype[]): number {
   const sum = keys.reduce((acc, k) => acc + profile.instinctScores[k], 0);
-  return Math.round((sum / keys.length) * 10) / 10;
+  return Math.round((sum / keys.length) * 100) / 100;
 }
 
 interface IntelligenceTableWithTipsProps {

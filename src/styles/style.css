@@ -6340,7 +6340,7 @@ body.page-intelligence {
 
 .intelligence-instinct-all-row {
   display: grid;
-  grid-template-columns: minmax(78px, auto) 1fr 28px;
+  grid-template-columns: minmax(78px, auto) 1fr 36px;
   align-items: center;
   gap: 6px;
   font-size: 0.72rem;
@@ -7514,7 +7514,7 @@ body.page-intelligence {
 }
 
 .intelligence-bar-wrap:not(.intelligence-bar-wrap--stacked) .intelligence-bar-label {
-  min-width: 28px;
+  min-width: 36px;
   text-align: right;
 }
 

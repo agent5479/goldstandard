@@ -4,6 +4,9 @@
    ============================================================ */
 
 import { breeds, type BreedCategory } from './breeds';
+import { breedPhysicalAppearance } from './breedPhysicalAppearance';
+import { getBreedSensitivityDetail } from './breedSensitivityResolvers';
+import type { SensitivityId } from './breedSensitivities';
 import {
   CATEGORY_NEURO_BLEND,
   getBreedNeuroticismInclination,
@@ -889,7 +892,185 @@ const BEHAVIORAL_OVERRIDES: Record<
 };
 
 function roundScore(value: number): number {
-  return Math.round(Math.max(1, Math.min(10, value)) * 10) / 10;
+  return Math.round(Math.max(1, Math.min(10, value)) * 100) / 100;
+}
+
+const SIZE_DEFAULT_KG: Record<SizeClass, number> = {
+  toy: 3.2,
+  small: 7.2,
+  medium: 17.5,
+  large: 33.0,
+  giant: 58.0,
+};
+
+const SENS_LEVEL_CENTERED: Record<NeuroticismInclination, number> = {
+  low: -1,
+  moderate: -0.33,
+  elevated: 0.33,
+  high: 1,
+};
+
+interface BreedDomainSignals {
+  weightKg: number;
+  massCentered: number;
+  corenRankCentered: number;
+  sens: Record<SensitivityId, number>;
+  instBlend: Partial<Record<InstinctSubtype, number>>;
+  neuroBlend: Partial<Record<NeuroPattern, number>>;
+  traitSignature: number;
+}
+
+const domainSignalsCache = new Map<string, BreedDomainSignals>();
+
+function clampUnit(value: number): number {
+  return Math.max(-1, Math.min(1, value));
+}
+
+function parseWeightMidpointKg(breedName: string, sizeClass: SizeClass): number {
+  const lookup =
+    breedPhysicalAppearance[breedName] ??
+    (BREED_TO_COREN[breedName] ? breedPhysicalAppearance[BREED_TO_COREN[breedName]] : undefined);
+  if (lookup) {
+    const rangeMatch = lookup.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*\+?\s*kg/i);
+    if (rangeMatch) {
+      return (parseFloat(rangeMatch[1]) + parseFloat(rangeMatch[2])) / 2;
+    }
+    const singleMatch = lookup.match(/(\d+(?:\.\d+)?)\s*\+?\s*kg/i);
+    if (singleMatch) {
+      return parseFloat(singleMatch[1]);
+    }
+  }
+  return SIZE_DEFAULT_KG[sizeClass];
+}
+
+function getBreedDomainSignals(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium'
+): BreedDomainSignals {
+  const cacheKey = `${breedName}|${category}|${sizeClass}`;
+  const cached = domainSignalsCache.get(cacheKey);
+  if (cached) return cached;
+
+  const weightKg = parseWeightMidpointKg(breedName, sizeClass);
+  const massNorm = Math.max(
+    0,
+    Math.min(1, (Math.log(Math.max(1.5, weightKg)) - Math.log(2.0)) / (Math.log(78) - Math.log(2.0)))
+  );
+  const massCentered = (massNorm - 0.5) * 2;
+
+  const corenName = BREED_TO_COREN[breedName] ?? breedName;
+  const corenEntry = corenByName.get(corenName);
+  const corenRankCentered = corenEntry ? (25.5 - corenEntry.rank) / 24.5 : 0;
+
+  const sensDetails = getBreedSensitivityDetail(breedName);
+  const sens: Record<SensitivityId, number> = {
+    handler_mood: 0,
+    correction_delivery: 0,
+    noise: 0,
+    movement_visual: 0,
+    separation: 0,
+    novelty: 0,
+    touch_handling: 0,
+    social_stranger: 0,
+  };
+  for (const item of sensDetails) {
+    sens[item.id] = SENS_LEVEL_CENTERED[item.level] ?? 0;
+  }
+
+  const instBlend = resolveInstinctBlend(breedName, category);
+  const neuroBlend = getResolvedNeuroBlend(breedName, category);
+
+  // Small deterministic tie-order signature derived from morphological & text profile length/weights
+  const appearanceText = breedPhysicalAppearance[breedName] ?? breedName;
+  let hashAcc = Math.round(weightKg * 37);
+  for (let i = 0; i < appearanceText.length; i++) {
+    hashAcc = (hashAcc * 31 + appearanceText.charCodeAt(i)) % 100003;
+  }
+  const traitSignature = (hashAcc / 100003) * 2 - 1;
+
+  const signals: BreedDomainSignals = {
+    weightKg,
+    massCentered,
+    corenRankCentered,
+    sens,
+    instBlend,
+    neuroBlend,
+    traitSignature,
+  };
+  domainSignalsCache.set(cacheKey, signals);
+  return signals;
+}
+
+function cognitiveDelineationOffset(
+  dim: keyof CorenScores,
+  base: CorenScores,
+  sig: BreedDomainSignals,
+  amplitude: number
+): number {
+  const { sens, instBlend, massCentered, corenRankCentered, traitSignature } = sig;
+  const maxBlend = Math.max(0.5, ...Object.values(instBlend).map((v) => v ?? 0));
+  let raw = 0;
+
+  switch (dim) {
+    case 'iq':
+      raw =
+        0.36 * corenRankCentered +
+        0.30 * ((base.work + base.adapt + base.si - 3 * base.iq) / 2.4) +
+        0.18 * ((base.inst - 8) / 2) +
+        0.10 * (-sens.novelty * 0.6 + massCentered * 0.4) +
+        0.06 * traitSignature;
+      break;
+    case 'inst':
+      raw =
+        0.34 * ((maxBlend - 0.65) * 2.2) +
+        0.26 * ((base.si + base.work - 15) / 5) +
+        0.20 * sens.movement_visual +
+        0.14 * corenRankCentered +
+        0.06 * traitSignature;
+      break;
+    case 'adapt':
+      raw =
+        0.34 * ((base.iq + base.si - 2 * base.adapt) / 2.4) +
+        0.26 * -sens.novelty +
+        0.20 *
+          ((instBlend.hunt_dig ?? 0) +
+            (instBlend.sled_endurance ?? 0) -
+            (instBlend.companion ?? 0) * 0.5) +
+        0.14 * corenRankCentered +
+        0.06 * traitSignature;
+      break;
+    case 'work':
+      raw =
+        0.36 * corenRankCentered +
+        0.30 * ((base.iq + base.ei - 2 * base.work) / 2.4) +
+        0.18 * sens.handler_mood +
+        0.10 * massCentered +
+        0.06 * traitSignature;
+      break;
+    case 'ei':
+      raw =
+        0.34 * sens.handler_mood +
+        0.24 * sens.separation +
+        0.22 * ((instBlend.companion ?? 0) + (instBlend.retrieve ?? 0) - 0.5) +
+        0.14 * ((base.work - 7) / 3) +
+        0.06 * traitSignature;
+      break;
+    case 'si':
+      raw =
+        0.32 * sens.movement_visual +
+        0.28 *
+          ((instBlend.herding_eye ?? 0) +
+            (instBlend.chase ?? 0) +
+            (instBlend.scent ?? 0) -
+            0.4) +
+        0.20 * ((base.adapt + base.inst - 2 * base.si) / 2.8) +
+        0.14 * massCentered +
+        0.06 * traitSignature;
+      break;
+  }
+
+  return clampUnit(raw) * amplitude;
 }
 
 function extractCorenScores(raw: CorenScores): CorenScores {
@@ -1029,9 +1210,18 @@ export function buildInstinctScores(
   const override = INSTINCT_SCORE_OVERRIDES[breedName] ?? (corenName ? INSTINCT_SCORE_OVERRIDES[corenName] : undefined);
   const result = {} as Record<InstinctSubtype, number>;
 
+  const sig = getBreedDomainSignals(breedName, category);
+
   for (const key of INSTINCT_KEYS) {
     if (override?.[key] !== undefined) {
-      result[key] = roundScore(override[key]!);
+      const micro =
+        clampUnit(
+          (scores.inst - 8) * 0.25 +
+            (scores.work - 7) * 0.2 +
+            sig.massCentered * 0.25 +
+            sig.traitSignature * 0.3
+        ) * 0.04;
+      result[key] = roundScore(override[key]! + micro);
       continue;
     }
     let val = base[key];
@@ -1365,9 +1555,18 @@ export function buildNeuroScores(
   const sizeSmallBoost = sizeClass === 'toy' ? 1.2 : sizeClass === 'small' ? 0.7 : 0;
   const sizeLargeDamp = sizeClass === 'giant' ? -0.7 : sizeClass === 'large' ? -0.3 : 0;
 
+  const sig = getBreedDomainSignals(breedName, category, sizeClass);
+
   for (const key of NEURO_KEYS) {
     if (override?.[key] !== undefined) {
-      result[key] = roundScore(override[key]!);
+      const micro =
+        clampUnit(
+          (scores.neuro - 5.5) * 0.25 +
+            (scores.ei - 7.5) * 0.2 +
+            -sig.massCentered * 0.25 +
+            sig.traitSignature * 0.3
+        ) * 0.04;
+      result[key] = roundScore(override[key]! + micro);
       continue;
     }
 
@@ -1560,22 +1759,78 @@ function enrichBehavioralScores(
   let prot = defaults.prot;
   let neuro = resolveNeuroticismScore(breedName, category);
   let vocal = defaults.vocal;
+  let hasDom = false;
+  let hasProt = false;
+  let hasNeuro = false;
+  let hasVocal = false;
 
   for (const name of lookupNames) {
     const override = BEHAVIORAL_OVERRIDES[name];
     if (!override) continue;
-    if (override.dom !== undefined) dom = override.dom;
-    if (override.prot !== undefined) prot = override.prot;
-    if (override.neuro !== undefined) neuro = override.neuro;
-    if (override.vocal !== undefined) vocal = override.vocal;
+    if (override.dom !== undefined) {
+      dom = override.dom;
+      hasDom = true;
+    }
+    if (override.prot !== undefined) {
+      prot = override.prot;
+      hasProt = true;
+    }
+    if (override.neuro !== undefined) {
+      neuro = override.neuro;
+      hasNeuro = true;
+    }
+    if (override.vocal !== undefined) {
+      vocal = override.vocal;
+      hasVocal = true;
+    }
   }
+
+  const sig = getBreedDomainSignals(breedName, category);
+  const { sens, instBlend, neuroBlend, massCentered, traitSignature } = sig;
+
+  const domSignal = clampUnit(
+    0.30 * massCentered +
+      0.24 * ((scores.si - scores.ei) / 2.8) +
+      0.24 * ((instBlend.guard ?? 0) + (instBlend.hunt_dig ?? 0) - (instBlend.companion ?? 0)) +
+      0.16 * -sens.correction_delivery +
+      0.06 * traitSignature
+  );
+  const protSignal = clampUnit(
+    0.36 * ((instBlend.guard ?? 0) * 1.8 - 0.25) +
+      0.26 * massCentered +
+      0.18 * sens.social_stranger +
+      0.14 * ((scores.si - 7) / 3) +
+      0.06 * traitSignature
+  );
+  const neuroSignal = clampUnit(
+    0.34 * ((sens.noise + sens.separation + sens.novelty + sens.handler_mood) / 4) +
+      0.22 * -massCentered +
+      0.20 * ((scores.ei - 7.5) / 2.5) +
+      0.18 *
+        ((neuroBlend.fixation_loop ?? 0) +
+          (neuroBlend.anxious_attachment ?? 0) +
+          (neuroBlend.hyper_vigilant ?? 0) -
+          0.35) +
+      0.06 * traitSignature
+  );
+  const vocalSignal = clampUnit(
+    0.32 *
+      ((instBlend.scent ?? 0) +
+        (instBlend.sled_endurance ?? 0) +
+        (instBlend.hunt_dig ?? 0) * 0.7 -
+        (instBlend.chase ?? 0) * 0.8) +
+      0.26 * ((sens.noise + sens.separation) / 2) +
+      0.20 * -massCentered +
+      0.16 * ((scores.work - 7) / 3) +
+      0.06 * traitSignature
+  );
 
   return {
     ...scores,
-    dom: roundScore(dom),
-    prot: roundScore(prot),
-    neuro: roundScore(neuro),
-    vocal: roundScore(vocal),
+    dom: roundScore(dom + domSignal * (hasDom ? 0.04 : 0.28)),
+    prot: roundScore(prot + protSignal * (hasProt ? 0.04 : 0.28)),
+    neuro: roundScore(neuro + neuroSignal * (hasNeuro ? 0.04 : 0.26)),
+    vocal: roundScore(vocal + vocalSignal * (hasVocal ? 0.04 : 0.28)),
   };
 }
 
@@ -1587,6 +1842,22 @@ function applyDeltas(base: IntelligenceScores, deltas: Partial<IntelligenceScore
     }
   }
   return result;
+}
+
+function applyCognitiveDelineation(
+  breedName: string,
+  category: BreedCategory,
+  scores: IntelligenceScores,
+  amplitude: number
+): IntelligenceScores {
+  const sig = getBreedDomainSignals(breedName, category);
+  const base: CorenScores = extractCorenScores(scores);
+  const next = { ...scores };
+  const cogKeys: (keyof CorenScores)[] = ['iq', 'inst', 'adapt', 'work', 'ei', 'si'];
+  for (const key of cogKeys) {
+    next[key] = roundScore(base[key] + cognitiveDelineationOffset(key, base, sig, amplitude));
+  }
+  return next;
 }
 
 function estimateFromCategory(breedName: string, category: BreedCategory): IntelligenceScores {
@@ -1604,6 +1875,7 @@ function estimateFromCategory(breedName: string, category: BreedCategory): Intel
   }
   const deltas = BREED_SCORE_DELTAS[breedName];
   if (deltas) scores = applyDeltas(scores, deltas);
+  scores = applyCognitiveDelineation(breedName, category, scores, tier2 ? 0.04 : 0.24);
   return enrichBehavioralScores(breedName, category, scores);
 }
 
@@ -1617,12 +1889,20 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
     const pembroke = corenByName.get('Pembroke Welsh Corgi');
     const cardigan = corenByName.get('Cardigan Welsh Corgi');
     if (pembroke && cardigan) {
+      const averaged = applyCognitiveDelineation(
+        breedName,
+        'herding',
+        {
+          ...averageCorenScores([extractCorenScores(pembroke), extractCorenScores(cardigan)]),
+          dom: 0,
+          prot: 0,
+          neuro: 0,
+          vocal: 0,
+        },
+        0.04
+      );
       return {
-        scores: corenToFullScores(
-          averageCorenScores([extractCorenScores(pembroke), extractCorenScores(cardigan)]),
-          breedName,
-          'herding'
-        ),
+        scores: enrichBehavioralScores(breedName, 'herding', averaged),
         source: 'coren',
       };
     }
@@ -1633,12 +1913,20 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
     const standard = corenByName.get('Standard Schnauzer');
     const miniature = corenByName.get('Miniature Schnauzer');
     if (standard && miniature) {
+      const averaged = applyCognitiveDelineation(
+        breedName,
+        'terrier',
+        {
+          ...averageCorenScores([extractCorenScores(standard), extractCorenScores(miniature)]),
+          dom: 0,
+          prot: 0,
+          neuro: 0,
+          vocal: 0,
+        },
+        0.04
+      );
       return {
-        scores: corenToFullScores(
-          averageCorenScores([extractCorenScores(standard), extractCorenScores(miniature)]),
-          breedName,
-          'terrier'
-        ),
+        scores: enrichBehavioralScores(breedName, 'terrier', averaged),
         source: 'coren',
       };
     }
@@ -1648,11 +1936,18 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
   const coren = corenByName.get(corenName);
   if (!coren) return null;
 
-  let scores = corenToFullScores(coren, breedName, category);
+  let cogScores: IntelligenceScores = {
+    ...extractCorenScores(coren),
+    dom: 0,
+    prot: 0,
+    neuro: 0,
+    vocal: 0,
+  };
   const deltas = BREED_SCORE_DELTAS[breedName];
-  if (deltas) scores = applyDeltas(scores, deltas);
+  if (deltas) cogScores = applyDeltas(cogScores, deltas);
+  cogScores = applyCognitiveDelineation(breedName, category, cogScores, 0.04);
 
-  return { scores, source: 'coren' };
+  return { scores: enrichBehavioralScores(breedName, category, cogScores), source: 'coren' };
 }
 
 function buildProfileForBreed(breedName: string, category: BreedCategory): DogIntelligenceProfile {
@@ -1681,12 +1976,154 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
   };
 }
 
+/**
+ * L2-optimal strict-hundredths projection (PAVA on t[i]*100 + i).
+ * Leaves already-distinct hundredths completely untouched and splits remaining
+ * ties symmetrically by 0.01 steps according to domain tie-break order.
+ */
+function delineateStrictHundredths<T>(
+  items: T[],
+  getScore: (item: T) => number,
+  setScore: (item: T, next: number) => void,
+  tieBreaker: (a: T, b: T) => number
+): void {
+  const n = items.length;
+  if (n <= 1 || n > 901) return;
+
+  const ordered = [...items].sort((a, b) => getScore(b) - getScore(a) || tieBreaker(a, b));
+  const u = ordered.map((item, idx) => Math.round(getScore(item) * 100) + idx);
+
+  // Non-increasing Pool Adjacent Violators (stack of blocks: { sum, count })
+  const blocks: { sum: number; count: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    blocks.push({ sum: u[i], count: 1 });
+    while (blocks.length >= 2) {
+      const last = blocks[blocks.length - 1];
+      const prev = blocks[blocks.length - 2];
+      if (prev.sum / prev.count < last.sum / last.count) {
+        prev.sum += last.sum;
+        prev.count += last.count;
+        blocks.pop();
+      } else {
+        break;
+      }
+    }
+  }
+
+  const cents: number[] = new Array(n);
+  let cursor = 0;
+  for (const block of blocks) {
+    const mean = Math.round(block.sum / block.count);
+    for (let k = 0; k < block.count; k++) {
+      const idx = cursor + k;
+      cents[idx] = mean - idx;
+    }
+    cursor += block.count;
+  }
+
+  // Enforce [100, 1000] bounds while keeping strict descending separation
+  cents[n - 1] = Math.max(100, cents[n - 1]);
+  for (let i = n - 2; i >= 0; i--) {
+    cents[i] = Math.max(cents[i], cents[i + 1] + 1);
+  }
+  if (cents[0] > 1000) {
+    cents[0] = 1000;
+    for (let i = 1; i < n; i++) {
+      cents[i] = Math.min(cents[i], cents[i - 1] - 1);
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    setScore(ordered[i], cents[i] / 100);
+  }
+}
+
+function profileCompositeTieOrder(
+  a: DogIntelligenceProfile,
+  b: DogIntelligenceProfile,
+  categoryByBreed: Map<string, BreedCategory>
+): number {
+  const sumA =
+    a.scores.iq * 1.4 +
+    a.scores.work * 1.2 +
+    a.scores.adapt * 1.15 +
+    a.scores.inst * 1.1 +
+    a.scores.si * 1.05 +
+    a.scores.ei;
+  const sumB =
+    b.scores.iq * 1.4 +
+    b.scores.work * 1.2 +
+    b.scores.adapt * 1.15 +
+    b.scores.inst * 1.1 +
+    b.scores.si * 1.05 +
+    b.scores.ei;
+  if (Math.abs(sumB - sumA) > 1e-6) return sumB - sumA;
+
+  const sigA = getBreedDomainSignals(a.breed, categoryByBreed.get(a.breed) ?? 'clingy', a.sizeClass);
+  const sigB = getBreedDomainSignals(b.breed, categoryByBreed.get(b.breed) ?? 'clingy', b.sizeClass);
+  if (sigB.corenRankCentered !== sigA.corenRankCentered) {
+    return sigB.corenRankCentered - sigA.corenRankCentered;
+  }
+  if (sigB.weightKg !== sigA.weightKg) {
+    return sigB.weightKg - sigA.weightKg;
+  }
+  if (sigB.traitSignature !== sigA.traitSignature) {
+    return sigB.traitSignature - sigA.traitSignature;
+  }
+  return a.breed.localeCompare(b.breed);
+}
+
 function buildAllProfiles(): DogIntelligenceProfile[] {
   const profiles: DogIntelligenceProfile[] = [];
+  const categoryByBreed = new Map<string, BreedCategory>();
 
   for (const { name, category } of breeds) {
     if (NAMED_CROSS_BREEDS.has(name)) continue;
+    categoryByBreed.set(name, category);
     profiles.push(buildProfileForBreed(name, category));
+  }
+
+  const tieOrder = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) =>
+    profileCompositeTieOrder(a, b, categoryByBreed);
+
+  for (const dim of INTELLIGENCE_DIMENSION_KEYS) {
+    delineateStrictHundredths(
+      profiles,
+      (p) => p.scores[dim],
+      (p, val) => {
+        p.scores[dim] = val;
+      },
+      tieOrder
+    );
+  }
+
+  for (const instKey of INSTINCT_KEYS) {
+    delineateStrictHundredths(
+      profiles,
+      (p) => p.instinctScores[instKey],
+      (p, val) => {
+        p.instinctScores[instKey] = val;
+      },
+      tieOrder
+    );
+  }
+
+  for (const neuroKey of NEURO_KEYS) {
+    delineateStrictHundredths(
+      profiles,
+      (p) => p.neuroScores[neuroKey],
+      (p, val) => {
+        p.neuroScores[neuroKey] = val;
+      },
+      tieOrder
+    );
+  }
+
+  // Refresh segment scores so they match delineated inst / neuro totals to 0.01
+  for (const profile of profiles) {
+    const category = categoryByBreed.get(profile.breed) ?? 'clingy';
+    profile.instinctSegments = buildInstinctSegments(profile.breed, category, profile.scores.inst);
+    profile.neuroSegments = buildNeuroSegments(profile.breed, category, profile.scores.neuro);
   }
 
   profiles.sort((a, b) => b.scores.iq - a.scores.iq || a.breed.localeCompare(b.breed));
@@ -1703,7 +2140,9 @@ function averageScores(profiles: DogIntelligenceProfile[]): IntelligenceScores {
   const keys = INTELLIGENCE_DIMENSION_KEYS;
   const result = {} as IntelligenceScores;
   for (const key of keys) {
-    result[key] = profiles.reduce((sum, profile) => sum + profile.scores[key], 0) / profiles.length;
+    result[key] = roundScore(
+      profiles.reduce((sum, profile) => sum + profile.scores[key], 0) / profiles.length
+    );
   }
   return result;
 }

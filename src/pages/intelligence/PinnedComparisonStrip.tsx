@@ -96,7 +96,7 @@ export default function PinnedComparisonStrip({
     const values = activeBreeds.map((p) => p.scores[dim.key]);
     const min = Math.min(...values);
     const max = Math.max(...values);
-    return { dim, spread: +(max - min).toFixed(1), max };
+    return { dim, spread: +(max - min).toFixed(2), max };
   }).sort((a, b) => b.spread - a.spread);
 
   const visibleDimensions = showAllDimensions
@@ -225,7 +225,7 @@ export default function PinnedComparisonStrip({
                     color: 'var(--text)',
                   }}
                 >
-                  {spread > 0 ? `Diff ${spread.toFixed(1)}` : 'Tied'}
+                  {spread > 0 ? `Diff ${spread.toFixed(2)}` : 'Tied'}
                 </span>
               </div>
 
@@ -256,7 +256,7 @@ export default function PinnedComparisonStrip({
                           }}
                         />
                       </span>
-                      <span className="intelligence-compare-bar-val">{val.toFixed(1)}</span>
+                      <span className="intelligence-compare-bar-val">{val.toFixed(2)}</span>
                     </div>
                   );
                 })}
