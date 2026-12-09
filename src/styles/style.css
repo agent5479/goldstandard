@@ -6245,6 +6245,73 @@ body.page-intelligence {
   flex-shrink: 0;
 }
 
+.intelligence-segment-tooltip {
+  position: fixed;
+  z-index: 60;
+  width: 224px;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 74, 45, 0.28);
+  background: var(--surface);
+  box-shadow: 0 10px 26px rgba(24, 38, 24, 0.18);
+  pointer-events: none;
+  text-align: left;
+}
+
+.intelligence-segment-tooltip-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.intelligence-segment-tooltip-sub {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--light-text);
+}
+
+.intelligence-segment-tooltip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.intelligence-segment-tooltip-item {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.73rem;
+  color: var(--text);
+}
+
+.intelligence-segment-tooltip-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+.intelligence-segment-tooltip-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.intelligence-segment-tooltip-pct {
+  font-weight: 600;
+  color: var(--light-text);
+}
+
 .intelligence-breed--tip .intelligence-breed-open-btn {
   background: none;
   border: none;
