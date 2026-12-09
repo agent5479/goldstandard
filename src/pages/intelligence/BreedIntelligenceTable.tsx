@@ -146,7 +146,7 @@ function IntelligenceTableWithTips({
           : 'none'
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
-      style={{ width: 62 }}
+      style={{ width: 58 }}
     />
   );
 
@@ -591,11 +591,18 @@ export default function BreedIntelligenceTable() {
     INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ??
     'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
-  const activeLegendDimension: 'inst' | 'neuro' | 'soc' | null = isNarrow
-    ? !activeSubTrait && (rankDimension === 'inst' || rankDimension === 'neuro' || rankDimension === 'soc')
+  const activeLegendDimension: 'inst' | 'neuro' | 'soc_dog' | 'soc_human' | null = isNarrow
+    ? !activeSubTrait &&
+      (rankDimension === 'inst' ||
+        rankDimension === 'neuro' ||
+        rankDimension === 'soc_dog' ||
+        rankDimension === 'soc_human')
       ? rankDimension
       : null
-    : highlightedDimension === 'inst' || highlightedDimension === 'neuro' || highlightedDimension === 'soc'
+    : highlightedDimension === 'inst' ||
+        highlightedDimension === 'neuro' ||
+        highlightedDimension === 'soc_dog' ||
+        highlightedDimension === 'soc_human'
       ? highlightedDimension
       : null;
 

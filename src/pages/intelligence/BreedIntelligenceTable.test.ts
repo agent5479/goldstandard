@@ -10,6 +10,7 @@ import {
 } from './IntelligenceTableFilters';
 import {
   dogIntelligenceProfiles,
+  HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   INTELLIGENCE_DIMENSION_KEYS,
@@ -35,7 +36,8 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       prot: 5,
       neuro: 4,
       vocal: 4,
-      soc: 4,
+      soc_dog: 4,
+      soc_human: 3,
     },
     instinctScores: {
       herding_eye: 4,
@@ -71,9 +73,19 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       resource_space_guard: 3,
       same_sex_friction: 3,
     },
+    humanSocialScores: {
+      soft_handler_openness: 8,
+      jumping_barging: 4,
+      demanding_attention: 4,
+      stranger_aloofness: 2,
+      territorial_barrier: 2,
+      handling_sensitivity: 2,
+      herding_crowd_control: 2,
+    },
     instinctSegments: [],
     neuroSegments: [],
     socialSegments: [],
+    humanSocialSegments: [],
     source: 'estimated',
   };
 }
@@ -287,6 +299,10 @@ describe('computeDimensionRanks', () => {
       const seen = new Set(dogIntelligenceProfiles.map((p) => p.socialScores[meta.key]));
       expect(seen.size).toBe(dogIntelligenceProfiles.length);
     }
+    for (const meta of HUMAN_SOCIAL_PATTERN_META) {
+      const seen = new Set(dogIntelligenceProfiles.map((p) => p.humanSocialScores[meta.key]));
+      expect(seen.size).toBe(dogIntelligenceProfiles.length);
+    }
   });
 
   it('splits English/American Labrador and French/American Brittany with distinct profiles and shared families', () => {
@@ -301,7 +317,8 @@ describe('computeDimensionRanks', () => {
     expect(americanBrittany).toBeDefined();
 
     expect(americanLab!.scores.work).toBeGreaterThan(englishLab!.scores.work);
-    expect(englishLab!.scores.soc).toBeLessThan(americanLab!.scores.soc);
+    expect(englishLab!.scores.soc_dog).toBeLessThan(americanLab!.scores.soc_dog);
+    expect(englishLab!.scores.soc_human).toBeLessThan(americanLab!.scores.soc_human);
     expect(americanBrittany!.scores.inst).toBeGreaterThan(frenchBrittany!.scores.inst);
 
     expect(getBreedFamily('English Labrador Retriever')).toBe('Labrador Retriever');
