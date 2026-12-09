@@ -8,7 +8,8 @@ export type ServiceSlug =
   | 'dog-behaviour'
   | 'reactive-dog'
   | 'difficult-dogs'
-  | 'owner-coaching';
+  | 'owner-coaching'
+  | 'dog-boot-camp';
 
 export type AreaSlug =
   | 'golden-bay'
@@ -583,6 +584,42 @@ export const SERVICE_SEO: ServiceSeoEntry[] = [
     schemaName: 'Dog owner coaching and private training',
     schemaDescription:
       'In-person owner coaching, private household sessions, and elite coaching for lasting handler leadership in Golden Bay.',
+  },
+  {
+    slug: 'dog-boot-camp',
+    path: '/dog-boot-camp',
+    icon: '🏕️',
+    cardTitle: 'Holiday Day Stay & Dog Boot Camp',
+    cardDescription:
+      'Visiting Golden Bay? Give your dog a calm, structured day stay or day boot camp in Takaka with healthy socialisation and training while you explore—day-only, no overnight kennels.',
+    title: 'Dog Boot Camp & Day Stay Golden Bay | Gold Standard',
+    metaDescription:
+      'Structured dog day stay and day boot camp in Golden Bay & Takaka for holiday visitors. Healthy socialisation and training while you explore—no overnight kennels.',
+    keywords:
+      'dog boot camp Golden Bay, dog day stay Golden Bay, holiday dog care Takaka, dog daycare Pohara, structured dog socialisation Golden Bay, Warwick Marshall',
+    h1: 'Dog Boot Camp & Structured Day Stay in Golden Bay.',
+    lead:
+      'Day-only structured care, healthy socialisation, and targeted training in Takaka while you enjoy Abel Tasman, Pohara, and Golden Bay.',
+    symptoms: [
+      'Visiting Golden Bay or Abel Tasman and need trusted daytime care for your dog',
+      'Want structured socialisation and training instead of a noisy kennel or daycare',
+    ],
+    problemClusters: [],
+    outcomes: [
+      'A settled, mentally satisfied dog at pickup',
+      'Practical owner handover so manners hold back at your bach or home',
+    ],
+    approach:
+      'Small-capacity daytime programme in Takaka combining structured rest, curated socialisation, and 1-on-1 training reps—no overnight facilities.',
+    guideIntro: 'See the Client Reference Guide for how we approach socialisation and calm leadership.',
+    guideLinks: [
+      { anchor: 'controlled-confrontation', label: 'Controlled Confrontation' },
+      { anchor: 'social-needs', label: 'Social needs' },
+    ],
+    relatedServiceSlugs: ['obedience-training', 'reactive-dog', 'owner-coaching'],
+    schemaName: 'Golden Bay Dog Boot Camp & Structured Day Stay',
+    schemaDescription:
+      'Day-only dog boot camp, structured day stay, and healthy socialisation in Golden Bay & Takaka for holiday visitors.',
   },
 ];
 

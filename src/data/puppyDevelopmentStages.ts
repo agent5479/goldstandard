@@ -27,7 +27,7 @@ export const PUPPY_DEVELOPMENT_STAGES: PuppyDevelopmentStage[] = [
     maxWeeks: 8,
     coreGoal: 'Foundational safety with mother, father, and littermates.',
     priorities: [
-      'Remain with the litter until ~8 weeks — early baseline of security',
+      'Remain with the litter until ~8 weeks minimum — paying the breeder to keep until 12 weeks is ideal for nervous-system maturity and natural maternal rejection',
       'Breeder handles weaning, bite inhibition with siblings, thermal co-regulation',
       'Not yet in your home — vet and breeder guide any intervention',
     ],

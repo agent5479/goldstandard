@@ -172,16 +172,7 @@ function StressCard({
     .filter((seg) => seg.weight >= 0.08)
     .map((seg) => seg.key as NeuroPattern);
 
-  const seenSignals = new Set<string>();
-  const expressionSignals = dominantPatterns.flatMap((pattern) =>
-    getNeuroPatternSignals(pattern).filter((signal) => {
-      const key = `${signal.guideAnchor}|${signal.label}`;
-      if (seenSignals.has(key)) return false;
-      seenSignals.add(key);
-      return true;
-    })
-  );
-
+  const seenLabels = new Set<string>();
   const suggestedTags = breedName ? getBreedSuggestedProfileTags(breedName) : [];
   const showLivingModeCallout =
     suggestedTags.includes('clingy') || suggestedTags.includes('anxious');
@@ -201,17 +192,11 @@ function StressCard({
         </div>
       )}
       {neuroScore !== undefined && (
-        <>
-          <p className="intelligence-breed-detail-card-score">
-            Table estimate: <strong>{neuroScore.toFixed(2)}/10</strong>
-            {isEstimated ? ' (category-based)' : ''}
-          </p>
-          <p className="intelligence-breed-detail-neuro-baseline-hint">
-            Baseline type-level propensity — the pattern bar below shows how stress tends to express.
-            Handler-attuned breeds may present higher anxiety than this score when structure or warmth is
-            inconsistent.
-          </p>
-        </>
+        <p className="intelligence-breed-detail-card-score">
+          Table estimate: <strong>{neuroScore.toFixed(2)}/10</strong>
+          {isEstimated ? ' (category-based)' : ''} — baseline propensity; handler-attuned breeds can spike
+          higher when structure or warmth is inconsistent.
+        </p>
       )}
       <SegmentCardContent
         segments={segments}
@@ -223,8 +208,7 @@ function StressCard({
       {neuroScores && (
         <div className="intelligence-neuro-all-wrap">
           <p className="intelligence-breed-detail-neuro-baseline-hint">
-            All 11 sub-categories (1–10): traits like handler-sensitivity, fixation, and vigilance can
-            support working function and are highly manageable with clear structure.
+            All 11 sub-categories (1–10) — working traits like sensitivity or vigilance stay constructive with clear structure:
           </p>
           <ul className="intelligence-instinct-all-list" aria-label="All neuroticism sub-category scores">
             {[...NEURO_PATTERN_META]
@@ -247,29 +231,42 @@ function StressCard({
           </ul>
         </div>
       )}
-      {expressionSignals.length > 0 && (
-        <div className="intelligence-breed-detail-expressions">
-          <p className="intelligence-breed-detail-expressions-title">Typical stress expressions</p>
-          <ul className="intelligence-breed-detail-expressions-list">
-            {expressionSignals.map((signal) => (
-              <li key={`${signal.guideAnchor}-${signal.label}`}>
-                <Link to={guideHref(signal.guideAnchor.replace(/^#/, ''))}>{signal.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {dominantPatterns.length > 0 && (
         <div className="intelligence-breed-detail-expressions">
-          <p className="intelligence-breed-detail-expressions-title">Rehabilitation approach</p>
+          <p className="intelligence-breed-detail-expressions-title">Patterns &amp; rehabilitation</p>
           <p className="intelligence-breed-detail-neuro-baseline-hint">
-            Confirm <Link to={guideHref('behavior-driver-calibration')}>drivers</Link> first — breed propensity
-            is not the same as a confirmed stress loop.
+            Confirm <Link to={guideHref('behavior-driver-calibration')}>drivers</Link> first — propensity is not a confirmed loop.
           </p>
           <ul className="intelligence-breed-detail-expressions-list">
             {dominantPatterns.map((pattern) => {
               const playbook = getRehabilitationPlaybook(pattern);
-              const symptoms = getSymptomsForPattern(pattern).slice(0, 3);
+              const patternSignals = getNeuroPatternSignals(pattern);
+              const symptoms = getSymptomsForPattern(pattern);
+              const mergedHints: { key: string; label: string; anchor: string }[] = [];
+
+              for (const sig of patternSignals) {
+                const norm = sig.label.toLowerCase();
+                if (!seenLabels.has(norm)) {
+                  seenLabels.add(norm);
+                  mergedHints.push({
+                    key: `sig-${sig.label}`,
+                    label: sig.label,
+                    anchor: sig.guideAnchor.replace(/^#/, ''),
+                  });
+                }
+              }
+              for (const sym of symptoms) {
+                const norm = sym.label.toLowerCase();
+                if (!seenLabels.has(norm) && mergedHints.length < 4) {
+                  seenLabels.add(norm);
+                  mergedHints.push({
+                    key: `sym-${sym.id}`,
+                    label: sym.label,
+                    anchor: sym.guideAnchor,
+                  });
+                }
+              }
+
               return (
                 <li key={pattern}>
                   <strong>{playbook.label}</strong>{' '}
@@ -279,11 +276,11 @@ function StressCard({
                   — {playbook.substitution.slice(0, 120)}
                   {playbook.substitution.length > 120 ? '…' : ''}{' '}
                   <Link to={guideHref(playbook.primaryGuideAnchor)}>Playbook →</Link>
-                  {symptoms.length > 0 && (
+                  {mergedHints.length > 0 && (
                     <ul className="intelligence-breed-detail-symptom-hints">
-                      {symptoms.map((s) => (
-                        <li key={s.id}>
-                          <Link to={guideHref(s.guideAnchor)}>{s.label}</Link>
+                      {mergedHints.map((h) => (
+                        <li key={h.key}>
+                          <Link to={guideHref(h.anchor)}>{h.label}</Link>
                         </li>
                       ))}
                     </ul>
@@ -312,10 +309,6 @@ function SensitivitiesCard({ breedName }: { breedName: string }) {
   return (
     <DetailCard title="🎚 Common sensitivities & triggers">
       <p className="intelligence-breed-detail-sensitivity-intro">{summary}</p>
-      <p className="intelligence-breed-detail-neuro-baseline-hint">
-        Adjunct to stress patterns above — what inputs commonly trigger or worsen loops. Individual upbringing
-        varies.
-      </p>
       <ul className="intelligence-breed-detail-sensitivity-list">
         {details.map((item) => (
           <li key={item.id} className="intelligence-breed-detail-sensitivity-item">
@@ -434,19 +427,16 @@ function buildDimensionJustification(
 function TraitEvaluationCard({
   profile,
   categoryLabel,
-  trainerSummary,
 }: {
   profile: DogIntelligenceProfile;
   categoryLabel: string;
-  trainerSummary: string;
 }) {
   return (
     <DetailCard title="📊 Trait evaluations & justification">
       <p className="intelligence-trait-eval-basis">
         {profile.source === 'coren'
           ? 'Coren obedience/working baseline combined with expert-informed temperament estimates.'
-          : 'Expert-informed estimate calibrated from category baselines, line selection, and kinship to Coren-ranked breeds.'}{' '}
-        {trainerSummary}
+          : 'Expert-informed estimate calibrated from category baselines, line selection, and kinship to Coren-ranked breeds.'}
       </p>
       <div className="intelligence-trait-eval-grid">
         {INTELLIGENCE_DIMENSIONS.map((dim) => {
@@ -544,7 +534,6 @@ function BreedDetailCardGrid({
         <TraitEvaluationCard
           profile={intelligenceProfile}
           categoryLabel={category.label}
-          trainerSummary={getBreedClientMixTraitLabel(breed.name)}
         />
       )}
 

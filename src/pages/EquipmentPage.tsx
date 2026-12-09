@@ -129,7 +129,8 @@ export default function EquipmentPage() {
               <h2 id="kong-heading">Kong Classic</h2>
               <p>
                 A durable rubber feeder that turns a meal into focused work. Stuff with <strong>wet food</strong>
-                (alone or layered with kibble), then <strong>freeze</strong> — that stretches feeding time, regulates
+                (alone or layered with kibble) or <strong>xylitol-free peanut butter</strong> (check the label — never
+                use sweeteners/birch sugar), then <strong>freeze</strong> — that stretches feeding time, regulates
                 chewing, and gives an appropriate outlet instead of boredom destruction.
               </p>
               <p>

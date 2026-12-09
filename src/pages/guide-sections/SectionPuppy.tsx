@@ -55,13 +55,20 @@ export default function SectionPuppy() {
           formal obedience. Use the stage table below before choosing tools from the rest of this module.
         </p>
 
-        <h4>Stage 1: 0 to 8 weeks — nesting phase</h4>
+        <h4>Stage 1: 0 to 12 weeks — nesting &amp; breeder window</h4>
 
         <p>
           Foundational safety only. Puppies belong with mother, father, and littermates to establish an early baseline of
           security, bite inhibition with siblings, and thermal co-regulation. Your home training has not started — the
           breeder and vet guide this window.
         </p>
+
+        <div className="callout">
+          <strong>🏡 Breeder tip: pay to keep until 12 weeks if you can</strong>
+          <p>
+            While 8 weeks is the common handoff age, <strong>paying the breeder to keep your puppy with mum and littermates until 12 weeks</strong> is one of the best investments you can make. Those extra four weeks let the developing nervous system mature in a natural pack, deepen sibling bite-inhibition feedback, and allow <strong>natural maternal rejection</strong> (mum setting calm, firm boundaries and weaning push-back) rather than an abrupt human separation. If your pup came home at 8 weeks, use the early-security steps below to bridge the gap.
+          </p>
+        </div>
 
         <h4>Stage 2: 8 weeks to 4 months — safety &amp; routine</h4>
 
@@ -365,6 +372,12 @@ export default function SectionPuppy() {
           <li>Under 6 weeks: breeder or vet guides milk replacer if not nursing — no cow milk</li>
           <li>From 8 weeks home: solid puppy food; weaning should be complete — vet check if underweight or poor appetite</li>
           <li>Not using food as training currency? Structured mealtimes still help toilet predictability — bowl OK if you are not running hunger-dependent proximity work</li>
+          <li>
+            <strong>Enrichment Kongs:</strong> a frozen Kong stuffed with wet food, kibble, or <strong>xylitol-free peanut butter</strong> gives a calm chewing outlet during crate/wind-down blocks (always check peanut butter labels for xylitol/birch sugar)
+          </li>
+          <li>
+            <strong>Check poops daily for health &amp; food allergies:</strong> stool is your fastest daily health readout (hydration, gut stress, parasites, and food intolerances). If loose stools, mucus, itchy skin, or ear/paw flare-ups persist after a vet parasite check, run a simple <strong>fish-and-potato feed</strong> as a clean fallback allergy test before rotating proteins back in
+          </li>
         </ul>
 
         <h3 id="puppy-affection-motivation">❤️ Affection, motivation &amp; treats</h3>
@@ -701,7 +714,9 @@ export default function SectionPuppy() {
             accidents
           </li>
           <li>
-            <strong>Appetite and stool quality</strong> — sudden drop, persistent diarrhoea, or lethargy → vet same day
+            <strong>Appetite and daily poop check</strong> — check stool consistency every day for gut health, stress
+            load, and food allergies; sudden drop, persistent diarrhoea, or mucus/allergy signs → vet same day, with a
+            clean <strong>fish-and-potato feed</strong> as a simple fallback elimination test once illness is ruled out
           </li>
           <li>
             <strong>Weekly weigh-in</strong> — compare trend to your food bag growth chart, not a single reading

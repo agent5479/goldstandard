@@ -62,7 +62,7 @@ const UNIVERSAL: Record<CultivationCheckpointId, CultivationBeat> = {
     ],
     cultivate: [
       'Breeder handling: short, calm, daily contact. Novel surfaces and household sounds at a distance — not flooding.',
-      'Leave the pup with mother and littermates until ~8 weeks. Early baseline of security is the job.',
+      'Leave the pup with mother and littermates until ~8 weeks minimum — paying to keep with the breeder until 12 weeks gives even stronger nervous-system resilience and natural maternal rejection.',
     ],
     defer: [
       'Home arrival, formal obedience, and any correction that would be shocking in a finished adult.',

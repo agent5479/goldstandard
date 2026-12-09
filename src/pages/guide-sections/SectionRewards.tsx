@@ -46,7 +46,7 @@ export default function SectionRewards() {
       <div className="two-col">
         <div className="col-card">
           <h4>🦴 If using treats</h4>
-          <p>Use a rare, high-value treat your dog hasn't been overexposed to — and keep it training-only. Dried liver is reliable for most dogs. Fish cat biscuits work well for others. The rarer the treat, the stronger its value as a reward signal.</p>
+          <p>Use a rare, high-value treat your dog hasn't been overexposed to — and keep it training-only. Dried liver is reliable for most dogs. Fish cat biscuits work well for others. For calm crate or wind-down enrichment (outside active training), a frozen Kong with wet food or <strong>xylitol-free peanut butter</strong> works well.</p>
         </div>
         <div className="col-card">
           <h4>🔓 If not using treats</h4>

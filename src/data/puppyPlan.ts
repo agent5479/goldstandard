@@ -217,6 +217,7 @@ export function buildPuppyPlan(input: PuppyPlanInput): PuppyPlanResult {
   }
 
   const separationNotes = [
+    'Where possible, paying the breeder to keep a puppy with mother and littermates until 12 weeks supports nervous-system maturity and natural maternal rejection.',
     'Separating from the litter at ~8 weeks is a real psychological hardship — loss of littermate co-regulation, not trauma in the damage sense.',
     'What may be missed: bite inhibition practice with siblings, thermal comfort of the pile, and learning to settle without constant contact.',
     'Early warmth is living-mode contact — see #eight-week-separation. Structure still arrives; it arrives after safety is felt.',
@@ -273,7 +274,7 @@ export function buildPuppyPlan(input: PuppyPlanInput): PuppyPlanResult {
   const trackingItems = [
     'Sleep total (target ~18–20 hr/day at this age)',
     'Toilet successes and accidents — note post-play misses',
-    'Appetite and stool quality',
+    'Appetite and daily poop check — stool quality for gut health and food allergies (fish-and-potato feed as a fallback test if sensitivity persists)',
     'Weekly weigh-in — compare trend to bag growth chart',
     'Mouthing intensity and overtired yap',
     'Check-ins during play — aim for glance every ~7 seconds when training',

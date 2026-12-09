@@ -17,6 +17,7 @@ import ServiceDetailPage, { LegacyServiceMovedPage } from './pages/ServiceDetail
 import AreaHubPage from './pages/AreaHubPage';
 import AreaDetailPage from './pages/AreaDetailPage';
 import ProblemFinderPage from './pages/ProblemFinderPage';
+import DogBootCampPage from './pages/DogBootCampPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /** Redirect legacy .html URLs to their SPA routes, preserving the hash. */
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/reactive-dog" element={<ServiceDetailPage slug="reactive-dog" />} />
         <Route path="/difficult-dogs" element={<ServiceDetailPage slug="difficult-dogs" />} />
         <Route path="/owner-coaching" element={<ServiceDetailPage slug="owner-coaching" />} />
+        <Route path="/dog-boot-camp" element={<DogBootCampPage />} />
 
         <Route path="/areas" element={<AreaHubPage />} />
         <Route path="/areas/:slug" element={<AreaDetailPage />} />

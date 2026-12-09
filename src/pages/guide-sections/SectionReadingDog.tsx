@@ -468,9 +468,12 @@ export default function SectionReadingDog() {
 
       <p>
         Separating an 8-week-old puppy from the litter is a massive psychological hardship in its own right — not trauma
-        in the damage sense, but a real loss of littermate security. Reject immediate, isolated night-time crate
-        isolation as the default first move. Let the young puppy sleep close, warm, or in bed with the handler initially
-        to mimic littermate security and establish fundamental safety before you build standalone independence.
+        in the damage sense, but a real loss of littermate security. Where possible, <strong>paying the breeder to keep
+        the puppy with mother and littermates until 12 weeks</strong> gives the nervous system four extra weeks to
+        mature alongside natural maternal rejection and sibling calibration. When a pup does come home at 8 weeks, reject
+        immediate, isolated night-time crate isolation as the default first move. Let the young puppy sleep close, warm,
+        or in bed with the handler initially to mimic littermate security and establish fundamental safety before you
+        build standalone independence.
       </p>
 
       <p>

@@ -13,6 +13,7 @@ export const PRERENDER_ROUTES = [
   '/reactive-dog',
   '/difficult-dogs',
   '/owner-coaching',
+  '/dog-boot-camp',
   '/problem-finder',
   '/areas',
   '/areas/golden-bay',

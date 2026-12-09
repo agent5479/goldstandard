@@ -24,6 +24,7 @@ export const SEO_ROUTES = [
   { path: '/reactive-dog', changefreq: 'monthly', priority: '0.85' },
   { path: '/difficult-dogs', changefreq: 'monthly', priority: '0.8' },
   { path: '/owner-coaching', changefreq: 'monthly', priority: '0.75' },
+  { path: '/dog-boot-camp', changefreq: 'monthly', priority: '0.85' },
   { path: '/problem-finder', changefreq: 'monthly', priority: '0.8' },
   { path: '/areas', changefreq: 'monthly', priority: '0.85' },
   { path: '/areas/golden-bay', changefreq: 'monthly', priority: '0.8' },
