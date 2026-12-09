@@ -6,6 +6,7 @@ import {
   NEURO_HUE,
   PROT_HUE,
   scoreBoundsFor,
+  SOCIAL_HUE,
   type IntelligenceDimension,
   type TraitSegment,
   VOCAL_HUE,
@@ -33,6 +34,7 @@ function dimensionHue(key: IntelligenceDimension): string {
   if (key === 'dom') return DOM_HUE;
   if (key === 'prot') return PROT_HUE;
   if (key === 'neuro') return NEURO_HUE;
+  if (key === 'soc') return SOCIAL_HUE;
   return INTELLIGENCE_DIMENSIONS.find((d) => d.key === key)?.color ?? '#888888';
 }
 

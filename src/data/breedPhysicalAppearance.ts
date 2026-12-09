@@ -47,8 +47,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~20–30 kg. Medium athletic bull-type — compact muscle, short coat, wide chest, and blocky head; build varies by line.',
   'American Bulldog':
     '~30–45 kg. Large, heavy-set bull build — broad head, thick neck, muscular shoulders, and short smooth coat.',
-  'Labrador Retriever':
-    '~25–36 kg. Medium-large retriever — otter tail, broad head, short dense waterproof coat, and athletic but stocky frame.',
+  'English Labrador Retriever':
+    '~29–38 kg. Stockier, heavier-boned show-line retriever — broad blocky head, thick otter tail, dense short coat, and calmer, more compact build.',
+  'American Labrador Retriever':
+    '~24–32 kg. Leaner, taller-legged field-line retriever — narrower muzzle, athletic endurance frame, and noticeably lighter bone than the English line.',
   'Show Golden Retriever':
     '~25–34 kg. Medium-large show-line retriever — heavier bone, feathered golden coat, friendly open expression, level topline, and relaxed household build.',
   'Field Golden Retriever':
@@ -73,8 +75,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~12–15 kg. Small-medium spaniel — long feathered ears, domed head, silky coat, and compact merry frame.',
   'Springer Spaniel':
     '~20–25 kg. Medium spaniel — longer legs than Cocker, feathered coat, and balanced working proportions.',
-  'Brittany Spaniel':
-    '~14–18 kg. Medium compact spaniel — short or wavy coat, often without tail, and light agile build.',
+  'French Brittany':
+    '~13–16 kg. Smaller, more compact European spaniel — shorter back, softer expression, often natural bobtail, and close-working agile frame.',
+  'American Brittany':
+    '~14–19 kg. Rangier, longer-legged field-line spaniel — lighter, higher-energy athletic frame built for wider-ranging ground speed.',
   'Clumber Spaniel':
     '~25–32 kg. Heavy low-set spaniel — massive head, long body, dense coat, and substantial bone for a spaniel.',
   'Field Spaniel':

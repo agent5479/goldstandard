@@ -14,6 +14,7 @@ import {
   INTELLIGENCE_DIMENSIONS,
   INTELLIGENCE_DIMENSION_KEYS,
   NEURO_PATTERN_META,
+  SOCIAL_PATTERN_META,
   type DogIntelligenceProfile,
 } from '../../data/dogIntelligence';
 
@@ -34,6 +35,7 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       prot: 5,
       neuro: 4,
       vocal: 4,
+      soc: 4,
     },
     instinctScores: {
       herding_eye: 4,
@@ -58,8 +60,20 @@ function makeProfile(breed: string, rank: number, iq: number): DogIntelligencePr
       noise_reactive: 3,
       fear_reactive: 3,
     },
+    socialScores: {
+      soft_tolerance: 7,
+      clumsy_exuberance: 4,
+      rough_play: 4,
+      shoulder_barging: 4,
+      mounting_humping: 3,
+      eye_lock_stare: 3,
+      herding_nip: 2,
+      resource_space_guard: 3,
+      same_sex_friction: 3,
+    },
     instinctSegments: [],
     neuroSegments: [],
+    socialSegments: [],
     source: 'estimated',
   };
 }
@@ -269,5 +283,30 @@ describe('computeDimensionRanks', () => {
       const seen = new Set(dogIntelligenceProfiles.map((p) => p.neuroScores[meta.key]));
       expect(seen.size).toBe(dogIntelligenceProfiles.length);
     }
+    for (const meta of SOCIAL_PATTERN_META) {
+      const seen = new Set(dogIntelligenceProfiles.map((p) => p.socialScores[meta.key]));
+      expect(seen.size).toBe(dogIntelligenceProfiles.length);
+    }
+  });
+
+  it('splits English/American Labrador and French/American Brittany with distinct profiles and shared families', () => {
+    const englishLab = dogIntelligenceProfiles.find((p) => p.breed === 'English Labrador Retriever');
+    const americanLab = dogIntelligenceProfiles.find((p) => p.breed === 'American Labrador Retriever');
+    const frenchBrittany = dogIntelligenceProfiles.find((p) => p.breed === 'French Brittany');
+    const americanBrittany = dogIntelligenceProfiles.find((p) => p.breed === 'American Brittany');
+
+    expect(englishLab).toBeDefined();
+    expect(americanLab).toBeDefined();
+    expect(frenchBrittany).toBeDefined();
+    expect(americanBrittany).toBeDefined();
+
+    expect(americanLab!.scores.work).toBeGreaterThan(englishLab!.scores.work);
+    expect(englishLab!.scores.soc).toBeLessThan(americanLab!.scores.soc);
+    expect(americanBrittany!.scores.inst).toBeGreaterThan(frenchBrittany!.scores.inst);
+
+    expect(getBreedFamily('English Labrador Retriever')).toBe('Labrador Retriever');
+    expect(getBreedFamily('American Labrador Retriever')).toBe('Labrador Retriever');
+    expect(getBreedFamily('French Brittany')).toBe('Brittany');
+    expect(getBreedFamily('American Brittany')).toBe('Brittany');
   });
 });

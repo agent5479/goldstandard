@@ -259,7 +259,8 @@ export const CATEGORY_LIFE_PHASE_DEFAULTS: Record<BreedCategory, BreedLifePhaseN
 
 /** Breeds that mature slowly — align with trainer-app dogLifeStage thresholds (~4 years). */
 export const SLOW_MATURING_BREED_NAMES = new Set([
-  'Labrador Retriever',
+  'English Labrador Retriever',
+  'American Labrador Retriever',
   'Show Golden Retriever',
   'Field Golden Retriever',
   'Flat-Coated Retriever',
@@ -533,8 +534,11 @@ export const BREED_LIFE_PHASE_OVERRIDES: Record<string, BreedLifePhaseNotes> = {
     adolescent: 'Fitter, sharper, and more coordinated than show lines — requires substantial daily mental tasking (not just exercise) or boredom turns into destructive self-tasking.',
     maturationNote: 'Slow to mature — working drive and inquisitive energy stay high through adolescence (~4 years); structured jobs and off-switch habits start in puppyhood.',
   },
-  'Labrador Retriever': {
-    maturationNote: 'Slow to mature — adolescent testing can run longer than smaller breeds.',
+  'English Labrador Retriever': {
+    maturationNote: 'Slow to mature — stocky build finishes early while adolescent goofiness runs to ~2–3 years.',
+  },
+  'American Labrador Retriever': {
+    maturationNote: 'High-drive field line — slow to settle mentally; needs consistent impulse control through adolescence.',
   },
   'Great Dane': {
     puppy:

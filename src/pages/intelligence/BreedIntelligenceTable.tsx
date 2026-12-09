@@ -35,6 +35,10 @@ type SortKey = IntelligenceDimension | 'rank' | null;
 const BREED_FAMILY_KEY: Record<string, string> = {
   'Show Golden Retriever': 'Golden Retriever',
   'Field Golden Retriever': 'Golden Retriever',
+  'English Labrador Retriever': 'Labrador Retriever',
+  'American Labrador Retriever': 'Labrador Retriever',
+  'French Brittany': 'Brittany',
+  'American Brittany': 'Brittany',
   'Poodle (Standard)': 'Poodle',
   'Miniature Poodle': 'Poodle',
   'Toy Poodle': 'Poodle',
@@ -142,7 +146,7 @@ function IntelligenceTableWithTips({
           : 'none'
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
-      style={{ width: 68 }}
+      style={{ width: 62 }}
     />
   );
 
@@ -587,11 +591,11 @@ export default function BreedIntelligenceTable() {
     INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)?.label ??
     'Overall IQ';
   const totalMatches = pinnedList.length + unpinnedList.length;
-  const activeLegendDimension: 'inst' | 'neuro' | null = isNarrow
-    ? !activeSubTrait && (rankDimension === 'inst' || rankDimension === 'neuro')
+  const activeLegendDimension: 'inst' | 'neuro' | 'soc' | null = isNarrow
+    ? !activeSubTrait && (rankDimension === 'inst' || rankDimension === 'neuro' || rankDimension === 'soc')
       ? rankDimension
       : null
-    : highlightedDimension === 'inst' || highlightedDimension === 'neuro'
+    : highlightedDimension === 'inst' || highlightedDimension === 'neuro' || highlightedDimension === 'soc'
       ? highlightedDimension
       : null;
 

@@ -37,6 +37,7 @@ const DIMENSION_ICONS: Record<IntelligenceDimension, string> = {
   prot: '🛡️',
   neuro: '🌀',
   vocal: '🗣️',
+  soc: '🐾',
 };
 
 function getMongrelFractions(

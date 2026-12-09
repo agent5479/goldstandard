@@ -38,7 +38,7 @@ describe('breedSpiritReadings', () => {
   });
 
   it('adds chart highlights when quiz highlights are provided', () => {
-    const breed = breeds.find((entry) => entry.name === 'Labrador Retriever')!;
+    const breed = breeds.find((entry) => entry.name === 'English Labrador Retriever')!;
     const base = composeBreedSpiritReading(breed);
     const personalized = personalizeSpiritReading(base, {
       highlights: ['Velcro soul — you bond like a Lab who heard the car keys.'],
@@ -55,7 +55,7 @@ describe('breedSpiritReadings', () => {
 
   it('spot-checks playful tone for representative breeds', () => {
     const samples = [
-      breeds.find((b) => b.category === 'clingy' && b.name === 'Labrador Retriever')!,
+      breeds.find((b) => b.category === 'clingy' && b.name === 'English Labrador Retriever')!,
       breeds.find((b) => b.category === 'sighthound')!,
       breeds.find((b) => b.category === 'terrier')!,
     ];

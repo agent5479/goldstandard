@@ -7028,15 +7028,15 @@ body.page-intelligence {
 
 .intelligence-table thead th.intelligence-score-col {
   white-space: normal;
-  min-width: 60px;
-  max-width: 78px;
+  min-width: 56px;
+  max-width: 72px;
 }
 
 .intelligence-table thead th.intelligence-rank-col,
 .intelligence-table td.intelligence-rank {
-  width: 50px;
-  min-width: 48px;
-  max-width: 54px;
+  width: 48px;
+  min-width: 46px;
+  max-width: 52px;
   padding: 5px 2px;
   text-align: center;
 }
@@ -7049,8 +7049,8 @@ body.page-intelligence {
 .intelligence-score-col,
 .intelligence-score-cell {
   border-left: 1px solid rgba(45, 74, 45, 0.12);
-  min-width: 60px;
-  max-width: 78px;
+  min-width: 56px;
+  max-width: 72px;
   padding: 4px 2px;
   text-align: center;
   vertical-align: middle;

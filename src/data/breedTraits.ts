@@ -98,6 +98,9 @@ export interface BreedTraitProfile {
 /** Maps legacy stored breed labels to current breed names for trait lookup. */
 export const LEGACY_BREED_LABELS: Record<string, string> = {
   'Golden Retriever': 'Show Golden Retriever',
+  'Labrador Retriever': 'English Labrador Retriever',
+  'Brittany Spaniel': 'American Brittany',
+  Brittany: 'American Brittany',
   'Toy / Miniature Poodle': 'Miniature Poodle',
   GWHP: 'German Wirehaired Pointer',
   'Wirehaired Pointer': 'German Wirehaired Pointer',
@@ -304,6 +307,62 @@ const breedOverrideMap: Record<string, BreedTraitProfile> = {
       'Large rugged gundog — exceptionally strong in physical prime; tests boundaries relentlessly; needs handler-led outlets and firm clarity at thresholds.',
     clientSummary:
       'Large athletic gundog — powerful and driven; needs clear structure, earned access, and consistent leadership.',
+  },
+  'English Labrador Retriever': {
+    neuroticismInclination: 'low',
+    suggestedProfileTags: ['clingy', 'play_motivated'],
+    trainerSummary:
+      'Show-line Labrador — heavier-boned, calmer, and softer than American field lines; high food motivation and strong social tolerance, though clumsy body-checking needs early spatial boundaries.',
+    clientSummary:
+      'English-line Labrador — stockier, calmer, and easier to settle at home than field lines; friendly and food-driven.',
+    overrides: {
+      personality:
+        'Steady, affable show-line retriever — less wired than American field lines, with high tolerance for handling and other dogs. Still physically solid, so teach calm door/greeting boundaries before 35 kg of enthusiasm becomes shoulder-barging.',
+      working:
+        'Reliable food- and retrieve-motivated companion — learns fast with consistent boundaries; watch calorie intake and avoid sloppy over-arousal.',
+    },
+  },
+  'American Labrador Retriever': {
+    neuroticismInclination: 'low',
+    suggestedProfileTags: ['clingy', 'high_drive', 'puzzle_driven', 'play_motivated'],
+    trainerSummary:
+      'Field-line Labrador — leaner, faster, and significantly higher drive than English lines; sharper retrieve/scent focus and higher arousal if under-worked.',
+    clientSummary:
+      'American field-line Labrador — athletic, lighter-framed, and noticeably more driven than an English Lab; needs daily structure and real jobs.',
+    overrides: {
+      personality:
+        'High-energy, people-attuned working retriever without the heavy show-line bulk. Quick to ramp into frantic arousal or rough body-play if given unstructured excitement; thrives on calm leadership and an explicit off-switch.',
+      working:
+        'Relentless retrieve and scent stamina — food, fetch, and scent puzzles land cleanly when paired with impulse control and calm settles.',
+    },
+  },
+  'French Brittany': {
+    neuroticismInclination: 'moderate',
+    suggestedProfileTags: ['clingy', 'high_drive', 'handler_sensitive'],
+    trainerSummary:
+      'Compact European spaniel — softer, closer-working, and more handler-attuned than American Brittanys; sensitive to harsh tone.',
+    clientSummary:
+      'French-line Brittany — smaller, closer-ranging, and gentle; eager to work near you without the wide-ranging field intensity.',
+    overrides: {
+      personality:
+        'Biddable, compact gundog that checks in closely and reads handler tension immediately. Fair, calm boundaries work far better than loud pressure.',
+      working:
+        'Close-working scent and point drive — thrives on structured sniffing, moderate retrieve, and calm household routines.',
+    },
+  },
+  'American Brittany': {
+    neuroticismInclination: 'moderate',
+    suggestedProfileTags: ['clingy', 'high_drive', 'play_motivated'],
+    trainerSummary:
+      'Field-bred Brittany — rangier, faster, and higher endurance than French lines; needs serious daily exercise and impulse control.',
+    clientSummary:
+      'American-line Brittany — taller, faster, and higher-octane; built to cover ground and needs consistent mental and physical outlets.',
+    overrides: {
+      personality:
+        'Bright, high-velocity gundog with an elastic nervous system — under-exercised American Brittanys spin into frantic arousal, vocalising, and boundary-blind greetings.',
+      working:
+        'High-speed scent, chase, and retrieve drive — pair long decompression/recall work with strict indoor settle standards.',
+    },
   },
   'Show Golden Retriever': {
     neuroticismInclination: 'low',

@@ -9,8 +9,10 @@ import {
   INTELLIGENCE_DIMENSIONS,
   NEURO_PATTERN_META,
   scoreBoundsFor,
+  SOCIAL_PATTERN_META,
   type DogIntelligenceProfile,
   type NeuroPattern,
+  type SocialPattern,
   type TraitSegment,
   VOCAL_HUE,
 } from '../../data/dogIntelligence';
@@ -84,7 +86,7 @@ function SegmentCardContent({
 }: {
   segments: TraitSegment[];
   totalScore: number;
-  dimension: 'inst' | 'neuro';
+  dimension: 'inst' | 'neuro' | 'soc';
   showOverall?: boolean;
   /** Hide legend rows below this weight (e.g. 0.05 for stress card). */
   minLegendWeight?: number;
@@ -421,6 +423,12 @@ function buildDimensionJustification(
       return s.vocal >= 7
         ? 'Naturally vocal (alerting, baying, or commentary).'
         : 'Quieter baseline unless aroused or frustrated.';
+    case 'soc':
+      return s.soc <= 3.0
+        ? 'Soft, high-tolerance social baseline; absorbs clumsy greetings well.'
+        : s.soc >= 6.5
+          ? 'Higher dog-to-dog friction risk (dominance, space guarding, or rough/intense play).'
+          : 'Moderate social friction; manage rough play, barging, or herding control early.';
   }
 }
 
@@ -454,6 +462,52 @@ function TraitEvaluationCard({
           );
         })}
       </div>
+    </DetailCard>
+  );
+}
+
+function SocialCard({
+  socScore,
+  socialScores,
+  socialSegments,
+}: {
+  socScore: number;
+  socialScores: Record<SocialPattern, number>;
+  socialSegments: TraitSegment[];
+}) {
+  return (
+    <DetailCard title="🐾 Dog-to-dog sociability &amp; friction patterns">
+      <p className="intelligence-breed-detail-card-score">
+        Friction propensity: <strong>{socScore.toFixed(2)}/10</strong>{' '}
+        <span className="intelligence-breed-detail-neuro-baseline-hint">
+          (1 = soft tolerance like Show Golden; 10 = high antisocial/dominance friction)
+        </span>
+      </p>
+      <SegmentCardContent
+        segments={socialSegments}
+        totalScore={socScore}
+        dimension="soc"
+        showOverall={false}
+      />
+      <ul className="intelligence-instinct-all-list" aria-label="Dog-to-dog social pattern scores">
+        {[...SOCIAL_PATTERN_META]
+          .sort((a, b) => socialScores[b.key] - socialScores[a.key])
+          .map((meta) => {
+            const val = socialScores[meta.key];
+            return (
+              <li key={meta.key} className="intelligence-instinct-all-row" title={meta.description}>
+                <span className="intelligence-instinct-all-label">{meta.label}</span>
+                <span className="intelligence-instinct-all-track" aria-hidden="true">
+                  <span
+                    className="intelligence-instinct-all-fill"
+                    style={{ width: `${val * 10}%`, background: meta.hue }}
+                  />
+                </span>
+                <span className="intelligence-instinct-all-val">{val.toFixed(2)}</span>
+              </li>
+            );
+          })}
+      </ul>
     </DetailCard>
   );
 }
@@ -593,6 +647,13 @@ function BreedDetailCardGrid({
       />
 
       <SensitivitiesCard breedName={breed.name} />
+      {intelligenceProfile && (
+        <SocialCard
+          socScore={intelligenceProfile.scores.soc}
+          socialScores={intelligenceProfile.socialScores}
+          socialSegments={intelligenceProfile.socialSegments}
+        />
+      )}
       <LifePhaseCard breedName={breed.name} />
 
       {vocalScore !== undefined ? (

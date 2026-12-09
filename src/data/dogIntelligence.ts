@@ -29,7 +29,8 @@ export type IntelligenceDimension =
   | 'dom'
   | 'prot'
   | 'neuro'
-  | 'vocal';
+  | 'vocal'
+  | 'soc';
 
 export type InstinctSubtype =
   | 'herding_eye'
@@ -41,8 +42,19 @@ export type InstinctSubtype =
   | 'sled_endurance'
   | 'companion';
 
+export type SocialPattern =
+  | 'soft_tolerance'
+  | 'rough_play'
+  | 'shoulder_barging'
+  | 'clumsy_exuberance'
+  | 'mounting_humping'
+  | 'eye_lock_stare'
+  | 'herding_nip'
+  | 'resource_space_guard'
+  | 'same_sex_friction';
+
 export interface TraitSegment {
-  key: InstinctSubtype | NeuroPattern;
+  key: InstinctSubtype | NeuroPattern | SocialPattern;
   label: string;
   hue: string;
   weight: number;
@@ -58,6 +70,7 @@ export const TRAIT_TYPED_DIMENSIONS: IntelligenceDimension[] = [
   'prot',
   'neuro',
   'vocal',
+  'soc',
 ];
 
 export const COGNITIVE_DIMENSIONS: IntelligenceDimension[] = [
@@ -73,7 +86,7 @@ export function isTraitTypedDimension(key: IntelligenceDimension): boolean {
 }
 
 export function isSegmentedDimension(key: IntelligenceDimension): boolean {
-  return key === 'inst' || key === 'neuro';
+  return key === 'inst' || key === 'neuro' || key === 'soc';
 }
 
 /** Green for dominance and protectiveness columns. */
@@ -83,6 +96,8 @@ export const PROT_HUE = '#6AAF56';
 export const NEURO_HUE = '#D97272';
 /** Orange for vocal / barking column. */
 export const VOCAL_HUE = '#F0A84A';
+/** Warm copper/terracotta for dog-social friction / antisocial propensity column. */
+export const SOCIAL_HUE = '#C47E4D';
 
 export const INSTINCT_SUBTYPE_META: {
   key: InstinctSubtype;
@@ -275,6 +290,80 @@ export function getNeuroPatternSignals(pattern: NeuroPattern): NeuroPatternSigna
   return NEURO_PATTERN_SIGNALS[pattern] ?? [];
 }
 
+export const SOCIAL_PATTERN_META: {
+  key: SocialPattern;
+  label: string;
+  hue: string;
+  description: string;
+}[] = [
+  {
+    key: 'soft_tolerance',
+    label: 'Soft tolerance',
+    hue: '#5EA87B',
+    description:
+      'Show-Golden / English-Lab style social softness — yields space easily and absorbs clumsy greetings without escalating.',
+  },
+  {
+    key: 'clumsy_exuberance',
+    label: 'Clumsy exuberance',
+    hue: '#E6A24C',
+    description:
+      'Boundary-blind greeting rush and bouncy physical crowding that can overwhelm sensitive or smaller dogs.',
+  },
+  {
+    key: 'rough_play',
+    label: 'Rough play / body-slam',
+    hue: '#D97E4A',
+    description:
+      'Heavy wrestling, paw-slapping, and full-body checking — normal for bully/retriever types, abrasive to soft dogs.',
+  },
+  {
+    key: 'shoulder_barging',
+    label: 'Shoulder barging',
+    hue: '#C96A5B',
+    description:
+      'Assertive or clumsy chest/shoulder bumping to claim space, doorways, or social advantage.',
+  },
+  {
+    key: 'mounting_humping',
+    label: 'Mounting / rank-testing',
+    hue: '#9B6BB3',
+    description:
+      'Arousal or status mounting, T-positioning, and chin-over-shoulder rank checks that trigger fights if unchecked.',
+  },
+  {
+    key: 'eye_lock_stare',
+    label: 'Eye-lock intimidation',
+    hue: '#5E7FA8',
+    description:
+      'Hard stare, freeze, or stalking eye-lock before approach — other dogs read this as an immediate threat.',
+  },
+  {
+    key: 'herding_nip',
+    label: 'Herding / heel nipping',
+    hue: '#7FA85B',
+    description:
+      'Control-nipping flanks, heels, or necks when dogs run or scatter — movement management rather than malice.',
+  },
+  {
+    key: 'resource_space_guard',
+    label: 'Space / resource guard',
+    hue: '#C95A5A',
+    description:
+      'Snapping or stiffening over toys, chews, handlers, or personal bubble when approached.',
+  },
+  {
+    key: 'same_sex_friction',
+    label: 'Same-sex / adult friction',
+    hue: '#8F4D5A',
+    description:
+      'Selective or escalating intolerance toward unfamiliar adult dogs (often emerging around 12–18 months).',
+  },
+];
+
+const socialMetaByKey = new Map(SOCIAL_PATTERN_META.map((m) => [m.key, m]));
+const SOCIAL_KEYS: SocialPattern[] = SOCIAL_PATTERN_META.map((m) => m.key);
+
 const instinctMetaByKey = new Map(INSTINCT_SUBTYPE_META.map((m) => [m.key, m]));
 const neuroMetaByKey = new Map(NEURO_PATTERN_META.map((m) => [m.key, m]));
 
@@ -396,7 +485,10 @@ const NEURO_SEGMENT_OVERRIDES: Record<string, Partial<Record<NeuroPattern, numbe
   // Clingy / retriever types
   'Golden Retriever': { handler_sensitive: 0.5, separation: 0.35, anxious_attachment: 0.15 },
   'Field Golden Retriever': { handler_sensitive: 0.45, separation: 0.3, frenetic_arousal: 0.25 },
-  'Labrador Retriever': { handler_sensitive: 0.45, separation: 0.4, anxious_attachment: 0.15 },
+  'English Labrador Retriever': { handler_sensitive: 0.45, separation: 0.4, anxious_attachment: 0.15 },
+  'American Labrador Retriever': { handler_sensitive: 0.4, separation: 0.3, frenetic_arousal: 0.3 },
+  'French Brittany': { handler_sensitive: 0.5, separation: 0.3, anxious_attachment: 0.2 },
+  'American Brittany': { frenetic_arousal: 0.4, separation: 0.3, handler_sensitive: 0.3 },
   'Miniature Poodle': { separation: 0.35, anxious_attachment: 0.35, hyper_vigilant: 0.3 },
   'Toy Poodle': { separation: 0.35, anxious_attachment: 0.4, hyper_vigilant: 0.25 },
   'Standard Poodle': { handler_sensitive: 0.35, anxious_attachment: 0.35, separation: 0.3 },
@@ -512,8 +604,10 @@ export interface DogIntelligenceProfile {
   scores: IntelligenceScores;
   instinctScores: Record<InstinctSubtype, number>;
   neuroScores: Record<NeuroPattern, number>;
+  socialScores: Record<SocialPattern, number>;
   instinctSegments: TraitSegment[];
   neuroSegments: TraitSegment[];
+  socialSegments: TraitSegment[];
   source: 'coren' | 'estimated';
 }
 
@@ -604,6 +698,14 @@ export const INTELLIGENCE_DIMENSIONS: {
     description:
       'Typical vocal output — alert barking, baying, yapping, or habitual noise. Bar vividness shows how vocal the breed type tends to be; upbringing and structure strongly shape expression.',
   },
+  {
+    key: 'soc',
+    label: 'Dog-social friction',
+    shortLabel: 'Social',
+    color: SOCIAL_HUE,
+    description:
+      'Propensity for dog-to-dog antisocial or friction behaviours (10 = high dominance, rough play, barging, mounting, eye-lock, or nipping; 1 = soft, high tolerance such as Show Golden Retriever).',
+  },
 ];
 
 export const INTELLIGENCE_DIMENSION_KEYS = INTELLIGENCE_DIMENSIONS.map((d) => d.key);
@@ -628,7 +730,7 @@ export const NAMED_CROSS_BREEDS = new Set([
 
 /** Parent breed names used to average intelligence proxies for named crosses. */
 export const NAMED_CROSS_PARENTS: Record<string, string[]> = {
-  'Labradoodle / Groodle': ['Labrador Retriever', 'Poodle (Standard)'],
+  'Labradoodle / Groodle': ['English Labrador Retriever', 'Poodle (Standard)'],
   'Cavoodle / Spoodle': ['Cavalier King Charles Spaniel', 'Miniature Poodle'],
   'Cockapoo': ['Cocker Spaniel', 'Miniature Poodle'],
   'Schnoodle': ['Miniature Schnauzer', 'Miniature Poodle'],
@@ -703,6 +805,10 @@ const corenByName = new Map(COREN_TOP_50.map((entry) => [entry.breed, entry]));
 /** breeds.ts name → Coren canonical breed name */
 const BREED_TO_COREN: Record<string, string> = {
   'Show Golden Retriever': 'Golden Retriever',
+  'English Labrador Retriever': 'Labrador Retriever',
+  'American Labrador Retriever': 'Labrador Retriever',
+  'French Brittany': 'Brittany Spaniel',
+  'American Brittany': 'Brittany Spaniel',
   Doberman: 'Doberman Pinscher',
   'Springer Spaniel': 'English Springer Spaniel',
   'Cocker Spaniel': 'English Cocker Spaniel',
@@ -718,6 +824,10 @@ const BREED_TO_COREN: Record<string, string> = {
 /** Post-alias score deltas applied on top of Coren or averaged profiles */
 const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
   'Show Golden Retriever': { iq: -0.3 },
+  'English Labrador Retriever': { iq: -0.2, work: -0.2 },
+  'American Labrador Retriever': { iq: 0.2, inst: 0.4, adapt: 0.3, work: 0.4, si: 0.3, ei: -0.2 },
+  'French Brittany': { iq: -0.1, work: 0.1, ei: 0.3 },
+  'American Brittany': { inst: 0.3, adapt: 0.2, work: 0.2, vocal: 0.6 },
   'Miniature Poodle': { iq: -0.1, work: -0.1 },
   'Toy Poodle': { iq: -0.2, work: -0.2, si: -0.3 },
   'Wirehaired Vizsla': { adapt: -0.2 },
@@ -727,15 +837,15 @@ const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
 };
 
 const CATEGORY_DEFAULTS: Record<BreedCategory, IntelligenceScores> = {
-  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0 },
-  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0 },
-  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0 },
-  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5 },
-  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0 },
-  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0 },
-  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5 },
-  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5 },
-  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5 },
+  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0, soc: 5.8 },
+  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0, soc: 3.4 },
+  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0, soc: 4.2 },
+  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5, soc: 6.8 },
+  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0, soc: 6.6 },
+  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0, soc: 3.2 },
+  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5, soc: 7.6 },
+  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5, soc: 4.8 },
+  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5, soc: 4.9 },
 };
 
 /** Known estimates for breeds outside Coren top 50 (tier 2 hints). */
@@ -848,7 +958,7 @@ const COREN_BREED_CATEGORY: Record<string, BreedCategory> = {
 /** Breed-specific behavioural overrides — breeds.ts and Coren canonical names. */
 const BEHAVIORAL_OVERRIDES: Record<
   string,
-  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal'>>
+  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal' | 'soc'>>
 > = {
   'German Shepherd': { dom: 7.5, prot: 9.2 },
   'Doberman Pinscher': { dom: 7.2, prot: 9.0 },
@@ -861,10 +971,13 @@ const BEHAVIORAL_OVERRIDES: Record<
   'Cane Corso': { dom: 8.0, prot: 9.2 },
   Akita: { dom: 7.8, prot: 8.5 },
   'Border Collie': { dom: 5.5, prot: 4.0 },
-  'Golden Retriever': { dom: 3.5, prot: 4.0 },
-  'Show Golden Retriever': { dom: 3.5, prot: 4.0 },
-  'Field Golden Retriever': { dom: 4.0, prot: 4.2 },
-  'Labrador Retriever': { dom: 3.5, prot: 4.0 },
+  'Golden Retriever': { dom: 3.5, prot: 4.0, soc: 1.8 },
+  'Show Golden Retriever': { dom: 3.5, prot: 4.0, soc: 1.7 },
+  'Field Golden Retriever': { dom: 4.0, prot: 4.2, soc: 3.4 },
+  'English Labrador Retriever': { dom: 3.6, prot: 3.8, soc: 2.5 },
+  'American Labrador Retriever': { dom: 4.4, prot: 4.2, soc: 4.6 },
+  'French Brittany': { dom: 3.6, prot: 3.8, soc: 3.0 },
+  'American Brittany': { dom: 4.5, prot: 4.0, soc: 4.5 },
   'Flat-Coated Retriever': { dom: 3.8, prot: 4.2 },
   Beagle: { dom: 4.5, prot: 3.5, vocal: 8.5 },
   'Siberian Husky': { dom: 6.0, prot: 4.5, vocal: 8.8 },
@@ -1104,6 +1217,7 @@ function corenToFullScores(
     prot: 0,
     neuro: 0,
     vocal: 0,
+    soc: 0,
   });
 }
 
@@ -1123,7 +1237,10 @@ const INSTINCT_SCORE_OVERRIDES: Record<string, Partial<Record<InstinctSubtype, n
   // Retrievers & gundogs
   'Field Golden Retriever': { retrieve: 9.5, scent: 8.2, companion: 8.5, chase: 5.5, hunt_dig: 4.5, sled_endurance: 5.5, herding_eye: 2.5, guard: 3.5 },
   'Show Golden Retriever': { retrieve: 8.4, companion: 9.2, scent: 6.0, chase: 3.8, hunt_dig: 3.2, sled_endurance: 3.6, herding_eye: 2.0, guard: 3.0 },
-  'Labrador Retriever': { retrieve: 9.2, scent: 7.6, companion: 8.8, chase: 4.5, hunt_dig: 3.8, sled_endurance: 5.0, herding_eye: 2.0, guard: 3.2 },
+  'English Labrador Retriever': { retrieve: 8.8, scent: 7.2, companion: 9.0, chase: 4.0, hunt_dig: 3.5, sled_endurance: 4.2, herding_eye: 1.8, guard: 3.2 },
+  'American Labrador Retriever': { retrieve: 9.6, scent: 8.2, companion: 8.2, chase: 5.4, hunt_dig: 4.4, sled_endurance: 6.4, herding_eye: 2.4, guard: 3.4 },
+  'French Brittany': { retrieve: 8.2, scent: 8.4, companion: 8.8, chase: 5.4, hunt_dig: 4.4, sled_endurance: 5.0, herding_eye: 2.6, guard: 3.0 },
+  'American Brittany': { retrieve: 8.5, scent: 8.8, companion: 8.0, chase: 6.6, hunt_dig: 5.0, sled_endurance: 6.8, herding_eye: 3.0, guard: 3.2 },
   'Flat-Coated Retriever': { retrieve: 9.0, scent: 7.2, companion: 8.6, chase: 5.2, hunt_dig: 3.8, sled_endurance: 5.4, herding_eye: 2.2, guard: 3.2 },
   'Chesapeake Bay Retriever': { retrieve: 9.1, scent: 7.0, companion: 7.4, chase: 4.8, hunt_dig: 4.0, sled_endurance: 6.8, herding_eye: 2.2, guard: 5.8 },
   'Nova Scotia Duck Tolling Retriever': { retrieve: 9.0, scent: 7.0, companion: 8.0, chase: 6.8, hunt_dig: 4.5, sled_endurance: 5.5, herding_eye: 3.5, guard: 3.5 },
@@ -1422,16 +1539,49 @@ const NEURO_SCORE_OVERRIDES: Record<string, Partial<Record<NeuroPattern, number>
     noise_reactive: 2.5,
     fear_reactive: 2.0,
   },
-  'Labrador Retriever': {
-    handler_sensitive: 7.0,
-    separation: 5.6,
-    anxious_attachment: 5.4,
-    frenetic_arousal: 6.2,
-    frustration_reactive: 5.0,
-    barrier_frustration: 4.5,
-    fear_reactive: 2.0,
-    territorial_vigilance: 2.5,
-    noise_reactive: 2.4,
+  'English Labrador Retriever': {
+    handler_sensitive: 6.8,
+    separation: 5.4,
+    anxious_attachment: 5.2,
+    frenetic_arousal: 5.6,
+    frustration_reactive: 4.6,
+    barrier_frustration: 4.2,
+    fear_reactive: 1.9,
+    territorial_vigilance: 2.4,
+    noise_reactive: 2.2,
+  },
+  'American Labrador Retriever': {
+    handler_sensitive: 7.2,
+    separation: 5.8,
+    anxious_attachment: 5.2,
+    frenetic_arousal: 7.2,
+    frustration_reactive: 6.0,
+    barrier_frustration: 5.4,
+    fear_reactive: 2.1,
+    territorial_vigilance: 2.8,
+    noise_reactive: 2.6,
+  },
+  'French Brittany': {
+    handler_sensitive: 7.8,
+    separation: 6.0,
+    anxious_attachment: 5.6,
+    frenetic_arousal: 5.8,
+    frustration_reactive: 4.8,
+    barrier_frustration: 4.4,
+    fear_reactive: 3.2,
+    territorial_vigilance: 2.6,
+    noise_reactive: 3.4,
+  },
+  'American Brittany': {
+    handler_sensitive: 7.2,
+    separation: 6.2,
+    anxious_attachment: 5.2,
+    frenetic_arousal: 7.6,
+    frustration_reactive: 6.4,
+    barrier_frustration: 5.8,
+    fear_reactive: 2.8,
+    territorial_vigilance: 3.0,
+    noise_reactive: 3.6,
   },
   'Border Collie': {
     fixation_loop: 8.6,
@@ -1759,10 +1909,12 @@ function enrichBehavioralScores(
   let prot = defaults.prot;
   let neuro = resolveNeuroticismScore(breedName, category);
   let vocal = defaults.vocal;
+  let soc = defaults.soc;
   let hasDom = false;
   let hasProt = false;
   let hasNeuro = false;
   let hasVocal = false;
+  let hasSoc = false;
 
   for (const name of lookupNames) {
     const override = BEHAVIORAL_OVERRIDES[name];
@@ -1782,6 +1934,10 @@ function enrichBehavioralScores(
     if (override.vocal !== undefined) {
       vocal = override.vocal;
       hasVocal = true;
+    }
+    if (override.soc !== undefined) {
+      soc = override.soc;
+      hasSoc = true;
     }
   }
 
@@ -1824,6 +1980,13 @@ function enrichBehavioralScores(
       0.16 * ((scores.work - 7) / 3) +
       0.06 * traitSignature
   );
+  const socSignal = clampUnit(
+    0.30 * ((dom - 5) / 5) +
+      0.24 * ((prot - 5) / 5) +
+      0.22 * ((instBlend.guard ?? 0) + (instBlend.herding_eye ?? 0) - (instBlend.companion ?? 0)) +
+      0.16 * sens.social_stranger +
+      0.08 * traitSignature
+  );
 
   return {
     ...scores,
@@ -1831,6 +1994,7 @@ function enrichBehavioralScores(
     prot: roundScore(prot + protSignal * (hasProt ? 0.04 : 0.28)),
     neuro: roundScore(neuro + neuroSignal * (hasNeuro ? 0.04 : 0.26)),
     vocal: roundScore(vocal + vocalSignal * (hasVocal ? 0.04 : 0.28)),
+    soc: roundScore(soc + socSignal * (hasSoc ? 0.04 : 0.35)),
   };
 }
 
@@ -1898,6 +2062,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           prot: 0,
           neuro: 0,
           vocal: 0,
+          soc: 0,
         },
         0.04
       );
@@ -1922,6 +2087,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           prot: 0,
           neuro: 0,
           vocal: 0,
+          soc: 0,
         },
         0.04
       );
@@ -1942,12 +2108,144 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
     prot: 0,
     neuro: 0,
     vocal: 0,
+    soc: 0,
   };
   const deltas = BREED_SCORE_DELTAS[breedName];
   if (deltas) cogScores = applyDeltas(cogScores, deltas);
   cogScores = applyCognitiveDelineation(breedName, category, cogScores, 0.04);
 
   return { scores: enrichBehavioralScores(breedName, category, cogScores), source: 'coren' };
+}
+
+function buildSocialScores(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass,
+  scores: IntelligenceScores,
+  instinctScores: Record<InstinctSubtype, number>
+): Record<SocialPattern, number> {
+  const sig = getBreedDomainSignals(breedName, category, sizeClass);
+  const s = scores.soc;
+  const isShowSoft =
+    breedName === 'Show Golden Retriever' ||
+    breedName === 'English Labrador Retriever' ||
+    breedName === 'Cavalier King Charles Spaniel' ||
+    breedName === 'Basset Hound' ||
+    breedName === 'Beagle';
+  const isBullyOrAthletic =
+    breedName.includes('Staffy') ||
+    breedName.includes('Staffordshire') ||
+    breedName.includes('Pit Bull') ||
+    breedName === 'Boxer' ||
+    breedName === 'American Labrador Retriever' ||
+    breedName === 'Field Golden Retriever' ||
+    breedName === 'American Bulldog';
+
+  const raw: Record<SocialPattern, number> = {
+    soft_tolerance: isShowSoft
+      ? roundScore(9.2 - s * 0.2 + sig.traitSignature * 0.1)
+      : roundScore(10.2 - s * 0.85 + (instinctScores.companion - 6) * 0.25),
+    clumsy_exuberance: roundScore(
+      (category === 'clingy' ? 5.8 : 4.0) +
+        (instinctScores.retrieve - 5) * 0.3 +
+        (scores.ei - 7) * 0.25 +
+        (breedName === 'Show Golden Retriever' ? -1.4 : 0) +
+        (breedName === 'American Labrador Retriever' ? 1.4 : 0) +
+        sig.traitSignature * 0.1
+    ),
+    rough_play: roundScore(
+      (isBullyOrAthletic ? 7.6 : 4.2) +
+        sig.massCentered * 1.1 +
+        (s - 4.5) * 0.35 +
+        (breedName === 'Show Golden Retriever' ? -1.8 : 0) +
+        sig.traitSignature * 0.1
+    ),
+    shoulder_barging: roundScore(
+      4.0 +
+        sig.massCentered * 1.6 +
+        (scores.dom - 5) * 0.45 +
+        (isBullyOrAthletic ? 1.1 : 0) +
+        (breedName === 'English Labrador Retriever' ? 0.6 : 0) +
+        (breedName === 'Show Golden Retriever' ? -1.5 : 0) +
+        sig.traitSignature * 0.1
+    ),
+    mounting_humping: roundScore(
+      3.8 +
+        (scores.dom - 5) * 0.6 +
+        (s - 4.5) * 0.35 +
+        (category === 'terrier' || category === 'spitz' ? 0.8 : 0) +
+        sig.traitSignature * 0.1
+    ),
+    eye_lock_stare: roundScore(
+      3.0 +
+        (instinctScores.herding_eye - 4) * 0.65 +
+        (instinctScores.guard - 5) * 0.3 +
+        sig.sens.movement_visual * 0.6 +
+        sig.traitSignature * 0.1
+    ),
+    herding_nip: roundScore(
+      2.6 +
+        (instinctScores.herding_eye - 3.5) * 0.72 +
+        (category === 'herding' ? 1.2 : 0) +
+        sig.traitSignature * 0.1
+    ),
+    resource_space_guard: roundScore(
+      3.2 +
+        (scores.prot - 4.5) * 0.55 +
+        (scores.dom - 5) * 0.35 +
+        sig.sens.social_stranger * 0.5 +
+        sig.traitSignature * 0.1
+    ),
+    same_sex_friction: roundScore(
+      2.8 +
+        (s - 4) * 0.72 +
+        (scores.dom - 5) * 0.45 +
+        (category === 'guardian' || category === 'terrier' || category === 'spitz' ? 0.9 : 0) +
+        sig.traitSignature * 0.1
+    ),
+  };
+
+  return raw;
+}
+
+function buildSocialSegments(
+  socialScores: Record<SocialPattern, number>,
+  totalScore: number
+): TraitSegment[] {
+  // For low-friction breeds (<= 3.4), highlight soft_tolerance alongside any secondary friction
+  const entries = (Object.entries(socialScores) as [SocialPattern, number][])
+    .filter(([key, val]) => {
+      if (totalScore <= 3.4) return key === 'soft_tolerance' || val >= 4.8;
+      return key !== 'soft_tolerance' && val >= 4.2;
+    })
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 3);
+
+  const chosen =
+    entries.length > 0
+      ? entries
+      : ([['soft_tolerance', socialScores.soft_tolerance]] as [SocialPattern, number][]);
+
+  const weightSum = chosen.reduce((sum, [, val]) => sum + Math.max(0.1, val), 0) || 1;
+  return chosen.map(([key, val]) => {
+    const meta = socialMetaByKey.get(key)!;
+    return {
+      key,
+      label: meta.label,
+      hue: meta.hue,
+      weight: Math.max(0.1, val) / weightSum,
+      score: totalScore,
+    };
+  });
+}
+
+function averageSocialScores(profiles: DogIntelligenceProfile[]): Record<SocialPattern, number> {
+  const result = {} as Record<SocialPattern, number>;
+  for (const key of SOCIAL_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.socialScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
 }
 
 function buildProfileForBreed(breedName: string, category: BreedCategory): DogIntelligenceProfile {
@@ -1961,6 +2259,7 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
 
   const sizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium';
   const instinctScores = buildInstinctScores(breedName, category, scores);
+  const socialScores = buildSocialScores(breedName, category, sizeClass, scores, instinctScores);
 
   return {
     breed: breedName,
@@ -1970,8 +2269,10 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     scores,
     instinctScores,
     neuroScores: buildNeuroScores(breedName, category, sizeClass, scores, instinctScores),
+    socialScores,
     instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
+    socialSegments: buildSocialSegments(socialScores, scores.soc),
     source,
   };
 }
@@ -2119,11 +2420,23 @@ function buildAllProfiles(): DogIntelligenceProfile[] {
     );
   }
 
-  // Refresh segment scores so they match delineated inst / neuro totals to 0.01
+  for (const socialKey of SOCIAL_KEYS) {
+    delineateStrictHundredths(
+      profiles,
+      (p) => p.socialScores[socialKey],
+      (p, val) => {
+        p.socialScores[socialKey] = val;
+      },
+      tieOrder
+    );
+  }
+
+  // Refresh segment scores so they match delineated inst / neuro / soc totals to 0.01
   for (const profile of profiles) {
     const category = categoryByBreed.get(profile.breed) ?? 'clingy';
     profile.instinctSegments = buildInstinctSegments(profile.breed, category, profile.scores.inst);
     profile.neuroSegments = buildNeuroSegments(profile.breed, category, profile.scores.neuro);
+    profile.socialSegments = buildSocialSegments(profile.socialScores, profile.scores.soc);
   }
 
   profiles.sort((a, b) => b.scores.iq - a.scores.iq || a.breed.localeCompare(b.breed));
@@ -2203,6 +2516,7 @@ function buildNamedCrossProxyProfiles(
     }
 
     const scores = averageScores(parentProfiles);
+    const socialScores = averageSocialScores(parentProfiles);
     proxies.push({
       breed: breed.name,
       breedKeys: [breed.name],
@@ -2211,8 +2525,10 @@ function buildNamedCrossProxyProfiles(
       scores,
       instinctScores: averageInstinctScores(parentProfiles),
       neuroScores: averageNeuroScores(parentProfiles),
+      socialScores,
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
       neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
+      socialSegments: buildSocialSegments(socialScores, scores.soc),
       source: 'estimated',
     });
   }
@@ -2281,6 +2597,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
       const scores = corenToFullScores(entry, entry.breed, category);
       const sizeClass = BREED_SIZE_GRADES[entry.breed] ?? 'medium';
       const instinctScores = buildInstinctScores(entry.breed, category, scores);
+      const socialScores = buildSocialScores(entry.breed, category, sizeClass, scores, instinctScores);
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
         breedKeys: [entry.breed],
@@ -2289,8 +2606,10 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         scores,
         instinctScores,
         neuroScores: buildNeuroScores(entry.breed, category, sizeClass, scores, instinctScores),
+        socialScores,
         instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
+        socialSegments: buildSocialSegments(socialScores, scores.soc),
         source: 'coren',
       };
       seen.add(entry.breed);
