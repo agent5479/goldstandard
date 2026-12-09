@@ -157,7 +157,7 @@ export default function BreedIntelligenceTableNarrow({
           <thead>
             <tr>
               <IntelligenceColumnHeader
-                label={!activeInstinct && activeDimension === 'iq' ? 'IQ #' : '#'}
+                label="Ranking"
                 tipLabel={rankTipLabel}
                 description={rankDescription}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
@@ -170,7 +170,7 @@ export default function BreedIntelligenceTableNarrow({
                     : 'none'
                 }
                 className="intelligence-rank-col"
-                style={{ width: 36 }}
+                style={{ width: 76 }}
               />
               <th className="intelligence-breed-col">Breed</th>
               <th className="intelligence-narrow-actions-col" aria-label="Pin" />

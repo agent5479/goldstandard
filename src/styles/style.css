@@ -6149,15 +6149,15 @@ body.page-intelligence {
 }
 
 .intelligence-table .is-sticky-col--sorted {
-  left: 72px;
+  left: 112px;
 }
 
 .intelligence-table .is-sticky-col--breed {
-  left: 72px;
+  left: 112px;
 }
 
 .intelligence-table.has-sorted-col .is-sticky-col--breed {
-  left: 148px;
+  left: 188px;
 }
 
 .intelligence-table .is-sticky-edge {

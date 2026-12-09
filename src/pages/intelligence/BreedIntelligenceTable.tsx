@@ -176,7 +176,7 @@ function IntelligenceTableWithTips({
                 style={{ width: 36 }}
               />
               <IntelligenceColumnHeader
-                label={!rankLabelOverride && rankDimension === 'iq' ? 'IQ #' : '#'}
+                label="Ranking"
                 tipLabel={rankTipLabel}
                 description={rankDescription}
                 sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
@@ -189,7 +189,7 @@ function IntelligenceTableWithTips({
                     : 'none'
                 }
                 className="intelligence-rank-col is-sticky-col is-sticky-col--rank"
-                style={{ width: 36 }}
+                style={{ width: 76 }}
               />
               {!selectedDim && activeInstinct && (
                 <IntelligenceColumnHeader
@@ -671,7 +671,7 @@ export default function BreedIntelligenceTable() {
         ) : (
           <>
             <p className="intelligence-tip">
-              The <strong>#</strong> column updates to show the rank for whichever column you sort by (overall
+              The <strong>Ranking</strong> column updates to show the rank for whichever column you sort by (overall
               IQ by default). Cognitive columns shade green (vivid at high, pale at low); behavioural columns use
               colour for type and vividness for strength.
             </p>
