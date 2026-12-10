@@ -398,7 +398,6 @@ export default function BreedIntelligenceTable() {
   const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
   const [excludedPatterns, setExcludedPatterns] = useState<Set<ExcludePatternKey>>(() => new Set());
-  const [showAllColumns, setShowAllColumns] = useState(false);
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
   const breedTip = useBreedDetailTip();
@@ -448,11 +447,11 @@ export default function BreedIntelligenceTable() {
 
   const clearPins = () => setPinned(new Set());
 
-  const narrowDimensionOverride = isNarrow && userChoseDimension;
+  const dimensionChipOverride = userChoseDimension;
 
   const { traitFilters, orderingTrait } = useMemo(
-    () => splitTableFilters(activeFilters, narrowDimensionOverride),
-    [activeFilters, narrowDimensionOverride]
+    () => splitTableFilters(activeFilters, dimensionChipOverride),
+    [activeFilters, dimensionChipOverride]
   );
   const orderingMeta = useMemo(
     () => (orderingTrait ? getTraitFilterMeta(orderingTrait) : null),
@@ -479,7 +478,7 @@ export default function BreedIntelligenceTable() {
   const rankByTraitFilter =
     Boolean(orderingMeta) &&
     (!sortKey || sortKey === 'rank') &&
-    (!isNarrow || !userChoseDimension);
+    !userChoseDimension;
 
   const activeSubTrait: ActiveSubTraitDisplay | null = useMemo(() => {
     if (!rankByTraitFilter || !orderingMeta || orderingMeta.kind === 'dim') return null;
@@ -510,23 +509,27 @@ export default function BreedIntelligenceTable() {
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
-        : 'iq';
+        : userChoseDimension
+          ? activeDimension
+          : 'iq';
 
   const highlightedDimension: IntelligenceDimension | null =
     sortKey && sortKey !== 'rank'
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
-        : null;
+        : userChoseDimension
+          ? activeDimension
+          : null;
 
   const filteredByBadges = useMemo(
     () =>
       dogIntelligenceProfiles.filter(
         (p) =>
-          matchesTableFilters(p, activeFilters, narrowDimensionOverride) &&
+          matchesTableFilters(p, activeFilters, dimensionChipOverride) &&
           !isExcludedByPatterns(p, excludedPatterns)
       ),
-    [activeFilters, narrowDimensionOverride, excludedPatterns]
+    [activeFilters, dimensionChipOverride, excludedPatterns]
   );
 
   const rankMap = useMemo(() => {
@@ -561,21 +564,7 @@ export default function BreedIntelligenceTable() {
     setSortDir(1);
   };
 
-  const visibleDimensions = useMemo(() => {
-    if (showAllColumns || traitFilters.length === 0) {
-      return INTELLIGENCE_DIMENSIONS;
-    }
-    const selectedDimKeys = new Set<IntelligenceDimension>();
-    for (const trait of traitFilters) {
-      if (trait.startsWith('dim:')) {
-        selectedDimKeys.add(trait.slice(4) as IntelligenceDimension);
-      }
-    }
-    if (sortKey && sortKey !== 'rank') {
-      selectedDimKeys.add(sortKey);
-    }
-    return INTELLIGENCE_DIMENSIONS.filter((dim) => selectedDimKeys.has(dim.key));
-  }, [showAllColumns, traitFilters, sortKey]);
+  const visibleDimensions = INTELLIGENCE_DIMENSIONS;
 
   const tableContent = isNarrow ? (
     <BreedIntelligenceTableNarrow
@@ -650,11 +639,6 @@ export default function BreedIntelligenceTable() {
     });
   };
 
-  const narrowRankOverrideLabel =
-    narrowDimensionOverride && traitFilters.length > 0
-      ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)?.label ?? null
-      : null;
-
   return (
     <IntelligenceColumnTipProvider>
       <div className="intelligence-table-wrap">
@@ -685,15 +669,6 @@ export default function BreedIntelligenceTable() {
             />
             <span>Are you investigating a mongrel?</span>
           </label>
-          {!isNarrow && traitFilters.length > 0 && (
-            <button
-              type="button"
-              className="intelligence-clear-btn"
-              onClick={() => setShowAllColumns((prev) => !prev)}
-            >
-              {showAllColumns ? 'Selected columns only' : 'Show all 12 columns'}
-            </button>
-          )}
           {pinned.size > 0 && (
             <span className="intelligence-pin-count">
               {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
@@ -708,7 +683,14 @@ export default function BreedIntelligenceTable() {
 
         <IntelligenceTableFilters
           activeFilters={activeFilters}
-          rankColumnOverrideLabel={narrowRankOverrideLabel}
+          rankColumnOverrideLabel={
+            dimensionChipOverride && traitFilters.length > 0
+              ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)?.label ?? null
+              : null
+          }
+          activeDimension={rankDimension}
+          hasActiveSubTrait={Boolean(activeSubTrait)}
+          onSelectDimension={handleActiveDimensionChange}
           excludedPatterns={excludedPatterns}
           onToggleExclude={toggleExcludePattern}
           onToggle={(key) => {

@@ -5600,6 +5600,26 @@ body.page-intelligence {
   border-bottom: 1px solid var(--border);
 }
 
+.intelligence-filter-section {
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.intelligence-filter-section-heading {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.intelligence-filter-section--exclude .intelligence-filter-section-heading {
+  color: #9b2c2c;
+}
+
 .intelligence-filter-group {
   margin-bottom: 0.6rem;
 }
@@ -7160,10 +7180,9 @@ body.page-intelligence {
 }
 
 .intelligence-table-scroll {
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: visible;
   -webkit-overflow-scrolling: touch;
-  /* ~20 data rows + header (row height matches stacked bar cells) */
-  max-height: calc(2.15rem + 2.35rem * 20);
   border: 1px solid rgba(45, 74, 45, 0.14);
   border-radius: 8px;
   background: var(--surface);

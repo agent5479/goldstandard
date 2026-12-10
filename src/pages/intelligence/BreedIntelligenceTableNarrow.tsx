@@ -7,7 +7,6 @@ import {
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceBar from './IntelligenceBar';
 import IntelligenceColumnHeader from './IntelligenceColumnHeader';
-import IntelligenceDimensionChip from './IntelligenceDimensionChip';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
 import { getTraitFilterScore, type TraitFilterKey } from './IntelligenceTableFilters';
 import BreedDetailSheet from './BreedDetailSheet';
@@ -27,7 +26,7 @@ interface BreedIntelligenceTableNarrowProps {
   sortDir: 1 | -1;
   activeDimension: IntelligenceDimension;
   activeSubTrait?: ActiveSubTraitDisplay | null;
-  onActiveDimensionChange: (key: IntelligenceDimension) => void;
+  onActiveDimensionChange?: (key: IntelligenceDimension) => void;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   togglePin: (breed: string) => void;
@@ -105,7 +104,6 @@ export default function BreedIntelligenceTableNarrow({
   sortDir,
   activeDimension,
   activeSubTrait,
-  onActiveDimensionChange,
   toggleRankSort,
   toggleSort,
   togglePin,
@@ -125,24 +123,6 @@ export default function BreedIntelligenceTableNarrow({
 
   return (
     <div className="intelligence-table-anchor intelligence-table-anchor--narrow">
-      <div className="intelligence-dimension-explainer">
-        <span className="intelligence-dimension-explainer-label">
-          Rank &amp; view column (tap to rank filtered breeds)
-        </span>
-      </div>
-      <div className="intelligence-dimension-chips" role="group" aria-label="Select score dimension to rank and view">
-        {INTELLIGENCE_DIMENSIONS.map((dim) => (
-          <IntelligenceDimensionChip
-            key={dim.key}
-            label={dim.label}
-            shortLabel={dim.shortLabel}
-            color={dim.color}
-            active={!activeSubTrait && dim.key === activeDimension}
-            onSelect={() => onActiveDimensionChange(dim.key)}
-          />
-        ))}
-      </div>
-
       <div className="intelligence-dimension-explainer">
         <span className="intelligence-dimension-explainer-label">
           {activeSubTrait ? activeSubTrait.label : activeDim.label}

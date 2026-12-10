@@ -14,6 +14,7 @@ import {
 } from '../../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
+import IntelligenceDimensionChip from './IntelligenceDimensionChip';
 import IntelligenceFilterBadge, { type FilterOrderRole } from './IntelligenceFilterBadge';
 import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
 import type { ExcludePatternKey } from './TraitColumnLegend';
@@ -231,6 +232,9 @@ export function toggleTableFilter(
 interface IntelligenceTableFiltersProps {
   activeFilters: readonly TableFilterKey[];
   rankColumnOverrideLabel?: string | null;
+  activeDimension?: IntelligenceDimension;
+  hasActiveSubTrait?: boolean;
+  onSelectDimension?: (key: IntelligenceDimension) => void;
   excludedPatterns?: ReadonlySet<ExcludePatternKey>;
   onToggleExclude?: (key: ExcludePatternKey) => void;
   onToggle: (key: TableFilterKey) => void;
@@ -292,6 +296,9 @@ function formatFilterPipelineSummary(
 export default function IntelligenceTableFilters({
   activeFilters,
   rankColumnOverrideLabel,
+  activeDimension = 'iq',
+  hasActiveSubTrait = false,
+  onSelectDimension,
   excludedPatterns,
   onToggleExclude,
   onToggle,
@@ -325,29 +332,10 @@ export default function IntelligenceTableFilters({
   const intensityScores = buildIntensityScores(iqFloor);
   const iqBounds = scoreBoundsFor('iq');
 
-  const renderDimBadge = (dim: (typeof INTELLIGENCE_DIMENSIONS)[number]) => {
-    const key = `dim:${dim.key}` as TraitFilterKey;
-    const orderInfo = traitOrderMap.get(key);
-    const color = COGNITIVE_DIMENSIONS.includes(dim.key) ? COGNITIVE_GREEN_HUE : dim.color;
-    const minScore = getDimensionFilterMinScore(dim.key);
-    return (
-      <IntelligenceFilterBadge
-        key={key}
-        label={dim.label}
-        color={color}
-        description={`${dim.description} Filters breeds scoring ≥ ${minScore} when used as a filter.`}
-        active={activeSet.has(key)}
-        orderNumber={orderInfo?.orderNumber}
-        orderRole={orderInfo?.orderRole}
-        onToggle={() => onToggle(key)}
-      />
-    );
-  };
-
   return (
     <div className="intelligence-table-filters">
       <div className="intelligence-table-filters-header">
-        <span className="intelligence-table-filters-title">Filter, exclude &amp; choose columns</span>
+        <span className="intelligence-table-filters-title">Filters &amp; column display</span>
         {activeFilters.length > 0 && (
           <button type="button" className="intelligence-clear-btn" onClick={onClear}>
             Clear filters ({activeFilters.length})
@@ -376,174 +364,199 @@ export default function IntelligenceTableFilters({
         </div>
       </div>
 
-      <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Size (include any selected)</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Size filters">
-          {SIZE_CLASS_META.map((meta) => {
-            const key = `size:${meta.key}` as TableFilterKey;
-            return (
-              <IntelligenceFilterBadge
-                key={meta.key}
-                label={meta.label}
-                color={meta.hue}
-                description={meta.description}
-                icon={getSizeFilterIcon(meta.key, meta.hue)}
-                active={activeSet.has(key)}
-                onToggle={() => onToggle(key)}
-              />
-            );
-          })}
+      <div className="intelligence-filter-section">
+        <span className="intelligence-filter-section-heading">INCLUDE</span>
+        <div className="intelligence-filter-group">
+          <span className="intelligence-filter-group-label">Size (include any selected)</span>
+          <div className="intelligence-filter-badges" role="group" aria-label="Size filters">
+            {SIZE_CLASS_META.map((meta) => {
+              const key = `size:${meta.key}` as TableFilterKey;
+              return (
+                <IntelligenceFilterBadge
+                  key={meta.key}
+                  label={meta.label}
+                  color={meta.hue}
+                  description={meta.description}
+                  icon={getSizeFilterIcon(meta.key, meta.hue)}
+                  active={activeSet.has(key)}
+                  onToggle={() => onToggle(key)}
+                />
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Instinct types</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Instinct type filters">
-          {INSTINCT_SUBTYPE_META.map((meta) => {
-            const key = `inst:${meta.key}` as TraitFilterKey;
-            const orderInfo = traitOrderMap.get(key);
-            return (
-              <IntelligenceFilterBadge
-                key={key}
-                label={meta.label}
-                color={meta.hue}
-                description={meta.description}
-                icon={getInstinctFilterIcon(meta.key, meta.hue)}
-                active={activeSet.has(key)}
-                orderNumber={orderInfo?.orderNumber}
-                orderRole={orderInfo?.orderRole}
-                onToggle={() => onToggle(key)}
-              />
-            );
-          })}
+        <div className="intelligence-filter-group">
+          <span className="intelligence-filter-group-label">Instinct types</span>
+          <div className="intelligence-filter-badges" role="group" aria-label="Instinct type filters">
+            {INSTINCT_SUBTYPE_META.map((meta) => {
+              const key = `inst:${meta.key}` as TraitFilterKey;
+              const orderInfo = traitOrderMap.get(key);
+              return (
+                <IntelligenceFilterBadge
+                  key={key}
+                  label={meta.label}
+                  color={meta.hue}
+                  description={meta.description}
+                  icon={getInstinctFilterIcon(meta.key, meta.hue)}
+                  active={activeSet.has(key)}
+                  orderNumber={orderInfo?.orderNumber}
+                  orderRole={orderInfo?.orderRole}
+                  onToggle={() => onToggle(key)}
+                />
+              );
+            })}
+          </div>
+          <p className="intelligence-filter-group-link">
+            <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
+          </p>
         </div>
-        <p className="intelligence-filter-group-link">
-          <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
-        </p>
       </div>
 
       {onToggleExclude && (
-        <div className="intelligence-filter-group intelligence-filter-group--exclusions">
-          <span className="intelligence-filter-group-label">🚫 Exclude / hide from list</span>
-          <div className="intelligence-filter-badges" role="group" aria-label="Exclusion filters">
-            <button
-              type="button"
-              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showStressExclusions ? ' is-open' : ''}`}
-              aria-expanded={showStressExclusions}
-              onClick={() => setShowStressExclusions((prev) => !prev)}
-            >
-              <span>
-                {showStressExclusions ? 'Hide stress exclusions' : 'Exclude stress patterns'}
-              </span>
-              {excludedNeuroCount > 0 && (
-                <span className="intelligence-stress-exclude-count">{excludedNeuroCount} hidden</span>
-              )}
-              <span aria-hidden="true">{showStressExclusions ? '▴' : '▾'}</span>
-            </button>
-            <button
-              type="button"
-              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showWorkloadExclusions ? ' is-open' : ''}`}
-              aria-expanded={showWorkloadExclusions}
-              onClick={() => setShowWorkloadExclusions((prev) => !prev)}
-            >
-              <span>
-                {showWorkloadExclusions ? 'Hide maintenance exclusions' : 'Exclude maintenance tier'}
-              </span>
-              {excludedWorkloadCount > 0 && (
-                <span className="intelligence-stress-exclude-count">{excludedWorkloadCount} hidden</span>
-              )}
-              <span aria-hidden="true">{showWorkloadExclusions ? '▴' : '▾'}</span>
-            </button>
+        <div className="intelligence-filter-section intelligence-filter-section--exclude">
+          <span className="intelligence-filter-section-heading">EXCLUDE</span>
+          <div className="intelligence-filter-group intelligence-filter-group--exclusions">
+            <div className="intelligence-filter-badges" role="group" aria-label="Exclusion filters">
+              <button
+                type="button"
+                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showStressExclusions ? ' is-open' : ''}`}
+                aria-expanded={showStressExclusions}
+                onClick={() => setShowStressExclusions((prev) => !prev)}
+              >
+                <span>
+                  {showStressExclusions ? 'Hide stress exclusions' : 'Exclude stress patterns'}
+                </span>
+                {excludedNeuroCount > 0 && (
+                  <span className="intelligence-stress-exclude-count">{excludedNeuroCount} hidden</span>
+                )}
+                <span aria-hidden="true">{showStressExclusions ? '▴' : '▾'}</span>
+              </button>
+              <button
+                type="button"
+                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showWorkloadExclusions ? ' is-open' : ''}`}
+                aria-expanded={showWorkloadExclusions}
+                onClick={() => setShowWorkloadExclusions((prev) => !prev)}
+              >
+                <span>
+                  {showWorkloadExclusions ? 'Hide maintenance exclusions' : 'Exclude maintenance tier'}
+                </span>
+                {excludedWorkloadCount > 0 && (
+                  <span className="intelligence-stress-exclude-count">{excludedWorkloadCount} hidden</span>
+                )}
+                <span aria-hidden="true">{showWorkloadExclusions ? '▴' : '▾'}</span>
+              </button>
+            </div>
+            {showStressExclusions && (
+              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude stress patterns">
+                <span className="intelligence-stress-exclude-hint">
+                  🚫 Click any stress pattern to hide matching breeds from the table:
+                </span>
+                <div className="intelligence-trait-legend-list">
+                  {NEURO_PATTERN_META.map((meta) => {
+                    const excludeKey = `neuro:${meta.key}` as ExcludePatternKey;
+                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                        aria-pressed={isExcluded}
+                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
+                        onClick={() => onToggleExclude(excludeKey)}
+                      >
+                        {isExcluded && (
+                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                            ✕
+                          </span>
+                        )}
+                        <span
+                          className="intelligence-trait-legend-swatch"
+                          style={{ backgroundColor: meta.hue }}
+                          aria-hidden="true"
+                        />
+                        <span className="intelligence-trait-legend-label">{meta.label}</span>
+                        {!isExcluded && (
+                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                            −
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {showWorkloadExclusions && (
+              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude maintenance tiers">
+                <span className="intelligence-stress-exclude-hint">
+                  🚫 Click a maintenance tier to hide breeds requiring that level of daily workload:
+                </span>
+                <div className="intelligence-trait-legend-list">
+                  {WORKLOAD_TIER_META.map((meta) => {
+                    const excludeKey = `workload:${meta.key}` as ExcludePatternKey;
+                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                        aria-pressed={isExcluded}
+                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} ${meta.label} breeds — ${meta.description}`}
+                        onClick={() => onToggleExclude(excludeKey)}
+                      >
+                        {isExcluded && (
+                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                            ✕
+                          </span>
+                        )}
+                        <span
+                          className="intelligence-trait-legend-swatch"
+                          style={{ backgroundColor: meta.hue }}
+                          aria-hidden="true"
+                        />
+                        <span className="intelligence-trait-legend-label">{meta.label}</span>
+                        {!isExcluded && (
+                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                            −
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-          {showStressExclusions && (
-            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude stress patterns">
-              <span className="intelligence-stress-exclude-hint">
-                🚫 Click any stress pattern to hide matching breeds from the table:
-              </span>
-              <div className="intelligence-trait-legend-list">
-                {NEURO_PATTERN_META.map((meta) => {
-                  const excludeKey = `neuro:${meta.key}` as ExcludePatternKey;
-                  const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                  return (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                      aria-pressed={isExcluded}
-                      title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
-                      onClick={() => onToggleExclude(excludeKey)}
-                    >
-                      {isExcluded && (
-                        <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                          ✕
-                        </span>
-                      )}
-                      <span
-                        className="intelligence-trait-legend-swatch"
-                        style={{ backgroundColor: meta.hue }}
-                        aria-hidden="true"
-                      />
-                      <span className="intelligence-trait-legend-label">{meta.label}</span>
-                      {!isExcluded && (
-                        <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                          −
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {showWorkloadExclusions && (
-            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude maintenance tiers">
-              <span className="intelligence-stress-exclude-hint">
-                🚫 Click a maintenance tier to hide breeds requiring that level of daily workload:
-              </span>
-              <div className="intelligence-trait-legend-list">
-                {WORKLOAD_TIER_META.map((meta) => {
-                  const excludeKey = `workload:${meta.key}` as ExcludePatternKey;
-                  const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                  return (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                      aria-pressed={isExcluded}
-                      title={`${isExcluded ? 'Stop hiding' : 'Hide'} ${meta.label} breeds — ${meta.description}`}
-                      onClick={() => onToggleExclude(excludeKey)}
-                    >
-                      {isExcluded && (
-                        <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                          ✕
-                        </span>
-                      )}
-                      <span
-                        className="intelligence-trait-legend-swatch"
-                        style={{ backgroundColor: meta.hue }}
-                        aria-hidden="true"
-                      />
-                      <span className="intelligence-trait-legend-label">{meta.label}</span>
-                      {!isExcluded && (
-                        <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                          −
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
-      <div className="intelligence-filter-group">
-        <span className="intelligence-filter-group-label">Columns (select to display, filter &amp; order)</span>
-        <div className="intelligence-filter-badges" role="group" aria-label="Column display and filter options">
-          {INTELLIGENCE_DIMENSIONS.map(renderDimBadge)}
+      {onSelectDimension && (
+        <div className="intelligence-filter-section">
+          <span className="intelligence-filter-section-heading">PRIMARY COLUMN DISPLAYED</span>
+          <div className="intelligence-filter-group">
+            <span className="intelligence-filter-group-label">
+              Rank &amp; view column (tap to rank filtered breeds)
+            </span>
+            <div
+              className="intelligence-dimension-chips"
+              role="group"
+              aria-label="Rank and view column"
+            >
+              {INTELLIGENCE_DIMENSIONS.map((dim) => (
+                <IntelligenceDimensionChip
+                  key={dim.key}
+                  label={dim.label}
+                  shortLabel={dim.shortLabel}
+                  color={dim.color}
+                  active={!hasActiveSubTrait && dim.key === activeDimension}
+                  onSelect={() => onSelectDimension(dim.key)}
+                />
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
