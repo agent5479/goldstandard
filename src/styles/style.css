@@ -5737,6 +5737,10 @@ body.page-intelligence {
   margin-left: auto;
 }
 
+.intelligence-results-summary--above-table {
+  margin: 0.45rem 0 0.4rem;
+}
+
 .intelligence-filter-more-row {
   padding-top: 0.15rem;
 }

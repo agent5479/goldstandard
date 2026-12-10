@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import {
   COGNITIVE_DIMENSIONS,
+  HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   INTELLIGENCE_SCORE_FLOORS,
   NEURO_PATTERN_META,
   scoreBoundsFor,
+  SOCIAL_PATTERN_META,
   WORKLOAD_TIER_META,
   type DogIntelligenceProfile,
   type InstinctSubtype,
@@ -306,11 +308,19 @@ export default function IntelligenceTableFilters({
 }: IntelligenceTableFiltersProps) {
   const [showStressExclusions, setShowStressExclusions] = useState(false);
   const [showWorkloadExclusions, setShowWorkloadExclusions] = useState(false);
+  const [showDogSocialExclusions, setShowDogSocialExclusions] = useState(false);
+  const [showHumanSocialExclusions, setShowHumanSocialExclusions] = useState(false);
   const excludedNeuroCount = excludedPatterns
     ? [...excludedPatterns].filter((k) => k.startsWith('neuro:')).length
     : 0;
   const excludedWorkloadCount = excludedPatterns
     ? [...excludedPatterns].filter((k) => k.startsWith('workload:')).length
+    : 0;
+  const excludedDogSocialCount = excludedPatterns
+    ? [...excludedPatterns].filter((k) => k.startsWith('soc_dog:')).length
+    : 0;
+  const excludedHumanSocialCount = excludedPatterns
+    ? [...excludedPatterns].filter((k) => k.startsWith('soc_human:')).length
     : 0;
   const activeSet = new Set(activeFilters);
   const requireAll = Boolean(rankColumnOverrideLabel);
@@ -425,7 +435,9 @@ export default function IntelligenceTableFilters({
                 onClick={() => setShowStressExclusions((prev) => !prev)}
               >
                 <span>
-                  {showStressExclusions ? 'Hide stress exclusions' : 'Exclude stress patterns'}
+                  {showStressExclusions
+                    ? 'Hide neuroticism/stress exclusions'
+                    : 'Exclude neuroticism/stress pattern'}
                 </span>
                 {excludedNeuroCount > 0 && (
                   <span className="intelligence-stress-exclude-count">{excludedNeuroCount} hidden</span>
@@ -446,11 +458,43 @@ export default function IntelligenceTableFilters({
                 )}
                 <span aria-hidden="true">{showWorkloadExclusions ? '▴' : '▾'}</span>
               </button>
+              <button
+                type="button"
+                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showDogSocialExclusions ? ' is-open' : ''}`}
+                aria-expanded={showDogSocialExclusions}
+                onClick={() => setShowDogSocialExclusions((prev) => !prev)}
+              >
+                <span>
+                  {showDogSocialExclusions
+                    ? 'Hide dog-social exclusions'
+                    : 'Exclude dog-social friction'}
+                </span>
+                {excludedDogSocialCount > 0 && (
+                  <span className="intelligence-stress-exclude-count">{excludedDogSocialCount} hidden</span>
+                )}
+                <span aria-hidden="true">{showDogSocialExclusions ? '▴' : '▾'}</span>
+              </button>
+              <button
+                type="button"
+                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showHumanSocialExclusions ? ' is-open' : ''}`}
+                aria-expanded={showHumanSocialExclusions}
+                onClick={() => setShowHumanSocialExclusions((prev) => !prev)}
+              >
+                <span>
+                  {showHumanSocialExclusions
+                    ? 'Hide human-social exclusions'
+                    : 'Exclude human-social friction'}
+                </span>
+                {excludedHumanSocialCount > 0 && (
+                  <span className="intelligence-stress-exclude-count">{excludedHumanSocialCount} hidden</span>
+                )}
+                <span aria-hidden="true">{showHumanSocialExclusions ? '▴' : '▾'}</span>
+              </button>
             </div>
             {showStressExclusions && (
-              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude stress patterns">
+              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude neuroticism/stress patterns">
                 <span className="intelligence-stress-exclude-hint">
-                  🚫 Click any stress pattern to hide matching breeds from the table:
+                  🚫 Click any neuroticism/stress pattern to hide matching breeds from the table:
                 </span>
                 <div className="intelligence-trait-legend-list">
                   {NEURO_PATTERN_META.map((meta) => {
@@ -503,6 +547,86 @@ export default function IntelligenceTableFilters({
                         className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
                         aria-pressed={isExcluded}
                         title={`${isExcluded ? 'Stop hiding' : 'Hide'} ${meta.label} breeds — ${meta.description}`}
+                        onClick={() => onToggleExclude(excludeKey)}
+                      >
+                        {isExcluded && (
+                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                            ✕
+                          </span>
+                        )}
+                        <span
+                          className="intelligence-trait-legend-swatch"
+                          style={{ backgroundColor: meta.hue }}
+                          aria-hidden="true"
+                        />
+                        <span className="intelligence-trait-legend-label">{meta.label}</span>
+                        {!isExcluded && (
+                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                            −
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {showDogSocialExclusions && (
+              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude dog-social friction patterns">
+                <span className="intelligence-stress-exclude-hint">
+                  🚫 Click any dog-social friction pattern to hide matching breeds from the table:
+                </span>
+                <div className="intelligence-trait-legend-list">
+                  {SOCIAL_PATTERN_META.map((meta) => {
+                    const excludeKey = `soc_dog:${meta.key}` as ExcludePatternKey;
+                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                        aria-pressed={isExcluded}
+                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
+                        onClick={() => onToggleExclude(excludeKey)}
+                      >
+                        {isExcluded && (
+                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
+                            ✕
+                          </span>
+                        )}
+                        <span
+                          className="intelligence-trait-legend-swatch"
+                          style={{ backgroundColor: meta.hue }}
+                          aria-hidden="true"
+                        />
+                        <span className="intelligence-trait-legend-label">{meta.label}</span>
+                        {!isExcluded && (
+                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
+                            −
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {showHumanSocialExclusions && (
+              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude human-social friction patterns">
+                <span className="intelligence-stress-exclude-hint">
+                  🚫 Click any human-social friction pattern to hide matching breeds from the table:
+                </span>
+                <div className="intelligence-trait-legend-list">
+                  {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
+                    const excludeKey = `soc_human:${meta.key}` as ExcludePatternKey;
+                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
+                        aria-pressed={isExcluded}
+                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
                         onClick={() => onToggleExclude(excludeKey)}
                       >
                         {isExcluded && (

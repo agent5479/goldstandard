@@ -657,10 +657,6 @@ export default function BreedIntelligenceTable() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search breeds"
           />
-          <span className="intelligence-results-summary">
-            Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
-            <strong>{rankDimLabel}</strong>
-          </span>
           <label className="intelligence-mongrel-toggle">
             <input
               type="checkbox"
@@ -734,6 +730,11 @@ export default function BreedIntelligenceTable() {
           onToggleExclude={toggleExcludePattern}
           onClearExclusions={() => setExcludedPatterns(new Set())}
         />
+
+        <p className="intelligence-results-summary intelligence-results-summary--above-table">
+          Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
+          <strong>{rankDimLabel}</strong>
+        </p>
 
         {tableContent}
 
