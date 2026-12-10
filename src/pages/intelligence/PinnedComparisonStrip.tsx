@@ -12,6 +12,7 @@ interface PinnedComparisonStripProps {
   firstPinnedBreed?: string;
   getRank: (breed: string) => number;
   isMongrelMode: boolean;
+  isNarrow?: boolean;
   onToggleMongrelMode: (next: boolean) => void;
   onUnpin: (breed: string) => void;
   onClearPins: () => void;
@@ -62,17 +63,34 @@ export default function PinnedComparisonStrip({
   firstPinnedBreed,
   getRank,
   isMongrelMode,
+  isNarrow = false,
   onToggleMongrelMode,
   onUnpin,
   onClearPins,
 }: PinnedComparisonStripProps) {
   const [showAllDimensions, setShowAllDimensions] = useState(false);
+  const [narrowExpanded, setNarrowExpanded] = useState(false);
   const [selectedPrimaryThreeBreed, setSelectedPrimaryThreeBreed] = useState<string | null>(null);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   if (pinnedList.length < 2) return null;
 
   const activeBreeds = isMongrelMode ? pinnedList.slice(0, 4) : pinnedList;
+
+  if (isNarrow && !narrowExpanded) {
+    return (
+      <div className="intelligence-compare-narrow-toggle">
+        <button
+          type="button"
+          className="intelligence-compare-reveal-btn"
+          aria-expanded={false}
+          onClick={() => setNarrowExpanded(true)}
+        >
+          Show comparison of selected breeds ({activeBreeds.length}) ▾
+        </button>
+      </div>
+    );
+  }
   const effectivePrimaryThree =
     selectedPrimaryThreeBreed && activeBreeds.some((b) => b.breed === selectedPrimaryThreeBreed)
       ? selectedPrimaryThreeBreed
@@ -126,11 +144,21 @@ export default function PinnedComparisonStrip({
                   ? '50% / 50% equal split'
                   : '25% each (4-way mix)'
               : showAllDimensions
-                ? 'Showing all 10 dimensions'
+                ? `Showing all ${INTELLIGENCE_DIMENSIONS.length} dimensions`
                 : 'Showing largest differences first'}
           </span>
         </div>
         <div className="intelligence-compare-actions">
+          {isNarrow && (
+            <button
+              type="button"
+              className="intelligence-compare-toggle-btn"
+              aria-expanded={true}
+              onClick={() => setNarrowExpanded(false)}
+            >
+              Hide comparison ▴
+            </button>
+          )}
           <label className="intelligence-mongrel-toggle">
             <input
               type="checkbox"

@@ -719,6 +719,7 @@ export default function BreedIntelligenceTable() {
           firstPinnedBreed={[...pinned][0]}
           getRank={getRank}
           isMongrelMode={isMongrelMode}
+          isNarrow={isNarrow}
           onToggleMongrelMode={handleToggleMongrelMode}
           onUnpin={togglePin}
           onClearPins={clearPins}
