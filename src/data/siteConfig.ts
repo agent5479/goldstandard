@@ -32,7 +32,7 @@ export const SITE_SERVICE_AREAS = [
 
 /** Comma-separated keywords for the static HTML shell (highest-intent local terms first). */
 export const SITE_KEYWORDS =
-  'dog training Golden Bay, dog trainer Golden Bay, dog training Takaka, dog trainer Takaka, dog obedience training Golden Bay, puppy training Golden Bay, puppy trainer Takaka, dog behaviour training Golden Bay, dog behaviourist Golden Bay, dog leash training Golden Bay, dog recall training Golden Bay, reactive dog training Golden Bay, dog training Nelson, dog trainer Tasman, private dog training NZ, Warwick Marshall dog training, dog trainer Pohara, dog trainer Motueka, dog trainer Richmond, book dog training Golden Bay';
+  'dog training Golden Bay, dog trainer Golden Bay, dog training Takaka, dog trainer Takaka, holiday dog care Golden Bay, holiday dog care Takaka, dog day stay Golden Bay, dog daycare Takaka, dog obedience training Golden Bay, puppy training Golden Bay, puppy trainer Takaka, dog behaviour training Golden Bay, dog behaviourist Golden Bay, dog leash training Golden Bay, dog recall training Golden Bay, reactive dog training Golden Bay, dog training Nelson, dog trainer Tasman, private dog training NZ, Warwick Marshall dog training, dog trainer Pohara, dog trainer Motueka, dog trainer Richmond, book dog training Golden Bay';
 
 /** Default document / Open Graph title for the home page and static HTML shell (≤65 chars). */
 export const SITE_DEFAULT_TITLE = 'Dog Training Golden Bay & Takaka | Gold Standard Dog Training';

@@ -589,17 +589,17 @@ export const SERVICE_SEO: ServiceSeoEntry[] = [
     slug: 'dog-boot-camp',
     path: '/dog-boot-camp',
     icon: '🏕️',
-    cardTitle: 'Holiday Day Stay & Dog Boot Camp',
+    cardTitle: 'Holiday Dog Care, Day Stay & Boot Camp',
     cardDescription:
-      'Visiting Golden Bay? Give your dog a calm, structured day stay or day boot camp in Takaka with healthy socialisation and training while you explore—day-only, no overnight kennels.',
-    title: 'Dog Boot Camp & Day Stay Golden Bay | Gold Standard',
+      'Visiting Golden Bay or Takaka? Calm, structured holiday dog care, day stay, and day boot camp with healthy socialisation and training while you explore—day-only, no overnight kennels.',
+    title: 'Holiday Dog Care & Day Stay Golden Bay & Takaka | Gold Standard',
     metaDescription:
-      'Structured dog day stay and day boot camp in Golden Bay & Takaka for holiday visitors. Healthy socialisation and training while you explore—no overnight kennels.',
+      'Holiday dog care, structured day stay, and dog boot camp in Takaka & Golden Bay. Safe socialisation and training while you explore—day-only, no overnight kennels.',
     keywords:
-      'dog boot camp Golden Bay, dog day stay Golden Bay, holiday dog care Takaka, dog daycare Pohara, structured dog socialisation Golden Bay, Warwick Marshall',
-    h1: 'Dog Boot Camp & Structured Day Stay in Golden Bay.',
+      'holiday dog care Golden Bay, holiday dog care Takaka, dog day stay Golden Bay, dog day stay Takaka, dog daycare Takaka, dog minding Golden Bay, dog boot camp Golden Bay, dog daycare Pohara, structured dog socialisation Golden Bay, Warwick Marshall',
+    h1: 'Holiday Dog Care, Structured Day Stay & Boot Camp in Golden Bay & Takaka.',
     lead:
-      'Day-only structured care, healthy socialisation, and targeted training in Takaka while you enjoy Abel Tasman, Pohara, and Golden Bay.',
+      'Day-only holiday dog care, calm socialisation, and targeted training in Takaka while you explore Abel Tasman, Pohara, and Golden Bay.',
     symptoms: [
       'Visiting Golden Bay or Abel Tasman and need trusted daytime care for your dog',
       'Want structured socialisation and training instead of a noisy kennel or daycare',
@@ -627,31 +627,31 @@ export const AREA_SEO: AreaSeoEntry[] = [
   {
     slug: 'golden-bay',
     name: 'Golden Bay',
-    title: 'Dog Trainer Golden Bay | Warwick Marshall',
+    title: 'Dog Trainer & Holiday Dog Care Golden Bay | Warwick Marshall',
     metaDescription:
-      'Dog trainer in Golden Bay, NZ — Warwick Marshall offers obedience, puppy training, recall, reactivity, and rehab. Book in-person sessions. Call 027 814 2222.',
+      'Dog trainer in Golden Bay, NZ — Warwick Marshall offers obedience, puppy training, recall, reactivity, rehab, and day-only holiday dog care. Call 027 814 2222.',
     keywords:
-      'dog trainer Golden Bay, dog training Golden Bay NZ, Warwick Marshall Golden Bay, obedience Golden Bay',
+      'dog trainer Golden Bay, dog training Golden Bay NZ, holiday dog care Golden Bay, dog day stay Golden Bay, dog boot camp Golden Bay, Warwick Marshall Golden Bay, obedience Golden Bay',
     h1: 'Dog training across Golden Bay.',
     lead:
-      'Based in Takaka and working beaches, roads, and homes across Golden Bay — structured coaching where behaviour has to hold in real life.',
+      'Based in Takaka and working beaches, roads, and homes across Golden Bay — structured coaching and holiday day-stay care where behaviour has to hold in real life.',
     body:
-      'Golden Bay is home base: Takaka, coastal walks, markets, and the everyday distractions that break soft training. Sessions are in-person and tailored — from puppy structure to rehab and reactivity. If you searched for a dog trainer in Golden Bay, this is the service area we know best. From here the geographic map widens to Tasman, Nelson Bays, and New Zealand — without thin doorway pages for every town.',
+      'Golden Bay is home base: Takaka, coastal walks, markets, and the everyday distractions that break soft training. Sessions are in-person and tailored — from puppy structure to rehab, reactivity, and day-only holiday dog care for visitors exploring Abel Tasman and Pohara. If you searched for a dog trainer or holiday dog care in Golden Bay, this is the service area we know best. From here the geographic map widens to Tasman, Nelson Bays, and New Zealand — without thin doorway pages for every town.',
     placeName: 'Golden Bay, New Zealand',
   },
   {
     slug: 'takaka',
     name: 'Takaka',
-    title: 'Dog Trainer Takaka | Warwick Marshall',
+    title: 'Dog Trainer & Holiday Dog Care Takaka | Warwick Marshall',
     metaDescription:
-      'Dog trainer in Takaka, Golden Bay — Warwick Marshall for obedience, puppies, leash work, and rehabilitation. Based in Rangihaeata. Call 027 814 2222.',
+      'Dog trainer & day-only holiday dog care in Takaka, Golden Bay — Warwick Marshall for obedience, puppies, day stays, and rehabilitation. Call 027 814 2222.',
     keywords:
-      'dog trainer Takaka, dog training Takaka, Warwick Marshall Takaka, puppy training Takaka',
-    h1: 'Dog training in Takaka.',
+      'dog trainer Takaka, dog training Takaka, holiday dog care Takaka, dog day stay Takaka, dog daycare Takaka, Warwick Marshall Takaka, puppy training Takaka',
+    h1: 'Dog training & day stay care in Takaka.',
     lead:
-      'Gold Standard Dog Training is based in Rangihaeata, Takaka. Local sessions, clear standards, and coaching that travels with you into daily Takaka life.',
+      'Gold Standard Dog Training is based in Rangihaeata, Takaka. Local sessions, structured holiday day stays, and coaching that travels with you into daily Takaka life.',
     body:
-      'Takaka is where the business is rooted. Expect hands-on work in environments your dog actually lives in — doors, streets, and public spaces — plus access to the wider Golden Bay and Tasman service map when you need it.',
+      'Takaka is where the business is rooted. Expect hands-on work in environments your dog actually lives in — doors, streets, and public spaces — plus day-only holiday dog care and day boot camp for visitors exploring Golden Bay, with access to the wider Tasman service map when you need it.',
     placeName: 'Takaka, New Zealand',
   },
   {

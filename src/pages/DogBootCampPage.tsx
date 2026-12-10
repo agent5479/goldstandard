@@ -14,11 +14,11 @@ import {
 } from '../data/siteConfig';
 
 const PAGE_PATH = '/dog-boot-camp';
-const PAGE_TITLE = 'Dog Boot Camp & Day Stay Golden Bay | Gold Standard';
+const PAGE_TITLE = 'Holiday Dog Care & Day Stay Golden Bay & Takaka | Gold Standard';
 const PAGE_DESCRIPTION =
-  'Structured dog day stay and day boot camp in Golden Bay & Takaka for holiday visitors. Healthy socialisation and training while you explore—no overnight kennels.';
+  'Holiday dog care, structured day stay, and dog boot camp in Takaka & Golden Bay. Safe socialisation and training while you explore—day-only, no overnight kennels.';
 const PAGE_KEYWORDS =
-  'dog boot camp Golden Bay, dog day stay Golden Bay, holiday dog care Takaka, dog daycare Pohara, structured dog socialisation Golden Bay, dog training holiday Tasman, Warwick Marshall';
+  'holiday dog care Golden Bay, holiday dog care Takaka, dog day stay Golden Bay, dog day stay Takaka, dog daycare Takaka, dog minding Golden Bay, dog boot camp Golden Bay, dog daycare Pohara, structured dog socialisation Golden Bay, dog training holiday Tasman, Warwick Marshall';
 
 const SCENARIOS = [
   {
@@ -158,8 +158,8 @@ function buildBootCampJsonLd(): Record<string, unknown> {
       {
         '@type': 'Service',
         '@id': `${url}#service`,
-        name: 'Golden Bay Dog Boot Camp & Structured Day Stay',
-        serviceType: 'Dog Day Stay, Structured Socialisation & Day Board-and-Train',
+        name: 'Golden Bay & Takaka Holiday Dog Care, Day Stay & Boot Camp',
+        serviceType: 'Holiday Dog Care, Dog Day Stay, Structured Socialisation & Day Boot Camp',
         description: PAGE_DESCRIPTION,
         url,
         provider: { '@id': `${SITE_URL}/#business` },
@@ -225,7 +225,7 @@ export default function DogBootCampPage() {
             {' · '}
             {SITE_ADDRESS_REGION} Day Programme
           </p>
-          <h1>Dog Boot Camp &amp; Structured Day Stay in Golden Bay.</h1>
+          <h1>Holiday Dog Care, Structured Day Stay &amp; Boot Camp in Golden Bay &amp; Takaka.</h1>
           <p className="page-hero-lead">
             Visiting {SITE_ADDRESS_REGION}, Pohara, or Abel Tasman with your dog? Give them a calm, structured
             day stay with healthy socialisation and real training in {SITE_LOCALITY}—while you enjoy your holiday
