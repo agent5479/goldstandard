@@ -5585,6 +5585,17 @@ body.page-intelligence {
   margin-bottom: 0;
 }
 
+.intelligence-filter-group--exclusions {
+  padding: 0.55rem 0.65rem;
+  border: 1px dashed rgba(184, 74, 74, 0.32);
+  border-radius: 8px;
+  background: rgba(184, 74, 74, 0.03);
+}
+
+.intelligence-filter-group--exclusions .intelligence-filter-group-label {
+  color: #9b2c2c;
+}
+
 .intelligence-filter-group-label {
   display: block;
   margin-bottom: 0.35rem;
