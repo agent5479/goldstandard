@@ -42,7 +42,7 @@ export const SEO_ROUTES = [
   { path: '/guide/puppy-phase', changefreq: 'monthly', priority: '0.6' },
   { path: '/guide/daily-life', changefreq: 'monthly', priority: '0.6' },
   { path: '/exam', changefreq: 'monthly', priority: '0.55' },
-  { path: '/intelligence', changefreq: 'monthly', priority: '0.55' },
+  { path: '/intelligence', changefreq: 'weekly', priority: '0.9' },
   { path: '/dog-personality', changefreq: 'monthly', priority: '0.5' },
   { path: '/breed-finder', changefreq: 'monthly', priority: '0.5' },
   { path: '/dog-selector', changefreq: 'monthly', priority: '0.5' },

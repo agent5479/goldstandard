@@ -14,17 +14,17 @@ export default function IntelligencePage() {
   return (
     <>
       <Seo
-        title="Dog Breed Intelligence & Temperament"
-        description="Compare dog breed intelligence and temperament — IQ, drive, dominance, and mixes. Free breed analysis from Gold Standard Dog Training."
-        keywords="dog breed intelligence, dog breed temperament, Stanley Coren dog IQ, mixed breed temperament, breed comparison NZ"
+        title="Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard"
+        description="Compare 170+ dog breeds across 13 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, line splits, and mix explorer."
+        keywords="dog breed analysis, dog breed intelligence, dog social friction, dog daily workload maintenance, Stanley Coren dog IQ, English vs American Labrador, Show vs Field Golden Retriever, French vs American Brittany, mixed breed temperament NZ"
         path="/intelligence"
         bodyClass="page-intelligence"
         iconSet="breedanalysis"
         pageJsonLd={buildSoftwareToolJsonLd({
           path: '/intelligence',
-          title: 'Dog Breed Intelligence & Temperament',
+          title: 'Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard',
           description:
-            'Compare dog breed intelligence and temperament — IQ, drive, dominance, and mixes. Free breed analysis from Gold Standard Dog Training.',
+            'Compare 170+ dog breeds across 13 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, line splits, and probabilistic mix explorer.',
           applicationName: 'Gold Standard Breed Analysis',
         })}
       />
