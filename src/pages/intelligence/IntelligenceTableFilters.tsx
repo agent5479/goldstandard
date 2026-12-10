@@ -246,7 +246,7 @@ function formatFilterPipelineSummary(
   rankColumnOverrideLabel?: string | null
 ): string {
   if (filters.length === 0) {
-    return 'Size filters include any selected size (all if none). Trait selections apply in order: earlier traits filter, latest trait orders.';
+    return '';
   }
 
   const requireAll = Boolean(rankColumnOverrideLabel);
@@ -332,13 +332,15 @@ export default function IntelligenceTableFilters({
       <div className="intelligence-table-filters-header">
         <span className="intelligence-table-filters-title">Filters &amp; column display</span>
         {activeFilters.length > 0 && (
-          <button type="button" className="intelligence-clear-btn" onClick={onClear}>
-            Clear filters ({activeFilters.length})
-          </button>
+          <>
+            <button type="button" className="intelligence-clear-btn" onClick={onClear}>
+              Clear filters ({activeFilters.length})
+            </button>
+            <span className="intelligence-table-filters-hint">
+              {formatFilterPipelineSummary(activeFilters, rankColumnOverrideLabel)}
+            </span>
+          </>
         )}
-        <span className="intelligence-table-filters-hint">
-          {formatFilterPipelineSummary(activeFilters, rankColumnOverrideLabel)}
-        </span>
       </div>
 
       <div className="intelligence-filter-section">
