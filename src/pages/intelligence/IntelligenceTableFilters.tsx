@@ -417,9 +417,6 @@ export default function IntelligenceTableFilters({
               );
             })}
           </div>
-          <p className="intelligence-filter-group-link">
-            <a href="#instinct-training-leverage">Instinct training leverage</a> — open a breed above, then scroll here
-          </p>
         </div>
       </div>
 
@@ -427,7 +424,7 @@ export default function IntelligenceTableFilters({
         <div className="intelligence-filter-section intelligence-filter-section--exclude">
           <span className="intelligence-filter-section-heading">EXCLUDE</span>
           <div className="intelligence-filter-group intelligence-filter-group--exclusions">
-            <div className="intelligence-filter-badges" role="group" aria-label="Exclusion filters">
+            <div className="intelligence-exclude-triggers" role="group" aria-label="Exclusion filters">
               <button
                 type="button"
                 className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showStressExclusions ? ' is-open' : ''}`}

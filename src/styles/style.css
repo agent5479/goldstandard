@@ -5639,6 +5639,23 @@ body.page-intelligence {
   color: #9b2c2c;
 }
 
+.intelligence-exclude-triggers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.intelligence-exclude-triggers .intelligence-stress-exclude-btn {
+  width: 100%;
+  justify-content: space-between;
+}
+
+@media (max-width: 560px) {
+  .intelligence-exclude-triggers {
+    grid-template-columns: 1fr;
+  }
+}
+
 .intelligence-filter-group-label {
   display: block;
   margin-bottom: 0.35rem;

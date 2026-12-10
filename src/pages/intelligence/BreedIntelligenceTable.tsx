@@ -739,6 +739,10 @@ export default function BreedIntelligenceTable() {
         {tableContent}
 
         <p className="intelligence-tip">
+          <a href="#instinct-training-leverage">Instinct training leverage</a> — open any breed row above, then
+          scroll down for training methods matched to its instinct breakdown.
+        </p>
+        <p className="intelligence-tip">
           Scroll the table to browse all {pinnedList.length + unpinnedList.length} breeds
           {search ? ' matching your search' : ''}
           {activeFilters.length > 0 ? ' matching your filters' : ''}.
