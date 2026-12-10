@@ -4,9 +4,7 @@ import {
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
-  INTELLIGENCE_SCORE_FLOORS,
   NEURO_PATTERN_META,
-  scoreBoundsFor,
   SOCIAL_PATTERN_META,
   WORKLOAD_TIER_META,
   type DogIntelligenceProfile,
@@ -15,7 +13,7 @@ import {
   type NeuroPattern,
 } from '../../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
-import { COGNITIVE_GREEN_HUE, getTraitIntensityStyle } from '../../utils/scoreSpectrum';
+import { COGNITIVE_GREEN_HUE } from '../../utils/scoreSpectrum';
 import IntelligenceDimensionChip from './IntelligenceDimensionChip';
 import IntelligenceFilterBadge, { type FilterOrderRole } from './IntelligenceFilterBadge';
 import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
@@ -243,15 +241,6 @@ interface IntelligenceTableFiltersProps {
   onClear: () => void;
 }
 
-function buildIntensityScores(floor: number): number[] {
-  const span = 10 - floor;
-  if (span <= 0) return [10, floor];
-  const midHigh = Math.round((floor + span * 0.75) * 10) / 10;
-  const mid = Math.round((floor + span * 0.5) * 10) / 10;
-  const midLow = Math.round((floor + span * 0.25) * 10) / 10;
-  return [10, midHigh, mid, midLow, floor];
-}
-
 function formatFilterPipelineSummary(
   filters: readonly TableFilterKey[],
   rankColumnOverrideLabel?: string | null
@@ -338,10 +327,6 @@ export default function IntelligenceTableFilters({
     traitOrderMap.set(trait, { orderNumber, orderRole });
   });
 
-  const iqFloor = INTELLIGENCE_SCORE_FLOORS.iq;
-  const intensityScores = buildIntensityScores(iqFloor);
-  const iqBounds = scoreBoundsFor('iq');
-
   return (
     <div className="intelligence-table-filters">
       <div className="intelligence-table-filters-header">
@@ -354,24 +339,6 @@ export default function IntelligenceTableFilters({
         <span className="intelligence-table-filters-hint">
           {formatFilterPipelineSummary(activeFilters, rankColumnOverrideLabel)}
         </span>
-      </div>
-
-      <div className="intelligence-filter-intensity" aria-label="Score intensity scale">
-        <span className="intelligence-filter-group-label">Intensity</span>
-        <div className="intelligence-legend-intensity">
-          {intensityScores.map((score) => (
-            <div className="intelligence-legend-intensity-item" key={score}>
-              <div
-                className="intelligence-legend-dot intelligence-legend-dot--intensity"
-                style={{
-                  background: getTraitIntensityStyle(COGNITIVE_GREEN_HUE, score, iqBounds).barFill,
-                }}
-              />
-              <span className="intelligence-legend-intensity-score">{score}</span>
-            </div>
-          ))}
-          <span className="intelligence-legend-intensity-hint">10 = vivid · column min = none</span>
-        </div>
       </div>
 
       <div className="intelligence-filter-section">
