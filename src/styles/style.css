@@ -7239,8 +7239,8 @@ body.page-intelligence {
 
 .intelligence-table thead th.intelligence-score-col {
   white-space: normal;
-  min-width: 58px;
-  max-width: 82px;
+  min-width: 64px;
+  max-width: 88px;
 }
 
 .intelligence-table thead th.intelligence-rank-col,
@@ -7254,20 +7254,23 @@ body.page-intelligence {
 
 .intelligence-breed-col {
   text-align: left;
-  padding: 5px 6px;
+  padding: 5px 5px;
 }
 
 .intelligence-table .intelligence-breed-col,
 .intelligence-table td.intelligence-breed {
-  min-width: 112px;
-  max-width: 155px;
+  width: 98px;
+  min-width: 88px;
+  max-width: 110px;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .intelligence-score-col,
 .intelligence-score-cell {
   border-left: 1px solid rgba(45, 74, 45, 0.12);
-  min-width: 58px;
-  max-width: 82px;
+  min-width: 64px;
+  max-width: 88px;
   padding: 4px 2px;
   text-align: center;
   vertical-align: middle;

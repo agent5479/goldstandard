@@ -152,7 +152,7 @@ function IntelligenceTableWithTips({
           : 'none'
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
-      style={{ width: 58 }}
+      style={{ width: 66 }}
     />
   );
 
@@ -193,7 +193,7 @@ function IntelligenceTableWithTips({
               />
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
-                style={{ minWidth: 112 }}
+                style={{ width: 98, minWidth: 88, maxWidth: 110 }}
               >
                 Breed
               </th>
