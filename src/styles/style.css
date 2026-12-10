@@ -5425,7 +5425,30 @@ body.page-intelligence {
 }
 
 .intelligence-section {
-  padding: 3rem 1.25rem;
+  padding: 2.25rem 1.25rem;
+}
+
+.intelligence-section--top {
+  padding-top: 1.25rem;
+}
+
+.intelligence-compact-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.intelligence-compact-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+}
+
+.intelligence-compact-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--light-text);
 }
 
 #breed-rankings .section-inner {
@@ -5437,7 +5460,7 @@ body.page-intelligence {
 }
 
 .intelligence-table-wrap {
-  margin-top: 1.5rem;
+  margin-top: 0.5rem;
 }
 
 .intelligence-legend {

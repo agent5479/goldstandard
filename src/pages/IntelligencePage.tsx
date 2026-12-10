@@ -30,28 +30,19 @@ export default function IntelligencePage() {
       />
       <SiteHeader />
 
-      <section className="page-hero">
-        <div className="page-hero-inner">
-          <p className="section-label label-with-icon">
-            <SectionIcon set="breedanalysis" size="sm" />
-            Breed reference
-          </p>
-          <div className="page-title-row">
-            <SectionIcon set="breedanalysis" size="lg" className="page-title-icon" />
-            <h1>Breed analysis</h1>
-          </div>
-          <p>
-            Compare purebred traits across ten dimensions on a 1–10 scale. Search, sort, and pin breeds
-            for side-by-side comparison — then explore mongrel and cross-breed mixes with probabilistic ranges.
-          </p>
-        </div>
-      </section>
-
       <BreedDetailTipProvider>
-      <section className="intelligence-section" id="breed-rankings">
+      <section className="intelligence-section intelligence-section--top" id="breed-rankings">
         <div className="section-inner">
-          <p className="section-label">Purebred rankings</p>
-          <h2>Breed intelligence table</h2>
+          <div className="intelligence-compact-header">
+            <div className="page-title-row">
+              <SectionIcon set="breedanalysis" size="lg" className="page-title-icon" />
+              <h1>Breed analysis</h1>
+            </div>
+            <p className="intelligence-compact-lead">
+              Compare purebred traits on a 1–10 scale — filter, exclude, rank, and pin breeds, or explore
+              mongrel mixes below.
+            </p>
+          </div>
           <BreedIntelligenceTable />
           <p className="intelligence-table-methodology">
             Overall IQ draws on Stanley Coren&apos;s obedience/working intelligence rankings for the top tier.
