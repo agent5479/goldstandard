@@ -125,7 +125,7 @@ jobs:
           grep -q 'Warwick Marshall, Gold Standard Dog Training' docs/guide/foundation/index.html
           grep -q '"@type":"Service"' docs/services/puppy-training/index.html
           grep -q 'SoftwareApplication' docs/exam/index.html
-          grep -q 'Dog training in Takaka' docs/areas/takaka/index.html
+          grep -q 'Dog training &amp; day stay care in Takaka' docs/areas/takaka/index.html
           grep -q '<h1' docs/book/index.html
           grep -q 'Breed Analysis' docs/index.html
           grep -q 'Breed Analysis' docs/guide/index.html
