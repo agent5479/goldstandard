@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AGILITY_PATTERN_META,
   COGNITIVE_DIMENSIONS,
+  getWorkloadTier,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
@@ -10,26 +11,37 @@ import {
   WORKLOAD_TIER_META,
   type AgilityPattern,
   type DogIntelligenceProfile,
+  type HumanSocialPattern,
   type InstinctSubtype,
   type IntelligenceDimension,
   type NeuroPattern,
+  type SocialPattern,
   type TraitSegment,
+  type WorkloadTier,
 } from '../../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE } from '../../utils/scoreSpectrum';
 import IntelligenceDimensionChip from './IntelligenceDimensionChip';
-import IntelligenceFilterBadge, { type FilterOrderRole } from './IntelligenceFilterBadge';
+import IntelligenceFilterBadge, {
+  type FilterBadgeState,
+  type FilterOrderRole,
+} from './IntelligenceFilterBadge';
 import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
-import type { ExcludePatternKey } from './TraitColumnLegend';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
 export type AgilityFilterKey = `agil:${AgilityPattern}`;
+export type WorkloadFilterKey = `workload:${WorkloadTier}`;
+export type DogSocialFilterKey = `soc_dog:${SocialPattern}`;
+export type HumanSocialFilterKey = `soc_human:${HumanSocialPattern}`;
 export type DimensionFilterKey = `dim:${IntelligenceDimension}`;
 export type TraitFilterKey =
   | InstinctFilterKey
   | NeuroFilterKey
   | AgilityFilterKey
+  | WorkloadFilterKey
+  | DogSocialFilterKey
+  | HumanSocialFilterKey
   | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
 export type TableFilterKey = TraitFilterKey | SizeFilterKey;
@@ -116,33 +128,61 @@ export function matchesSingleTraitFilter(
 ): boolean {
   if (filter.startsWith('inst:')) {
     const key = filter.slice(5) as InstinctSubtype;
-    const hasSegment = profile.instinctSegments.some(
-      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    return (
+      profile.instinctSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      ) || (profile.instinctScores[key] ?? 0) >= 7
     );
-    const hasHighScore = (profile.instinctScores[key] ?? 0) >= 7;
-    return hasSegment || hasHighScore;
   }
-
   if (filter.startsWith('neuro:')) {
     const key = filter.slice(6) as NeuroPattern;
-    const hasSegment = profile.neuroSegments.some(
-      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    return (
+      profile.neuroSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      ) || (profile.neuroScores[key] ?? 0) >= 6.5
     );
-    const hasHighScore = (profile.neuroScores[key] ?? 0) >= 6.5;
-    return hasSegment || hasHighScore;
   }
-
   if (filter.startsWith('agil:')) {
     const key = filter.slice(5) as AgilityPattern;
-    const hasSegment = profile.agilitySegments.some(
-      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    return (
+      profile.agilitySegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      ) || (profile.agilityScores[key] ?? 0) >= 6.8
     );
-    const hasHighScore = (profile.agilityScores[key] ?? 0) >= 6.8;
-    return hasSegment || hasHighScore;
+  }
+  if (filter.startsWith('workload:')) {
+    const tier = filter.slice(9) as WorkloadTier;
+    return getWorkloadTier(profile.scores.workload) === tier;
+  }
+  if (filter.startsWith('soc_dog:')) {
+    const key = filter.slice(8) as SocialPattern;
+    return (
+      profile.socialSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      ) || (profile.socialScores[key] ?? 0) >= 6.5
+    );
+  }
+  if (filter.startsWith('soc_human:')) {
+    const key = filter.slice(10) as HumanSocialPattern;
+    return (
+      profile.humanSocialSegments.some(
+        (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+      ) || (profile.humanSocialScores[key] ?? 0) >= 6.5
+    );
   }
 
   const key = filter.slice(4) as IntelligenceDimension;
   return profile.scores[key] >= getDimensionFilterMinScore(key);
+}
+
+export function matchesSingleExcludedFilter(
+  profile: DogIntelligenceProfile,
+  filter: TableFilterKey
+): boolean {
+  if (isSizeFilterKey(filter)) {
+    return profile.sizeClass === (filter.slice(5) as SizeClass);
+  }
+  return matchesSingleTraitFilter(profile, filter);
 }
 
 export function getTraitFilterScore(
@@ -150,19 +190,24 @@ export function getTraitFilterScore(
   trait: TraitFilterKey
 ): number {
   if (trait.startsWith('inst:')) {
-    const key = trait.slice(5) as InstinctSubtype;
-    return profile.instinctScores[key] ?? 0;
+    return profile.instinctScores[trait.slice(5) as InstinctSubtype] ?? 0;
   }
   if (trait.startsWith('neuro:')) {
-    const key = trait.slice(6) as NeuroPattern;
-    return profile.neuroScores[key] ?? 0;
+    return profile.neuroScores[trait.slice(6) as NeuroPattern] ?? 0;
   }
   if (trait.startsWith('agil:')) {
-    const key = trait.slice(5) as AgilityPattern;
-    return profile.agilityScores[key] ?? 0;
+    return profile.agilityScores[trait.slice(5) as AgilityPattern] ?? 0;
   }
-  const key = trait.slice(4) as IntelligenceDimension;
-  return profile.scores[key] ?? 0;
+  if (trait.startsWith('workload:')) {
+    return profile.scores.workload;
+  }
+  if (trait.startsWith('soc_dog:')) {
+    return profile.socialScores[trait.slice(8) as SocialPattern] ?? 0;
+  }
+  if (trait.startsWith('soc_human:')) {
+    return profile.humanSocialScores[trait.slice(10) as HumanSocialPattern] ?? 0;
+  }
+  return profile.scores[trait.slice(4) as IntelligenceDimension] ?? 0;
 }
 
 export function buildSelectedAgilitySplit(
@@ -193,7 +238,7 @@ export function buildSelectedAgilitySplit(
 
 export interface TraitFilterMeta {
   trait: TraitFilterKey;
-  kind: 'inst' | 'neuro' | 'agil' | 'dim';
+  kind: 'inst' | 'neuro' | 'agil' | 'workload' | 'soc_dog' | 'soc_human' | 'dim';
   label: string;
   rankLabel: string;
   hue: string;
@@ -203,45 +248,82 @@ export interface TraitFilterMeta {
 
 export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | null {
   if (trait.startsWith('inst:')) {
-    const key = trait.slice(5) as InstinctSubtype;
-    const meta = INSTINCT_SUBTYPE_META.find((m) => m.key === key);
-    if (!meta) return null;
-    return {
-      trait,
-      kind: 'inst',
-      label: meta.label,
-      rankLabel: `${meta.label} instinct`,
-      hue: meta.hue,
-      description: meta.description,
-    };
+    const meta = INSTINCT_SUBTYPE_META.find((m) => m.key === trait.slice(5));
+    return meta
+      ? {
+          trait,
+          kind: 'inst',
+          label: meta.label,
+          rankLabel: `${meta.label} instinct`,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
   }
-
   if (trait.startsWith('neuro:')) {
-    const key = trait.slice(6) as NeuroPattern;
-    const meta = NEURO_PATTERN_META.find((m) => m.key === key);
-    if (!meta) return null;
-    return {
-      trait,
-      kind: 'neuro',
-      label: meta.label,
-      rankLabel: meta.label,
-      hue: meta.hue,
-      description: meta.description,
-    };
+    const meta = NEURO_PATTERN_META.find((m) => m.key === trait.slice(6));
+    return meta
+      ? {
+          trait,
+          kind: 'neuro',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
   }
-
   if (trait.startsWith('agil:')) {
-    const key = trait.slice(5) as AgilityPattern;
-    const meta = AGILITY_PATTERN_META.find((m) => m.key === key);
-    if (!meta) return null;
-    return {
-      trait,
-      kind: 'agil',
-      label: meta.label,
-      rankLabel: meta.label,
-      hue: meta.hue,
-      description: meta.description,
-    };
+    const meta = AGILITY_PATTERN_META.find((m) => m.key === trait.slice(5));
+    return meta
+      ? {
+          trait,
+          kind: 'agil',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
+  }
+  if (trait.startsWith('workload:')) {
+    const meta = WORKLOAD_TIER_META.find((m) => m.key === trait.slice(9));
+    return meta
+      ? {
+          trait,
+          kind: 'workload',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
+  }
+  if (trait.startsWith('soc_dog:')) {
+    const meta = SOCIAL_PATTERN_META.find((m) => m.key === trait.slice(8));
+    return meta
+      ? {
+          trait,
+          kind: 'soc_dog',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
+  }
+  if (trait.startsWith('soc_human:')) {
+    const meta = HUMAN_SOCIAL_PATTERN_META.find((m) => m.key === trait.slice(10));
+    return meta
+      ? {
+          trait,
+          kind: 'soc_human',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
   }
 
   const key = trait.slice(4) as IntelligenceDimension;
@@ -259,12 +341,22 @@ export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | nul
   };
 }
 
+export function getTableFilterLabelMeta(key: TableFilterKey): { label: string; hue: string } | null {
+  if (isSizeFilterKey(key)) {
+    const meta = SIZE_CLASS_META.find((m) => m.key === key.slice(5));
+    return meta ? { label: meta.label, hue: meta.hue } : null;
+  }
+  const meta = getTraitFilterMeta(key);
+  return meta ? { label: meta.label, hue: meta.hue } : null;
+}
+
 export function matchesTableFilters(
   profile: DogIntelligenceProfile,
-  filters: Iterable<TableFilterKey>,
+  includedFilters: Iterable<TableFilterKey>,
+  excludedFilters: Iterable<TableFilterKey>,
   requireAllTraits = false
 ): boolean {
-  const { sizeFilters, filteringTraits } = splitTableFilters(filters, requireAllTraits);
+  const { sizeFilters, filteringTraits } = splitTableFilters(includedFilters, requireAllTraits);
 
   if (sizeFilters.length > 0 && !sizeFilters.includes(profile.sizeClass)) {
     return false;
@@ -276,107 +368,65 @@ export function matchesTableFilters(
     }
   }
 
+  for (const excluded of excludedFilters) {
+    if (matchesSingleExcludedFilter(profile, excluded)) {
+      return false;
+    }
+  }
+
   return true;
 }
 
-export function toggleTableFilter(
-  filters: readonly TableFilterKey[],
-  key: TableFilterKey
-): TableFilterKey[] {
-  const index = filters.indexOf(key);
-  if (index >= 0) {
-    return [...filters.slice(0, index), ...filters.slice(index + 1)];
-  }
-  return [...filters, key];
-}
-
 interface IntelligenceTableFiltersProps {
-  activeFilters: readonly TableFilterKey[];
+  includedFilters: readonly TableFilterKey[];
+  excludedFilters: ReadonlySet<TableFilterKey>;
   rankColumnOverrideLabel?: string | null;
   activeDimension?: IntelligenceDimension;
   hasActiveSubTrait?: boolean;
   onSelectDimension?: (key: IntelligenceDimension) => void;
-  excludedPatterns?: ReadonlySet<ExcludePatternKey>;
-  onToggleExclude?: (key: ExcludePatternKey) => void;
-  onToggle: (key: TableFilterKey) => void;
-  onClear: () => void;
+  onCycleFilter: (key: TableFilterKey) => void;
+  onRemoveFilter: (key: TableFilterKey) => void;
+  onClearAll: () => void;
 }
 
-function formatFilterPipelineSummary(
-  filters: readonly TableFilterKey[],
-  rankColumnOverrideLabel?: string | null
-): string {
-  if (filters.length === 0) {
-    return '';
+function countPrefixStates(
+  prefix: string,
+  included: readonly TableFilterKey[],
+  excluded: ReadonlySet<TableFilterKey>
+): { inc: number; exc: number } {
+  let inc = 0;
+  let exc = 0;
+  for (const k of included) {
+    if (k.startsWith(prefix)) inc++;
   }
-
-  const requireAll = Boolean(rankColumnOverrideLabel);
-  const { sizeFilters, traitFilters, filteringTraits, orderingTrait } = splitTableFilters(
-    filters,
-    requireAll
-  );
-  const parts: string[] = [];
-
-  if (sizeFilters.length > 0) {
-    const sizeLabels = sizeFilters
-      .map((k) => SIZE_CLASS_META.find((m) => m.key === k)?.label ?? k)
-      .join(', ');
-    parts.push(`Sizes: ${sizeLabels}`);
+  for (const k of excluded) {
+    if (k.startsWith(prefix)) exc++;
   }
-
-  if (requireAll && traitFilters.length > 0) {
-    const filterLabels = filteringTraits
-      .map((t, idx) => `#${idx + 1} ${getTraitFilterMeta(t)?.label ?? t}`)
-      .join(', ');
-    parts.push(`Filtered by ${filterLabels}`);
-    parts.push(`Ranked by ${rankColumnOverrideLabel}`);
-  } else if (traitFilters.length === 1 && orderingTrait) {
-    const label = getTraitFilterMeta(orderingTrait)?.label ?? orderingTrait;
-    parts.push(`Filtered & ordered by #1 ${label}`);
-  } else if (traitFilters.length >= 2 && orderingTrait) {
-    const filterLabels = filteringTraits
-      .map((t, idx) => `#${idx + 1} ${getTraitFilterMeta(t)?.label ?? t}`)
-      .join(', ');
-    const orderLabel = getTraitFilterMeta(orderingTrait)?.label ?? orderingTrait;
-    parts.push(`Filtered by ${filterLabels}`);
-    parts.push(`Ordered by #${traitFilters.length} ${orderLabel}`);
-  }
-
-  return parts.join(' · ');
+  return { inc, exc };
 }
 
 export default function IntelligenceTableFilters({
-  activeFilters,
+  includedFilters,
+  excludedFilters,
   rankColumnOverrideLabel,
   activeDimension = 'iq',
   hasActiveSubTrait = false,
   onSelectDimension,
-  excludedPatterns,
-  onToggleExclude,
-  onToggle,
-  onClear,
+  onCycleFilter,
+  onRemoveFilter,
+  onClearAll,
 }: IntelligenceTableFiltersProps) {
-  const [showStressExclusions, setShowStressExclusions] = useState(false);
-  const [showWorkloadExclusions, setShowWorkloadExclusions] = useState(false);
-  const [showDogSocialExclusions, setShowDogSocialExclusions] = useState(false);
-  const [showHumanSocialExclusions, setShowHumanSocialExclusions] = useState(false);
-  const [showAgilityRequisites, setShowAgilityRequisites] = useState(false);
-  const activeAgilityCount = activeFilters.filter((k) => k.startsWith('agil:')).length;
-  const excludedNeuroCount = excludedPatterns
-    ? [...excludedPatterns].filter((k) => k.startsWith('neuro:')).length
-    : 0;
-  const excludedWorkloadCount = excludedPatterns
-    ? [...excludedPatterns].filter((k) => k.startsWith('workload:')).length
-    : 0;
-  const excludedDogSocialCount = excludedPatterns
-    ? [...excludedPatterns].filter((k) => k.startsWith('soc_dog:')).length
-    : 0;
-  const excludedHumanSocialCount = excludedPatterns
-    ? [...excludedPatterns].filter((k) => k.startsWith('soc_human:')).length
-    : 0;
-  const activeSet = new Set(activeFilters);
+  const [openDrawer, setOpenDrawer] = useState<
+    null | 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human'
+  >(null);
+
+  const toggleDrawer = (id: 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human') => {
+    setOpenDrawer((prev) => (prev === id ? null : id));
+  };
+
+  const includedSet = new Set(includedFilters);
   const requireAll = Boolean(rankColumnOverrideLabel);
-  const { traitFilters } = splitTableFilters(activeFilters, requireAll);
+  const { traitFilters } = splitTableFilters(includedFilters, requireAll);
   const traitOrderMap = new Map<TraitFilterKey, { orderNumber: number; orderRole: FilterOrderRole }>();
   traitFilters.forEach((trait, idx) => {
     const orderNumber = idx + 1;
@@ -390,26 +440,93 @@ export default function IntelligenceTableFilters({
     traitOrderMap.set(trait, { orderNumber, orderRole });
   });
 
+  const getBadgeState = (key: TableFilterKey): FilterBadgeState => {
+    if (includedSet.has(key)) return 'include';
+    if (excludedFilters.has(key)) return 'exclude';
+    return 'neutral';
+  };
+
+  const totalActive = includedFilters.length + excludedFilters.size;
+  const agilCounts = countPrefixStates('agil:', includedFilters, excludedFilters);
+  const workloadCounts = countPrefixStates('workload:', includedFilters, excludedFilters);
+  const neuroCounts = countPrefixStates('neuro:', includedFilters, excludedFilters);
+  const dogSocialCounts = countPrefixStates('soc_dog:', includedFilters, excludedFilters);
+  const humanSocialCounts = countPrefixStates('soc_human:', includedFilters, excludedFilters);
+
+  const renderDrawerCount = (counts: { inc: number; exc: number }) => {
+    if (counts.inc === 0 && counts.exc === 0) return null;
+    const parts: string[] = [];
+    if (counts.inc > 0) parts.push(`${counts.inc} ✓`);
+    if (counts.exc > 0) parts.push(`${counts.exc} ✕`);
+    return <span className="intelligence-stress-exclude-count">{parts.join(' · ')}</span>;
+  };
+
   return (
     <div className="intelligence-table-filters">
       <div className="intelligence-table-filters-header">
         <span className="intelligence-table-filters-title">Filters &amp; column display</span>
-        {activeFilters.length > 0 && (
-          <>
-            <button type="button" className="intelligence-clear-btn" onClick={onClear}>
-              Clear filters ({activeFilters.length})
-            </button>
-            <span className="intelligence-table-filters-hint">
-              {formatFilterPipelineSummary(activeFilters, rankColumnOverrideLabel)}
-            </span>
-          </>
+        {totalActive > 0 && (
+          <button type="button" className="intelligence-clear-btn" onClick={onClearAll}>
+            Clear all ({totalActive})
+          </button>
         )}
+        <span className="intelligence-table-filters-hint">
+          Tap once to include (✓) · twice to exclude (✕) · third time to clear
+        </span>
       </div>
 
+      {totalActive > 0 && (
+        <div className="intelligence-active-filters-bar" role="region" aria-label="Active filters">
+          {includedFilters.map((key) => {
+            const meta = getTableFilterLabelMeta(key);
+            if (!meta) return null;
+            return (
+              <button
+                key={`inc-${key}`}
+                type="button"
+                className="intelligence-active-summary-pill is-included"
+                onClick={() => onRemoveFilter(key)}
+                title={`Click to clear included filter: ${meta.label}`}
+              >
+                <span className="intelligence-active-summary-mark" aria-hidden="true">✓</span>
+                <span
+                  className="intelligence-trait-legend-swatch"
+                  style={{ backgroundColor: meta.hue }}
+                  aria-hidden="true"
+                />
+                <span>{meta.label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            );
+          })}
+          {[...excludedFilters].map((key) => {
+            const meta = getTableFilterLabelMeta(key);
+            if (!meta) return null;
+            return (
+              <button
+                key={`exc-${key}`}
+                type="button"
+                className="intelligence-active-summary-pill is-excluded"
+                onClick={() => onRemoveFilter(key)}
+                title={`Click to clear excluded filter: ${meta.label}`}
+              >
+                <span className="intelligence-active-summary-mark" aria-hidden="true">✕</span>
+                <span
+                  className="intelligence-trait-legend-swatch"
+                  style={{ backgroundColor: meta.hue }}
+                  aria-hidden="true"
+                />
+                <span>{meta.label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="intelligence-filter-section">
-        <span className="intelligence-filter-section-heading">INCLUDE</span>
         <div className="intelligence-filter-group">
-          <span className="intelligence-filter-group-label">Size (include any selected)</span>
+          <span className="intelligence-filter-group-label">Size</span>
           <div className="intelligence-filter-badges" role="group" aria-label="Size filters">
             {SIZE_CLASS_META.map((meta) => {
               const key = `size:${meta.key}` as TableFilterKey;
@@ -420,8 +537,8 @@ export default function IntelligenceTableFilters({
                   color={meta.hue}
                   description={meta.description}
                   icon={getSizeFilterIcon(meta.key, meta.hue)}
-                  active={activeSet.has(key)}
-                  onToggle={() => onToggle(key)}
+                  filterState={getBadgeState(key)}
+                  onToggle={() => onCycleFilter(key)}
                 />
               );
             })}
@@ -429,8 +546,8 @@ export default function IntelligenceTableFilters({
         </div>
 
         <div className="intelligence-filter-group">
-          <span className="intelligence-filter-group-label">Instinct types</span>
-          <div className="intelligence-filter-badges" role="group" aria-label="Instinct type filters">
+          <span className="intelligence-filter-group-label">Instinct</span>
+          <div className="intelligence-filter-badges" role="group" aria-label="Instinct filters">
             {INSTINCT_SUBTYPE_META.map((meta) => {
               const key = `inst:${meta.key}` as TraitFilterKey;
               const orderInfo = traitOrderMap.get(key);
@@ -441,10 +558,10 @@ export default function IntelligenceTableFilters({
                   color={meta.hue}
                   description={meta.description}
                   icon={getInstinctFilterIcon(meta.key, meta.hue)}
-                  active={activeSet.has(key)}
+                  filterState={getBadgeState(key)}
                   orderNumber={orderInfo?.orderNumber}
                   orderRole={orderInfo?.orderRole}
-                  onToggle={() => onToggle(key)}
+                  onToggle={() => onCycleFilter(key)}
                 />
               );
             })}
@@ -452,278 +569,178 @@ export default function IntelligenceTableFilters({
         </div>
 
         <div className="intelligence-filter-group">
-          <div className="intelligence-exclude-triggers" role="group" aria-label="Agility requisites filter">
+          <span className="intelligence-filter-group-label">
+            Specialist filters (tap to open)
+          </span>
+          <div className="intelligence-exclude-triggers" role="group" aria-label="Specialist filters">
             <button
               type="button"
-              className={`intelligence-filter-more-btn${showAgilityRequisites ? ' is-open' : ''}`}
-              aria-expanded={showAgilityRequisites}
-              onClick={() => setShowAgilityRequisites((prev) => !prev)}
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'agil' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'agil'}
+              onClick={() => toggleDrawer('agil')}
             >
-              <span>
-                {showAgilityRequisites
-                  ? 'Hide agility requisites & key'
-                  : 'Agility requisites & key (hunter / field filter)'}
-              </span>
-              {activeAgilityCount > 0 && (
-                <span className="intelligence-stress-exclude-count">{activeAgilityCount} active</span>
-              )}
-              <span aria-hidden="true">{showAgilityRequisites ? '▴' : '▾'}</span>
+              <span>Agility &amp; movement</span>
+              {renderDrawerCount(agilCounts)}
+              <span aria-hidden="true">{openDrawer === 'agil' ? '▴' : '▾'}</span>
+            </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'workload' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'workload'}
+              onClick={() => toggleDrawer('workload')}
+            >
+              <span>Maintenance tier</span>
+              {renderDrawerCount(workloadCounts)}
+              <span aria-hidden="true">{openDrawer === 'workload' ? '▴' : '▾'}</span>
+            </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'neuro' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'neuro'}
+              onClick={() => toggleDrawer('neuro')}
+            >
+              <span>Neuroticism / stress</span>
+              {renderDrawerCount(neuroCounts)}
+              <span aria-hidden="true">{openDrawer === 'neuro' ? '▴' : '▾'}</span>
+            </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'soc_dog' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'soc_dog'}
+              onClick={() => toggleDrawer('soc_dog')}
+            >
+              <span>Dog-social friction</span>
+              {renderDrawerCount(dogSocialCounts)}
+              <span aria-hidden="true">{openDrawer === 'soc_dog' ? '▴' : '▾'}</span>
+            </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'soc_human' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'soc_human'}
+              onClick={() => toggleDrawer('soc_human')}
+            >
+              <span>Human-social friction</span>
+              {renderDrawerCount(humanSocialCounts)}
+              <span aria-hidden="true">{openDrawer === 'soc_human' ? '▴' : '▾'}</span>
             </button>
           </div>
-          {showAgilityRequisites && (
-            <div className="intelligence-filter-badges" role="group" aria-label="Agility requisite filters">
-              {AGILITY_PATTERN_META.map((meta) => {
-                const key = `agil:${meta.key}` as TraitFilterKey;
-                const orderInfo = traitOrderMap.get(key);
-                return (
-                  <IntelligenceFilterBadge
-                    key={key}
-                    label={meta.label}
-                    color={meta.hue}
-                    description={meta.description}
-                    active={activeSet.has(key)}
-                    orderNumber={orderInfo?.orderNumber}
-                    orderRole={orderInfo?.orderRole}
-                    onToggle={() => onToggle(key)}
-                  />
-                );
-              })}
+
+          {openDrawer === 'agil' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Agility and movement filters">
+              <div className="intelligence-filter-badges">
+                {AGILITY_PATTERN_META.map((meta) => {
+                  const key = `agil:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'workload' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Maintenance tier filters">
+              <div className="intelligence-filter-badges">
+                {WORKLOAD_TIER_META.map((meta) => {
+                  const key = `workload:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'neuro' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Neuroticism and stress filters">
+              <div className="intelligence-filter-badges">
+                {NEURO_PATTERN_META.map((meta) => {
+                  const key = `neuro:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'soc_dog' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Dog-social friction filters">
+              <div className="intelligence-filter-badges">
+                {SOCIAL_PATTERN_META.map((meta) => {
+                  const key = `soc_dog:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'soc_human' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Human-social friction filters">
+              <div className="intelligence-filter-badges">
+                {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
+                  const key = `soc_human:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
       </div>
-
-      {onToggleExclude && (
-        <div className="intelligence-filter-section intelligence-filter-section--exclude">
-          <span className="intelligence-filter-section-heading">EXCLUDE</span>
-          <div className="intelligence-filter-group intelligence-filter-group--exclusions">
-            <div className="intelligence-exclude-triggers" role="group" aria-label="Exclusion filters">
-              <button
-                type="button"
-                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showStressExclusions ? ' is-open' : ''}`}
-                aria-expanded={showStressExclusions}
-                onClick={() => setShowStressExclusions((prev) => !prev)}
-              >
-                <span>
-                  {showStressExclusions
-                    ? 'Hide neuroticism/stress exclusions'
-                    : 'Exclude neuroticism/stress pattern'}
-                </span>
-                {excludedNeuroCount > 0 && (
-                  <span className="intelligence-stress-exclude-count">{excludedNeuroCount} hidden</span>
-                )}
-                <span aria-hidden="true">{showStressExclusions ? '▴' : '▾'}</span>
-              </button>
-              <button
-                type="button"
-                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showWorkloadExclusions ? ' is-open' : ''}`}
-                aria-expanded={showWorkloadExclusions}
-                onClick={() => setShowWorkloadExclusions((prev) => !prev)}
-              >
-                <span>
-                  {showWorkloadExclusions ? 'Hide maintenance exclusions' : 'Exclude maintenance tier'}
-                </span>
-                {excludedWorkloadCount > 0 && (
-                  <span className="intelligence-stress-exclude-count">{excludedWorkloadCount} hidden</span>
-                )}
-                <span aria-hidden="true">{showWorkloadExclusions ? '▴' : '▾'}</span>
-              </button>
-              <button
-                type="button"
-                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showDogSocialExclusions ? ' is-open' : ''}`}
-                aria-expanded={showDogSocialExclusions}
-                onClick={() => setShowDogSocialExclusions((prev) => !prev)}
-              >
-                <span>
-                  {showDogSocialExclusions
-                    ? 'Hide dog-social exclusions'
-                    : 'Exclude dog-social friction'}
-                </span>
-                {excludedDogSocialCount > 0 && (
-                  <span className="intelligence-stress-exclude-count">{excludedDogSocialCount} hidden</span>
-                )}
-                <span aria-hidden="true">{showDogSocialExclusions ? '▴' : '▾'}</span>
-              </button>
-              <button
-                type="button"
-                className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${showHumanSocialExclusions ? ' is-open' : ''}`}
-                aria-expanded={showHumanSocialExclusions}
-                onClick={() => setShowHumanSocialExclusions((prev) => !prev)}
-              >
-                <span>
-                  {showHumanSocialExclusions
-                    ? 'Hide human-social exclusions'
-                    : 'Exclude human-social friction'}
-                </span>
-                {excludedHumanSocialCount > 0 && (
-                  <span className="intelligence-stress-exclude-count">{excludedHumanSocialCount} hidden</span>
-                )}
-                <span aria-hidden="true">{showHumanSocialExclusions ? '▴' : '▾'}</span>
-              </button>
-            </div>
-            {showStressExclusions && (
-              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude neuroticism/stress patterns">
-                <span className="intelligence-stress-exclude-hint">
-                  🚫 Click any neuroticism/stress pattern to hide matching breeds from the table:
-                </span>
-                <div className="intelligence-trait-legend-list">
-                  {NEURO_PATTERN_META.map((meta) => {
-                    const excludeKey = `neuro:${meta.key}` as ExcludePatternKey;
-                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                        aria-pressed={isExcluded}
-                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
-                        onClick={() => onToggleExclude(excludeKey)}
-                      >
-                        {isExcluded && (
-                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                            ✕
-                          </span>
-                        )}
-                        <span
-                          className="intelligence-trait-legend-swatch"
-                          style={{ backgroundColor: meta.hue }}
-                          aria-hidden="true"
-                        />
-                        <span className="intelligence-trait-legend-label">{meta.label}</span>
-                        {!isExcluded && (
-                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                            −
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {showWorkloadExclusions && (
-              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude maintenance tiers">
-                <span className="intelligence-stress-exclude-hint">
-                  🚫 Click a maintenance tier to hide breeds requiring that level of daily workload:
-                </span>
-                <div className="intelligence-trait-legend-list">
-                  {WORKLOAD_TIER_META.map((meta) => {
-                    const excludeKey = `workload:${meta.key}` as ExcludePatternKey;
-                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                        aria-pressed={isExcluded}
-                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} ${meta.label} breeds — ${meta.description}`}
-                        onClick={() => onToggleExclude(excludeKey)}
-                      >
-                        {isExcluded && (
-                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                            ✕
-                          </span>
-                        )}
-                        <span
-                          className="intelligence-trait-legend-swatch"
-                          style={{ backgroundColor: meta.hue }}
-                          aria-hidden="true"
-                        />
-                        <span className="intelligence-trait-legend-label">{meta.label}</span>
-                        {!isExcluded && (
-                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                            −
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {showDogSocialExclusions && (
-              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude dog-social friction patterns">
-                <span className="intelligence-stress-exclude-hint">
-                  🚫 Click any dog-social friction pattern to hide matching breeds from the table:
-                </span>
-                <div className="intelligence-trait-legend-list">
-                  {SOCIAL_PATTERN_META.map((meta) => {
-                    const excludeKey = `soc_dog:${meta.key}` as ExcludePatternKey;
-                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                        aria-pressed={isExcluded}
-                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
-                        onClick={() => onToggleExclude(excludeKey)}
-                      >
-                        {isExcluded && (
-                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                            ✕
-                          </span>
-                        )}
-                        <span
-                          className="intelligence-trait-legend-swatch"
-                          style={{ backgroundColor: meta.hue }}
-                          aria-hidden="true"
-                        />
-                        <span className="intelligence-trait-legend-label">{meta.label}</span>
-                        {!isExcluded && (
-                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                            −
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {showHumanSocialExclusions && (
-              <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Exclude human-social friction patterns">
-                <span className="intelligence-stress-exclude-hint">
-                  🚫 Click any human-social friction pattern to hide matching breeds from the table:
-                </span>
-                <div className="intelligence-trait-legend-list">
-                  {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
-                    const excludeKey = `soc_human:${meta.key}` as ExcludePatternKey;
-                    const isExcluded = excludedPatterns?.has(excludeKey) ?? false;
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-trait-legend-btn${isExcluded ? ' is-excluded' : ''}`}
-                        aria-pressed={isExcluded}
-                        title={`${isExcluded ? 'Stop hiding' : 'Hide'} breeds with ${meta.label} — ${meta.description}`}
-                        onClick={() => onToggleExclude(excludeKey)}
-                      >
-                        {isExcluded && (
-                          <span className="intelligence-trait-legend-blocked" aria-hidden="true">
-                            ✕
-                          </span>
-                        )}
-                        <span
-                          className="intelligence-trait-legend-swatch"
-                          style={{ backgroundColor: meta.hue }}
-                          aria-hidden="true"
-                        />
-                        <span className="intelligence-trait-legend-label">{meta.label}</span>
-                        {!isExcluded && (
-                          <span className="intelligence-trait-legend-hide-cue" aria-hidden="true">
-                            −
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {onSelectDimension && (
         <div className="intelligence-filter-section">

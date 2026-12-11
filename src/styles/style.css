@@ -5708,6 +5708,19 @@ body.page-intelligence {
     0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
+.intelligence-filter-badge.is-excluded {
+  border-color: rgba(185, 28, 28, 0.55);
+  border-style: dashed;
+  background: rgba(185, 28, 28, 0.08);
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.intelligence-filter-badge.is-excluded .intelligence-filter-badge-label {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
 .intelligence-filter-badge-check {
   display: inline-flex;
   align-items: center;
@@ -5721,6 +5734,50 @@ body.page-intelligence {
   font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
+}
+
+.intelligence-filter-badge-check--exclude {
+  background: #b91c1c;
+}
+
+.intelligence-active-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(45, 74, 45, 0.04);
+  border: 1px solid var(--border);
+}
+
+.intelligence-active-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.intelligence-active-summary-pill.is-included {
+  border-color: rgba(45, 74, 45, 0.4);
+  background: rgba(45, 74, 45, 0.08);
+}
+
+.intelligence-active-summary-pill.is-excluded {
+  border-color: rgba(185, 28, 28, 0.45);
+  background: rgba(185, 28, 28, 0.08);
+  color: #991b1b;
+}
+
+.intelligence-active-summary-mark {
+  font-weight: 700;
 }
 
 .intelligence-filter-badge-check--order {

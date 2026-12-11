@@ -1,13 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 export type FilterOrderRole = 'filter' | 'order' | 'filter-and-order';
+export type FilterBadgeState = 'neutral' | 'include' | 'exclude';
 
 interface IntelligenceFilterBadgeProps {
   label: string;
   color: string;
   description: string;
   icon?: ReactNode;
-  active: boolean;
+  active?: boolean;
+  filterState?: FilterBadgeState;
   orderNumber?: number;
   orderRole?: FilterOrderRole;
   onToggle: () => void;
@@ -25,30 +27,55 @@ export default function IntelligenceFilterBadge({
   color,
   description,
   icon,
-  active,
+  active = false,
+  filterState,
   orderNumber,
   orderRole,
   onToggle,
 }: IntelligenceFilterBadgeProps) {
-  const roleSuffix = active ? formatRoleLabel(orderNumber, orderRole) : '';
-  const isOrdering = active && (orderRole === 'order' || orderRole === 'filter-and-order');
+  const state: FilterBadgeState = filterState ?? (active ? 'include' : 'neutral');
+  const isIncluded = state === 'include';
+  const isExcluded = state === 'exclude';
+  const roleSuffix = isIncluded ? formatRoleLabel(orderNumber, orderRole) : '';
+  const isOrdering = isIncluded && (orderRole === 'order' || orderRole === 'filter-and-order');
+
+  const ariaAction =
+    state === 'neutral'
+      ? `Include ${label} (click again to exclude)`
+      : state === 'include'
+        ? `Included${roleSuffix}: ${label} — click to exclude`
+        : `Excluded: ${label} — click to clear`;
 
   return (
     <button
       type="button"
-      className={`intelligence-filter-badge${active ? ' is-active' : ''}${isOrdering ? ' is-ordering' : ''}`}
+      className={`intelligence-filter-badge${isIncluded ? ' is-active' : ''}${isExcluded ? ' is-excluded' : ''}${isOrdering ? ' is-ordering' : ''}`}
       style={{ '--filter-badge-color': color } as CSSProperties}
-      aria-pressed={active}
-      aria-label={`${active ? 'Remove' : 'Apply'} filter${roleSuffix}: ${label}`}
-      title={roleSuffix ? `${label}${roleSuffix} — ${description}` : description}
+      aria-pressed={isIncluded || isExcluded}
+      aria-label={ariaAction}
+      title={
+        isExcluded
+          ? `Excluded: ${label} (click to clear) — ${description}`
+          : roleSuffix
+            ? `${label}${roleSuffix} (click to exclude) — ${description}`
+            : `${label} (1st click include · 2nd click exclude) — ${description}`
+      }
       onClick={onToggle}
     >
-      {active && (
+      {isIncluded && (
         <span
           className={`intelligence-filter-badge-check${orderNumber !== undefined ? ' intelligence-filter-badge-check--order' : ''}`}
           aria-hidden="true"
         >
-          {orderNumber ?? '✓'}
+          {orderNumber !== undefined ? `✓${orderNumber}` : '✓'}
+        </span>
+      )}
+      {isExcluded && (
+        <span
+          className="intelligence-filter-badge-check intelligence-filter-badge-check--exclude"
+          aria-hidden="true"
+        >
+          ✕
         </span>
       )}
       {icon ?? <span className="intelligence-filter-badge-dot" style={{ background: color }} aria-hidden="true" />}

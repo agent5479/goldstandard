@@ -18,18 +18,13 @@ import IntelligenceTableFilters, {
   isTraitFilterKey,
   matchesTableFilters,
   splitTableFilters,
-  toggleTableFilter,
   type TableFilterKey,
   type TraitFilterKey,
 } from './IntelligenceTableFilters';
 import BreedIntelligenceTableNarrow, { type ActiveSubTraitDisplay } from './BreedIntelligenceTableNarrow';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
 import PinnedComparisonStrip from './PinnedComparisonStrip';
-import TraitColumnLegend, {
-  isExcludedByPatterns,
-  type ExcludePatternKey,
-  type SegmentedLegendDimension,
-} from './TraitColumnLegend';
+import TraitColumnLegend, { type SegmentedLegendDimension } from './TraitColumnLegend';
 import { BreedDetailPanel, useBreedDetailTip } from './BreedDetailTipRail';
 import {
   IntelligenceColumnTipProvider,
@@ -417,7 +412,7 @@ export default function BreedIntelligenceTable() {
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
-  const [excludedPatterns, setExcludedPatterns] = useState<Set<ExcludePatternKey>>(() => new Set());
+  const [excludedFilters, setExcludedFilters] = useState<Set<TableFilterKey>>(() => new Set());
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
   const breedTip = useBreedDetailTip();
@@ -588,12 +583,10 @@ export default function BreedIntelligenceTable() {
 
   const filteredByBadges = useMemo(
     () =>
-      dogIntelligenceProfiles.filter(
-        (p) =>
-          matchesTableFilters(p, activeFilters, dimensionChipOverride) &&
-          !isExcludedByPatterns(p, excludedPatterns)
+      dogIntelligenceProfiles.filter((p) =>
+        matchesTableFilters(p, activeFilters, excludedFilters, dimensionChipOverride)
       ),
-    [activeFilters, dimensionChipOverride, excludedPatterns]
+    [activeFilters, excludedFilters, dimensionChipOverride]
   );
 
   const rankMap = useMemo(() => {
@@ -700,13 +693,69 @@ export default function BreedIntelligenceTable() {
       ? highlightedDimension
       : null;
 
-  const toggleExcludePattern = (key: ExcludePatternKey) => {
-    setExcludedPatterns((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const syncOrderingAfterIncludedChange = (nextIncluded: TableFilterKey[], changedKey: TableFilterKey) => {
+    if (!isTraitFilterKey(changedKey)) return;
+    setUserChoseDimension(false);
+    setSortKey(null);
+    setSortDir(1);
+    const { orderingTrait: nextOrdering } = splitTableFilters(nextIncluded);
+    const nextMeta = nextOrdering ? getTraitFilterMeta(nextOrdering) : null;
+    if (nextMeta?.kind === 'dim' && nextMeta.dimension) {
+      setActiveDimension(nextMeta.dimension);
+    } else if (!nextOrdering) {
+      setActiveDimension('iq');
+    }
+  };
+
+  const handleCycleFilter = (key: TableFilterKey) => {
+    if (activeFilters.includes(key)) {
+      const nextIncluded = activeFilters.filter((k) => k !== key);
+      setActiveFilters(nextIncluded);
+      setExcludedFilters((prev) => {
+        const next = new Set(prev);
+        next.add(key);
+        return next;
+      });
+      syncOrderingAfterIncludedChange(nextIncluded, key);
+      return;
+    }
+
+    if (excludedFilters.has(key)) {
+      setExcludedFilters((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+      return;
+    }
+
+    const nextIncluded = [...activeFilters, key];
+    setActiveFilters(nextIncluded);
+    syncOrderingAfterIncludedChange(nextIncluded, key);
+  };
+
+  const handleRemoveFilter = (key: TableFilterKey) => {
+    if (activeFilters.includes(key)) {
+      const nextIncluded = activeFilters.filter((k) => k !== key);
+      setActiveFilters(nextIncluded);
+      syncOrderingAfterIncludedChange(nextIncluded, key);
+    }
+    if (excludedFilters.has(key)) {
+      setExcludedFilters((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  };
+
+  const handleClearAllFilters = () => {
+    setActiveFilters([]);
+    setExcludedFilters(new Set());
+    setUserChoseDimension(false);
+    setSortKey(null);
+    setSortDir(1);
+    setActiveDimension('iq');
   };
 
   return (
@@ -740,7 +789,8 @@ export default function BreedIntelligenceTable() {
         </div>
 
         <IntelligenceTableFilters
-          activeFilters={activeFilters}
+          includedFilters={activeFilters}
+          excludedFilters={excludedFilters}
           rankColumnOverrideLabel={
             dimensionChipOverride && traitFilters.length > 0
               ? INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)?.label ?? null
@@ -749,31 +799,9 @@ export default function BreedIntelligenceTable() {
           activeDimension={rankDimension}
           hasActiveSubTrait={Boolean(activeSubTrait)}
           onSelectDimension={handleActiveDimensionChange}
-          excludedPatterns={excludedPatterns}
-          onToggleExclude={toggleExcludePattern}
-          onToggle={(key) => {
-            const next = toggleTableFilter(activeFilters, key);
-            setActiveFilters(next);
-            if (isTraitFilterKey(key)) {
-              setUserChoseDimension(false);
-              setSortKey(null);
-              setSortDir(1);
-              const { orderingTrait: nextOrdering } = splitTableFilters(next);
-              const nextMeta = nextOrdering ? getTraitFilterMeta(nextOrdering) : null;
-              if (nextMeta?.kind === 'dim' && nextMeta.dimension) {
-                setActiveDimension(nextMeta.dimension);
-              } else if (!nextOrdering) {
-                setActiveDimension('iq');
-              }
-            }
-          }}
-          onClear={() => {
-            setActiveFilters([]);
-            setUserChoseDimension(false);
-            setSortKey(null);
-            setSortDir(1);
-            setActiveDimension('iq');
-          }}
+          onCycleFilter={handleCycleFilter}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearAllFilters}
         />
 
         <PinnedComparisonStrip
@@ -787,12 +815,7 @@ export default function BreedIntelligenceTable() {
           onClearPins={clearPins}
         />
 
-        <TraitColumnLegend
-          dimension={activeLegendDimension}
-          excludedPatterns={excludedPatterns}
-          onToggleExclude={toggleExcludePattern}
-          onClearExclusions={() => setExcludedPatterns(new Set())}
-        />
+        <TraitColumnLegend dimension={activeLegendDimension} />
 
         <p className="intelligence-results-summary intelligence-results-summary--above-table">
           Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
