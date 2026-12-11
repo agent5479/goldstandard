@@ -1,10 +1,12 @@
 import {
+  AGILITY_PATTERN_META,
   getWorkloadTier,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   NEURO_PATTERN_META,
   SOCIAL_PATTERN_META,
   WORKLOAD_TIER_META,
+  type AgilityPattern,
   type DogIntelligenceProfile,
   type HumanSocialPattern,
   type InstinctSubtype,
@@ -13,14 +15,15 @@ import {
   type WorkloadTier,
 } from '../../data/dogIntelligence';
 
-export type SegmentedLegendDimension = 'inst' | 'neuro' | 'soc_dog' | 'soc_human';
+export type SegmentedLegendDimension = 'inst' | 'neuro' | 'soc_dog' | 'soc_human' | 'agil';
 
 export type ExcludePatternKey =
   | `inst:${InstinctSubtype}`
   | `neuro:${NeuroPattern}`
   | `soc_dog:${SocialPattern}`
   | `soc_human:${HumanSocialPattern}`
-  | `workload:${WorkloadTier}`;
+  | `workload:${WorkloadTier}`
+  | `agil:${AgilityPattern}`;
 
 const EXCLUDE_MIN_WEIGHT = 0.08;
 
@@ -52,6 +55,13 @@ export function matchesSingleExcludedPattern(
   if (excludeKey.startsWith('workload:')) {
     const tier = excludeKey.slice(9) as WorkloadTier;
     return getWorkloadTier(profile.scores.workload) === tier;
+  }
+  if (excludeKey.startsWith('agil:')) {
+    const key = excludeKey.slice(5) as AgilityPattern;
+    return (
+      profile.agilitySegments.some((s) => s.key === key && s.weight >= EXCLUDE_MIN_WEIGHT) ||
+      (profile.agilityScores[key] ?? 0) >= 6.5
+    );
   }
   const key = excludeKey.slice(10) as HumanSocialPattern;
   return (
@@ -87,6 +97,10 @@ export function getExcludePatternMeta(excludeKey: ExcludePatternKey): { label: s
     const meta = WORKLOAD_TIER_META.find((m) => m.key === excludeKey.slice(9));
     return meta ? { label: meta.label, hue: meta.hue } : null;
   }
+  if (excludeKey.startsWith('agil:')) {
+    const meta = AGILITY_PATTERN_META.find((m) => m.key === excludeKey.slice(5));
+    return meta ? { label: meta.label, hue: meta.hue } : null;
+  }
   const meta = HUMAN_SOCIAL_PATTERN_META.find((m) => m.key === excludeKey.slice(10));
   return meta ? { label: meta.label, hue: meta.hue } : null;
 }
@@ -110,6 +124,7 @@ export default function TraitColumnLegend({
   const isInst = dimension === 'inst';
   const isSocDog = dimension === 'soc_dog';
   const isSocHuman = dimension === 'soc_human';
+  const isAgil = dimension === 'agil';
   const items = dimension
     ? isInst
       ? INSTINCT_SUBTYPE_META
@@ -117,7 +132,9 @@ export default function TraitColumnLegend({
         ? SOCIAL_PATTERN_META
         : isSocHuman
           ? HUMAN_SOCIAL_PATTERN_META
-          : NEURO_PATTERN_META
+          : isAgil
+            ? AGILITY_PATTERN_META
+            : NEURO_PATTERN_META
     : [];
   const title = isInst
     ? 'Instinct column key'
@@ -125,21 +142,27 @@ export default function TraitColumnLegend({
       ? 'Social friction (dogs) column key'
       : isSocHuman
         ? 'Social friction (humans) column key'
-        : 'Neuroticism column key';
+        : isAgil
+          ? 'Agility & coordination column key'
+          : 'Neuroticism column key';
   const multiNote = isInst
     ? 'Click to hide breeds with this instinct · divided tile = multiple instincts'
     : isSocDog
       ? 'Click to hide breeds with this friction · 10 = high friction, 1 = soft tolerance'
       : isSocHuman
         ? 'Click to hide breeds with this friction · 10 = high friction, 1 = warm tolerance'
-        : 'Click to hide breeds with this pattern · divided tile = multiple patterns';
+        : isAgil
+          ? 'Click to hide breeds with this movement style · hover cells for breakdown'
+          : 'Click to hide breeds with this pattern · divided tile = multiple patterns';
   const splitGradient = isInst
     ? 'linear-gradient(90deg, #8BC45A 0%, #8BC45A 58%, #4DB892 58%, #4DB892 100%)'
     : isSocDog
       ? 'linear-gradient(90deg, #5EA87B 0%, #5EA87B 58%, #D97E4A 58%, #D97E4A 100%)'
       : isSocHuman
         ? 'linear-gradient(90deg, #5EA87B 0%, #5EA87B 58%, #6E7F9E 58%, #6E7F9E 100%)'
-        : 'linear-gradient(90deg, #5B9BD5 0%, #5B9BD5 58%, #E06658 58%, #E06658 100%)';
+        : isAgil
+          ? 'linear-gradient(90deg, #2EA07A 0%, #2EA07A 58%, #3B82F6 58%, #3B82F6 100%)'
+          : 'linear-gradient(90deg, #5B9BD5 0%, #5B9BD5 58%, #E06658 58%, #E06658 100%)';
 
   return (
     <div

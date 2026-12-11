@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AGILITY_PATTERN_META,
   COGNITIVE_DIMENSIONS,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
@@ -7,6 +8,7 @@ import {
   NEURO_PATTERN_META,
   SOCIAL_PATTERN_META,
   WORKLOAD_TIER_META,
+  type AgilityPattern,
   type DogIntelligenceProfile,
   type InstinctSubtype,
   type IntelligenceDimension,
@@ -21,8 +23,13 @@ import type { ExcludePatternKey } from './TraitColumnLegend';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
+export type AgilityFilterKey = `agil:${AgilityPattern}`;
 export type DimensionFilterKey = `dim:${IntelligenceDimension}`;
-export type TraitFilterKey = InstinctFilterKey | NeuroFilterKey | DimensionFilterKey;
+export type TraitFilterKey =
+  | InstinctFilterKey
+  | NeuroFilterKey
+  | AgilityFilterKey
+  | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
 export type TableFilterKey = TraitFilterKey | SizeFilterKey;
 
@@ -124,6 +131,15 @@ export function matchesSingleTraitFilter(
     return hasSegment || hasHighScore;
   }
 
+  if (filter.startsWith('agil:')) {
+    const key = filter.slice(5) as AgilityPattern;
+    const hasSegment = profile.agilitySegments.some(
+      (seg) => seg.key === key && seg.weight >= SEGMENT_FILTER_MIN_WEIGHT
+    );
+    const hasHighScore = (profile.agilityScores[key] ?? 0) >= 6.8;
+    return hasSegment || hasHighScore;
+  }
+
   const key = filter.slice(4) as IntelligenceDimension;
   return profile.scores[key] >= getDimensionFilterMinScore(key);
 }
@@ -140,13 +156,17 @@ export function getTraitFilterScore(
     const key = trait.slice(6) as NeuroPattern;
     return profile.neuroScores[key] ?? 0;
   }
+  if (trait.startsWith('agil:')) {
+    const key = trait.slice(5) as AgilityPattern;
+    return profile.agilityScores[key] ?? 0;
+  }
   const key = trait.slice(4) as IntelligenceDimension;
   return profile.scores[key] ?? 0;
 }
 
 export interface TraitFilterMeta {
   trait: TraitFilterKey;
-  kind: 'inst' | 'neuro' | 'dim';
+  kind: 'inst' | 'neuro' | 'agil' | 'dim';
   label: string;
   rankLabel: string;
   hue: string;
@@ -176,6 +196,20 @@ export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | nul
     return {
       trait,
       kind: 'neuro',
+      label: meta.label,
+      rankLabel: meta.label,
+      hue: meta.hue,
+      description: meta.description,
+    };
+  }
+
+  if (trait.startsWith('agil:')) {
+    const key = trait.slice(5) as AgilityPattern;
+    const meta = AGILITY_PATTERN_META.find((m) => m.key === key);
+    if (!meta) return null;
+    return {
+      trait,
+      kind: 'agil',
       label: meta.label,
       rankLabel: meta.label,
       hue: meta.hue,
@@ -299,6 +333,8 @@ export default function IntelligenceTableFilters({
   const [showWorkloadExclusions, setShowWorkloadExclusions] = useState(false);
   const [showDogSocialExclusions, setShowDogSocialExclusions] = useState(false);
   const [showHumanSocialExclusions, setShowHumanSocialExclusions] = useState(false);
+  const [showAgilityRequisites, setShowAgilityRequisites] = useState(false);
+  const activeAgilityCount = activeFilters.filter((k) => k.startsWith('agil:')).length;
   const excludedNeuroCount = excludedPatterns
     ? [...excludedPatterns].filter((k) => k.startsWith('neuro:')).length
     : 0;
@@ -386,6 +422,47 @@ export default function IntelligenceTableFilters({
               );
             })}
           </div>
+        </div>
+
+        <div className="intelligence-filter-group">
+          <div className="intelligence-exclude-triggers" role="group" aria-label="Agility requisites filter">
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn${showAgilityRequisites ? ' is-open' : ''}`}
+              aria-expanded={showAgilityRequisites}
+              onClick={() => setShowAgilityRequisites((prev) => !prev)}
+            >
+              <span>
+                {showAgilityRequisites
+                  ? 'Hide agility requisites'
+                  : 'Agility requisites (hunter / field filter)'}
+              </span>
+              {activeAgilityCount > 0 && (
+                <span className="intelligence-stress-exclude-count">{activeAgilityCount} active</span>
+              )}
+              <span aria-hidden="true">{showAgilityRequisites ? '▴' : '▾'}</span>
+            </button>
+          </div>
+          {showAgilityRequisites && (
+            <div className="intelligence-filter-badges" role="group" aria-label="Agility requisite filters">
+              {AGILITY_PATTERN_META.map((meta) => {
+                const key = `agil:${meta.key}` as TraitFilterKey;
+                const orderInfo = traitOrderMap.get(key);
+                return (
+                  <IntelligenceFilterBadge
+                    key={key}
+                    label={meta.label}
+                    color={meta.hue}
+                    description={meta.description}
+                    active={activeSet.has(key)}
+                    orderNumber={orderInfo?.orderNumber}
+                    orderRole={orderInfo?.orderRole}
+                    onToggle={() => onToggle(key)}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

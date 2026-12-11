@@ -32,7 +32,8 @@ export type IntelligenceDimension =
   | 'vocal'
   | 'soc_dog'
   | 'soc_human'
-  | 'workload';
+  | 'workload'
+  | 'agil';
 
 export type InstinctSubtype =
   | 'herding_eye'
@@ -64,8 +65,15 @@ export type HumanSocialPattern =
   | 'handling_sensitivity'
   | 'herding_crowd_control';
 
+export type AgilityPattern =
+  | 'point_crouch'
+  | 'nimble_acrobatic'
+  | 'burst_sprint'
+  | 'endurance_trot'
+  | 'heavy_grounded';
+
 export interface TraitSegment {
-  key: InstinctSubtype | NeuroPattern | SocialPattern | HumanSocialPattern;
+  key: InstinctSubtype | NeuroPattern | SocialPattern | HumanSocialPattern | AgilityPattern;
   label: string;
   hue: string;
   weight: number;
@@ -84,6 +92,7 @@ export const TRAIT_TYPED_DIMENSIONS: IntelligenceDimension[] = [
   'soc_dog',
   'soc_human',
   'workload',
+  'agil',
 ];
 
 export const COGNITIVE_DIMENSIONS: IntelligenceDimension[] = [
@@ -99,7 +108,13 @@ export function isTraitTypedDimension(key: IntelligenceDimension): boolean {
 }
 
 export function isSegmentedDimension(key: IntelligenceDimension): boolean {
-  return key === 'inst' || key === 'neuro' || key === 'soc_dog' || key === 'soc_human';
+  return (
+    key === 'inst' ||
+    key === 'neuro' ||
+    key === 'soc_dog' ||
+    key === 'soc_human' ||
+    key === 'agil'
+  );
 }
 
 /** Green for dominance and protectiveness columns. */
@@ -115,6 +130,54 @@ export const SOCIAL_DOG_HUE = '#C47E4D';
 export const SOCIAL_HUMAN_HUE = '#8E6B9E';
 /** Slate teal for daily workload & tasking requirement column. */
 export const WORKLOAD_HUE = '#4D8B8B';
+/** Emerald-cyan for agility, speed, and motor coordination column. */
+export const AGIL_HUE = '#2EA07A';
+
+export const AGILITY_PATTERN_META: {
+  key: AgilityPattern;
+  label: string;
+  hue: string;
+  description: string;
+}[] = [
+  {
+    key: 'point_crouch',
+    label: 'Point / crouch-freeze',
+    hue: '#2EA07A',
+    description:
+      'Sudden full-speed drop into a prone point or stalking crouch — sharp neuromuscular braking and stillness under high arousal (Brittany, Setters, Pointers, Border Collie).',
+  },
+  {
+    key: 'nimble_acrobatic',
+    label: 'Nimble / acrobatic',
+    hue: '#3B82F6',
+    description:
+      'Tight turning radius, cat-footed balance, leaping, and rapid direction changes in dense cover or agility.',
+  },
+  {
+    key: 'burst_sprint',
+    label: 'Burst sprint',
+    hue: '#D97706',
+    description:
+      'Explosive straight-line acceleration and high-velocity pursuit over open ground.',
+  },
+  {
+    key: 'endurance_trot',
+    label: 'Endurance trot',
+    hue: '#6366F1',
+    description:
+      'Economical all-day ground-covering stride built for sustained mileage and rough terrain.',
+  },
+  {
+    key: 'heavy_grounded',
+    label: 'Heavy / grounded',
+    hue: '#78716C',
+    description:
+      'Low-agility, heavier-boned, or compact structure built for steadiness, weight, or close-quarters grip rather than speed.',
+  },
+];
+
+const agilityMetaByKey = new Map(AGILITY_PATTERN_META.map((m) => [m.key, m]));
+const AGILITY_KEYS: AgilityPattern[] = AGILITY_PATTERN_META.map((m) => m.key);
 
 export type WorkloadTier = 'high' | 'medium' | 'low';
 
@@ -720,10 +783,12 @@ export interface DogIntelligenceProfile {
   neuroScores: Record<NeuroPattern, number>;
   socialScores: Record<SocialPattern, number>;
   humanSocialScores: Record<HumanSocialPattern, number>;
+  agilityScores: Record<AgilityPattern, number>;
   instinctSegments: TraitSegment[];
   neuroSegments: TraitSegment[];
   socialSegments: TraitSegment[];
   humanSocialSegments: TraitSegment[];
+  agilitySegments: TraitSegment[];
   source: 'coren' | 'estimated';
 }
 
@@ -837,6 +902,14 @@ export const INTELLIGENCE_DIMENSIONS: {
     color: WORKLOAD_HUE,
     description:
       'Daily tasking, exercise, and handler responsibility required (10 = high-maintenance working engine needing daily jobs; 1 = low-maintenance companion with an easy off-switch).',
+  },
+  {
+    key: 'agil',
+    label: 'Agility & coordination',
+    shortLabel: 'Agil',
+    color: AGIL_HUE,
+    description:
+      'Physical speed, proprioceptive coordination, and controlled-movement poise (10 = lightning-fast, nimble, or prone-pointing precision; 1 = heavy-boned, low-agility structure). Hover or click column to inspect movement styles.',
   },
 ];
 
@@ -969,15 +1042,15 @@ const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
 };
 
 const CATEGORY_DEFAULTS: Record<BreedCategory, IntelligenceScores> = {
-  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0, soc_dog: 5.8, soc_human: 5.2, workload: 8.2 },
-  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0, soc_dog: 3.4, soc_human: 2.8, workload: 5.6 },
-  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0, soc_dog: 4.2, soc_human: 3.6, workload: 4.4 },
-  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5, soc_dog: 6.8, soc_human: 5.4, workload: 7.4 },
-  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0, soc_dog: 6.6, soc_human: 4.8, workload: 6.6 },
-  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0, soc_dog: 3.2, soc_human: 2.6, workload: 5.4 },
-  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5, soc_dog: 7.6, soc_human: 7.2, workload: 7.8 },
-  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5, soc_dog: 4.8, soc_human: 4.2, workload: 4.6 },
-  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5, soc_dog: 4.9, soc_human: 4.6, workload: 3.4 },
+  herding: { iq: 7.0, inst: 8.8, adapt: 7.5, work: 7.2, ei: 7.5, si: 8.5, dom: 6.0, prot: 5.0, neuro: 6.8, vocal: 5.0, soc_dog: 5.8, soc_human: 5.2, workload: 8.2, agil: 8.6 },
+  clingy: { iq: 6.8, inst: 8.0, adapt: 7.0, work: 7.0, ei: 8.5, si: 7.0, dom: 4.5, prot: 4.5, neuro: 5.0, vocal: 4.0, soc_dog: 3.4, soc_human: 2.8, workload: 5.6, agil: 7.0 },
+  sighthound: { iq: 5.0, inst: 9.0, adapt: 5.2, work: 4.6, ei: 6.8, si: 5.8, dom: 3.5, prot: 3.0, neuro: 5.0, vocal: 3.0, soc_dog: 4.2, soc_human: 3.6, workload: 4.4, agil: 9.1 },
+  spitz: { iq: 5.8, inst: 7.8, adapt: 6.5, work: 5.5, ei: 8.0, si: 7.8, dom: 5.5, prot: 5.0, neuro: 5.0, vocal: 8.5, soc_dog: 6.8, soc_human: 5.4, workload: 7.4, agil: 7.3 },
+  terrier: { iq: 6.0, inst: 8.2, adapt: 7.0, work: 5.8, ei: 7.2, si: 7.0, dom: 6.5, prot: 4.5, neuro: 6.8, vocal: 7.0, soc_dog: 6.6, soc_human: 4.8, workload: 6.6, agil: 7.6 },
+  scenthound: { iq: 5.4, inst: 9.0, adapt: 6.8, work: 5.2, ei: 7.5, si: 7.2, dom: 4.0, prot: 3.5, neuro: 3.0, vocal: 8.0, soc_dog: 3.2, soc_human: 2.6, workload: 5.4, agil: 6.2 },
+  guardian: { iq: 7.2, inst: 8.5, adapt: 7.8, work: 7.4, ei: 7.5, si: 8.0, dom: 7.5, prot: 9.0, neuro: 5.0, vocal: 6.5, soc_dog: 7.6, soc_human: 7.2, workload: 7.8, agil: 5.0 },
+  giant: { iq: 5.8, inst: 7.5, adapt: 5.5, work: 5.5, ei: 8.5, si: 6.5, dom: 7.0, prot: 8.5, neuro: 3.5, vocal: 4.5, soc_dog: 4.8, soc_human: 4.2, workload: 4.6, agil: 3.2 },
+  small: { iq: 6.2, inst: 6.8, adapt: 6.5, work: 6.0, ei: 7.8, si: 6.2, dom: 5.5, prot: 3.5, neuro: 6.8, vocal: 7.5, soc_dog: 4.9, soc_human: 4.6, workload: 3.4, agil: 6.0 },
 };
 
 /** Known estimates for breeds outside Coren top 50 (tier 2 hints). */
@@ -1090,37 +1163,53 @@ const COREN_BREED_CATEGORY: Record<string, BreedCategory> = {
 /** Breed-specific behavioural overrides — breeds.ts and Coren canonical names. */
 const BEHAVIORAL_OVERRIDES: Record<
   string,
-  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal' | 'soc_dog' | 'soc_human' | 'workload'>>
+  Partial<Pick<IntelligenceScores, 'dom' | 'prot' | 'neuro' | 'vocal' | 'soc_dog' | 'soc_human' | 'workload' | 'agil'>>
 > = {
-  'German Shepherd': { dom: 7.5, prot: 9.2, workload: 8.8 },
-  'Doberman Pinscher': { dom: 7.2, prot: 9.0, workload: 8.2 },
-  Doberman: { dom: 7.2, prot: 9.0, workload: 8.2 },
-  Rottweiler: { dom: 8.0, prot: 9.5, workload: 7.6 },
-  'Belgian Malinois': { dom: 7.8, prot: 9.3, workload: 9.8 },
-  'Belgian Tervuren': { dom: 7.0, prot: 8.5, workload: 8.6 },
-  'Belgian Sheepdog': { dom: 7.0, prot: 8.5, workload: 8.6 },
-  Bullmastiff: { dom: 7.5, prot: 8.8, workload: 4.6 },
-  'Cane Corso': { dom: 8.0, prot: 9.2, workload: 7.4 },
-  Akita: { dom: 7.8, prot: 8.5, workload: 7.2 },
-  'Border Collie': { dom: 5.5, prot: 4.0, workload: 9.5 },
-  'Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.8, soc_human: 1.6, workload: 4.6 },
-  'Show Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.7, soc_human: 1.5, workload: 4.1 },
-  'Field Golden Retriever': { dom: 4.0, prot: 4.2, soc_dog: 3.4, soc_human: 2.8, workload: 8.0 },
-  'English Labrador Retriever': { dom: 3.6, prot: 3.8, soc_dog: 2.5, soc_human: 2.1, workload: 4.4 },
-  'American Labrador Retriever': { dom: 4.4, prot: 4.2, soc_dog: 4.6, soc_human: 3.6, workload: 7.9 },
-  'French Brittany': { dom: 3.6, prot: 3.8, soc_dog: 3.0, soc_human: 2.5, workload: 6.4 },
-  'American Brittany': { dom: 4.5, prot: 4.0, soc_dog: 4.5, soc_human: 3.4, workload: 8.1 },
+  'German Shepherd': { dom: 7.5, prot: 9.2, workload: 8.8, agil: 8.4 },
+  'Doberman Pinscher': { dom: 7.2, prot: 9.0, workload: 8.2, agil: 8.5 },
+  Doberman: { dom: 7.2, prot: 9.0, workload: 8.2, agil: 8.5 },
+  Rottweiler: { dom: 8.0, prot: 9.5, workload: 7.6, agil: 5.4 },
+  'Belgian Malinois': { dom: 7.8, prot: 9.3, workload: 9.8, agil: 9.7 },
+  'Belgian Tervuren': { dom: 7.0, prot: 8.5, workload: 8.6, agil: 9.1 },
+  'Belgian Sheepdog': { dom: 7.0, prot: 8.5, workload: 8.6, agil: 9.1 },
+  Bullmastiff: { dom: 7.5, prot: 8.8, workload: 4.6, agil: 3.4 },
+  'Cane Corso': { dom: 8.0, prot: 9.2, workload: 7.4, agil: 5.2 },
+  Akita: { dom: 7.8, prot: 8.5, workload: 7.2, agil: 6.0 },
+  'Border Collie': { dom: 5.5, prot: 4.0, workload: 9.5, agil: 9.8 },
+  Kelpie: { agil: 9.6 },
+  'Australian Shepherd': { agil: 9.1 },
+  'Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.8, soc_human: 1.6, workload: 4.6, agil: 6.4 },
+  'Show Golden Retriever': { dom: 3.5, prot: 4.0, soc_dog: 1.7, soc_human: 1.5, workload: 4.1, agil: 5.4 },
+  'Field Golden Retriever': { dom: 4.0, prot: 4.2, soc_dog: 3.4, soc_human: 2.8, workload: 8.0, agil: 8.3 },
+  'English Labrador Retriever': { dom: 3.6, prot: 3.8, soc_dog: 2.5, soc_human: 2.1, workload: 4.4, agil: 5.2 },
+  'American Labrador Retriever': { dom: 4.4, prot: 4.2, soc_dog: 4.6, soc_human: 3.6, workload: 7.9, agil: 8.1 },
+  'French Brittany': { dom: 3.6, prot: 3.8, soc_dog: 3.0, soc_human: 2.5, workload: 6.4, agil: 9.0 },
+  'American Brittany': { dom: 4.5, prot: 4.0, soc_dog: 4.5, soc_human: 3.4, workload: 8.1, agil: 9.4 },
+  'English Setter': { agil: 8.9 },
+  'Irish Setter': { agil: 8.8 },
+  'Gordon Setter': { agil: 8.4 },
+  Pointer: { agil: 9.2 },
+  'German Shorthaired Pointer': { agil: 9.1 },
+  'German Wirehaired Pointer': { agil: 8.7 },
+  Vizsla: { agil: 9.2 },
+  Weimaraner: { agil: 8.8 },
+  'English Springer Spaniel': { agil: 8.3 },
+  'Cocker Spaniel': { agil: 7.7 },
+  'Standard Poodle': { agil: 8.8 },
+  Papillon: { agil: 9.0 },
+  Whippet: { agil: 9.4 },
+  Greyhound: { agil: 9.2 },
   'Flat-Coated Retriever': { dom: 3.8, prot: 4.2 },
   Beagle: { dom: 4.5, prot: 3.5, vocal: 8.5 },
   'Siberian Husky': { dom: 6.0, prot: 4.5, vocal: 8.8 },
   'Great Dane': { dom: 5.5, prot: 6.5 },
   Chihuahua: { neuro: 7.5, vocal: 8.0 },
   'Toy Poodle': { neuro: 8.0, vocal: 6.5 },
-  'Miniature Poodle': { neuro: 7.0, vocal: 6.0 },
+  'Miniature Poodle': { neuro: 7.0, vocal: 6.0, agil: 8.7 },
   'Cavalier King Charles Spaniel': { neuro: 7.2, vocal: 5.5 },
-  'French Bulldog': { neuro: 6.5, vocal: 6.0 },
-  Pug: { neuro: 6.0, vocal: 5.5 },
-  'Jack Russell Terrier': { dom: 7.0, prot: 4.0, vocal: 7.5 },
+  'French Bulldog': { neuro: 6.5, vocal: 6.0, agil: 3.8 },
+  Pug: { neuro: 6.0, vocal: 5.5, agil: 3.3 },
+  'Jack Russell Terrier': { dom: 7.0, prot: 4.0, vocal: 7.5, agil: 8.8 },
   'Staffordshire Bull Terrier (Staffy)': { dom: 6.5, prot: 6.0 },
   'Anatolian Shepherd / Maremma': { dom: 7.5, prot: 9.5 },
   'Great Pyrenees (Pyrenean Mountain Dog)': { dom: 7.0, prot: 9.0 },
@@ -1131,8 +1220,8 @@ const BEHAVIORAL_OVERRIDES: Record<
   Schipperke: { vocal: 7.5 },
   'Yorkshire Terrier': { vocal: 8.5 },
   Pomeranian: { vocal: 8.0 },
-  'Basset Hound': { vocal: 8.5 },
-  Bulldog: { vocal: 3.5 },
+  'Basset Hound': { vocal: 8.5, agil: 2.9 },
+  Bulldog: { vocal: 3.5, agil: 2.4 },
   'Bulldog (British)': { vocal: 3.5 },
 };
 
@@ -1352,6 +1441,7 @@ function corenToFullScores(
     soc_dog: 0,
     soc_human: 0,
     workload: 0,
+    agil: 0,
   });
 }
 
@@ -2046,6 +2136,7 @@ function enrichBehavioralScores(
   let socDog = defaults.soc_dog;
   let socHuman = defaults.soc_human;
   let workload = defaults.workload;
+  let agil = defaults.agil;
   let hasDom = false;
   let hasProt = false;
   let hasNeuro = false;
@@ -2053,6 +2144,7 @@ function enrichBehavioralScores(
   let hasSocDog = false;
   let hasSocHuman = false;
   let hasWorkload = false;
+  let hasAgil = false;
 
   for (const name of lookupNames) {
     const override = BEHAVIORAL_OVERRIDES[name];
@@ -2084,6 +2176,10 @@ function enrichBehavioralScores(
     if (override.workload !== undefined) {
       workload = override.workload;
       hasWorkload = true;
+    }
+    if (override.agil !== undefined) {
+      agil = override.agil;
+      hasAgil = true;
     }
   }
 
@@ -2152,6 +2248,14 @@ function enrichBehavioralScores(
       0.08 * traitSignature
   );
 
+  const agilSignal = clampUnit(
+    0.34 * ((instBlend.chase ?? 0) + (instBlend.herding_eye ?? 0) * 0.9 - (instBlend.guard ?? 0) * 0.5) +
+      0.26 * -massCentered +
+      0.22 * ((scores.si + scores.inst - 14) / 4) +
+      0.10 * ((scores.work - 6.5) / 3) +
+      0.08 * traitSignature
+  );
+
   return {
     ...scores,
     dom: roundScore(dom + domSignal * (hasDom ? 0.04 : 0.28)),
@@ -2161,6 +2265,7 @@ function enrichBehavioralScores(
     soc_dog: roundScore(socDog + socDogSignal * (hasSocDog ? 0.04 : 0.35)),
     soc_human: roundScore(socHuman + socHumanSignal * (hasSocHuman ? 0.04 : 0.35)),
     workload: roundScore(workload + workloadSignal * (hasWorkload ? 0.05 : 0.45)),
+    agil: roundScore(agil + agilSignal * (hasAgil ? 0.05 : 0.48)),
   };
 }
 
@@ -2231,6 +2336,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           soc_dog: 0,
           soc_human: 0,
           workload: 0,
+          agil: 0,
         },
         0.04
       );
@@ -2258,6 +2364,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
           soc_dog: 0,
           soc_human: 0,
           workload: 0,
+          agil: 0,
         },
         0.04
       );
@@ -2281,6 +2388,7 @@ function resolveCorenScores(breedName: string): { scores: IntelligenceScores; so
     soc_dog: 0,
     soc_human: 0,
     workload: 0,
+    agil: 0,
   };
   const deltas = BREED_SCORE_DELTAS[breedName];
   if (deltas) cogScores = applyDeltas(cogScores, deltas);
@@ -2531,6 +2639,138 @@ function averageHumanSocialScores(
   return result;
 }
 
+const AGILITY_PATTERN_OVERRIDES: Record<string, Partial<Record<AgilityPattern, number>>> = {
+  'French Brittany': { point_crouch: 9.2, nimble_acrobatic: 8.6, endurance_trot: 7.4 },
+  'American Brittany': { point_crouch: 9.4, endurance_trot: 8.6, nimble_acrobatic: 8.4, burst_sprint: 8.0 },
+  'English Setter': { point_crouch: 9.3, endurance_trot: 8.2, burst_sprint: 7.6 },
+  'Irish Setter': { point_crouch: 9.0, burst_sprint: 8.2, endurance_trot: 8.0 },
+  'Gordon Setter': { point_crouch: 8.8, endurance_trot: 8.2 },
+  Pointer: { point_crouch: 9.5, burst_sprint: 8.8, endurance_trot: 8.4 },
+  'German Shorthaired Pointer': { point_crouch: 9.2, endurance_trot: 8.8, burst_sprint: 8.4 },
+  'German Wirehaired Pointer': { point_crouch: 8.9, endurance_trot: 8.6 },
+  Vizsla: { point_crouch: 9.1, burst_sprint: 8.6, nimble_acrobatic: 8.4 },
+  Weimaraner: { point_crouch: 8.8, burst_sprint: 8.4, endurance_trot: 8.2 },
+  'Border Collie': { point_crouch: 9.4, nimble_acrobatic: 9.8, burst_sprint: 8.6 },
+  Kelpie: { point_crouch: 9.0, nimble_acrobatic: 9.5, endurance_trot: 9.0 },
+  'NZ Heading Dog': { point_crouch: 9.3, nimble_acrobatic: 9.4, endurance_trot: 8.8 },
+  Koolie: { point_crouch: 8.8, nimble_acrobatic: 9.3, endurance_trot: 8.8 },
+  'Belgian Malinois': { nimble_acrobatic: 9.8, burst_sprint: 9.2, endurance_trot: 8.4 },
+  'Field Golden Retriever': { endurance_trot: 8.4, nimble_acrobatic: 7.8, burst_sprint: 7.2 },
+  'Show Golden Retriever': { heavy_grounded: 7.2, endurance_trot: 5.4 },
+  'English Labrador Retriever': { heavy_grounded: 7.4, endurance_trot: 5.2 },
+  'American Labrador Retriever': { endurance_trot: 8.3, burst_sprint: 7.6, nimble_acrobatic: 7.4 },
+  Whippet: { burst_sprint: 9.6, nimble_acrobatic: 8.6 },
+  Greyhound: { burst_sprint: 9.8, endurance_trot: 6.4 },
+};
+
+function buildAgilityScores(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass,
+  scores: IntelligenceScores,
+  instinctScores: Record<InstinctSubtype, number>
+): Record<AgilityPattern, number> {
+  const sig = getBreedDomainSignals(breedName, category);
+  const agil = scores.agil;
+  const isHeavyFrame =
+    sizeClass === 'giant' ||
+    category === 'giant' ||
+    category === 'guardian' ||
+    agil <= 4.5;
+
+  const base: Record<AgilityPattern, number> = {
+    point_crouch: roundScore(
+      2.0 +
+        (instinctScores.herding_eye - 3.0) * 0.62 +
+        (category === 'herding' ? 1.4 : 0) +
+        (agil - 6.0) * 0.35 +
+        sig.traitSignature * 0.08
+    ),
+    nimble_acrobatic: roundScore(
+      2.6 +
+        (agil - 4.5) * 0.72 +
+        (sizeClass === 'small' || sizeClass === 'medium' ? 0.9 : -0.4) +
+        (scores.si - 6.5) * 0.28 +
+        sig.traitSignature * 0.08
+    ),
+    burst_sprint: roundScore(
+      2.4 +
+        (instinctScores.chase - 4.0) * 0.68 +
+        (category === 'sighthound' ? 2.2 : 0) +
+        (agil - 5.5) * 0.45 +
+        sig.traitSignature * 0.08
+    ),
+    endurance_trot: roundScore(
+      2.8 +
+        (instinctScores.sled_endurance - 4.0) * 0.52 +
+        (instinctScores.scent - 4.0) * 0.34 +
+        (instinctScores.retrieve - 4.0) * 0.3 +
+        (agil - 5.0) * 0.32 +
+        sig.traitSignature * 0.08
+    ),
+    heavy_grounded: roundScore(
+      (isHeavyFrame ? 6.4 : 2.6) +
+        (7.5 - agil) * 0.75 +
+        (sizeClass === 'giant' ? 1.6 : sizeClass === 'large' ? 0.6 : -0.5) +
+        sig.traitSignature * 0.08
+    ),
+  };
+
+  const override = AGILITY_PATTERN_OVERRIDES[breedName];
+  if (override) {
+    for (const k of AGILITY_KEYS) {
+      if (override[k] !== undefined) base[k] = override[k]!;
+    }
+  }
+  return base;
+}
+
+function buildAgilitySegments(
+  agilityScores: Record<AgilityPattern, number>,
+  totalScore: number
+): TraitSegment[] {
+  const entries = (Object.entries(agilityScores) as [AgilityPattern, number][])
+    .filter(([key, val]) => {
+      if (totalScore <= 4.4) return key === 'heavy_grounded' || val >= 5.2;
+      return key !== 'heavy_grounded' && val >= 4.8;
+    })
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 3);
+
+  const chosen =
+    entries.length > 0
+      ? entries
+      : ([
+          [
+            totalScore <= 4.4 ? 'heavy_grounded' : 'endurance_trot',
+            totalScore <= 4.4 ? agilityScores.heavy_grounded : agilityScores.endurance_trot,
+          ],
+        ] as [AgilityPattern, number][]);
+
+  const weightSum = chosen.reduce((sum, [, val]) => sum + Math.max(0.1, val), 0) || 1;
+  return chosen.map(([key, val]) => {
+    const meta = agilityMetaByKey.get(key)!;
+    return {
+      key,
+      label: meta.label,
+      hue: meta.hue,
+      weight: Math.max(0.1, val) / weightSum,
+      score: totalScore,
+    };
+  });
+}
+
+function averageAgilityScores(
+  profiles: DogIntelligenceProfile[]
+): Record<AgilityPattern, number> {
+  const result = {} as Record<AgilityPattern, number>;
+  for (const key of AGILITY_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.agilityScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
+}
+
 function buildProfileForBreed(breedName: string, category: BreedCategory): DogIntelligenceProfile {
   const corenResolved = resolveCorenScores(breedName);
   const scores = corenResolved?.scores ?? estimateFromCategory(breedName, category);
@@ -2550,6 +2790,13 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     scores,
     instinctScores
   );
+  const agilityScores = buildAgilityScores(
+    breedName,
+    category,
+    sizeClass,
+    scores,
+    instinctScores
+  );
 
   return {
     breed: breedName,
@@ -2561,10 +2808,12 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     neuroScores: buildNeuroScores(breedName, category, sizeClass, scores, instinctScores),
     socialScores,
     humanSocialScores,
+    agilityScores,
     instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
     socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
     humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
+    agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
     source,
   };
 }
@@ -2825,6 +3074,7 @@ function buildNamedCrossProxyProfiles(
     const scores = averageScores(parentProfiles);
     const socialScores = averageSocialScores(parentProfiles);
     const humanSocialScores = averageHumanSocialScores(parentProfiles);
+    const agilityScores = averageAgilityScores(parentProfiles);
     proxies.push({
       breed: breed.name,
       breedKeys: [breed.name],
@@ -2835,10 +3085,12 @@ function buildNamedCrossProxyProfiles(
       neuroScores: averageNeuroScores(parentProfiles),
       socialScores,
       humanSocialScores,
+      agilityScores,
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
       neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
       socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
       humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
+      agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
       source: 'estimated',
     });
   }
@@ -2915,6 +3167,13 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         scores,
         instinctScores
       );
+      const agilityScores = buildAgilityScores(
+        entry.breed,
+        category,
+        sizeClass,
+        scores,
+        instinctScores
+      );
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
         breedKeys: [entry.breed],
@@ -2925,10 +3184,12 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         neuroScores: buildNeuroScores(entry.breed, category, sizeClass, scores, instinctScores),
         socialScores,
         humanSocialScores,
+        agilityScores,
         instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
         socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
         humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
+        agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
         source: 'coren',
       };
       seen.add(entry.breed);

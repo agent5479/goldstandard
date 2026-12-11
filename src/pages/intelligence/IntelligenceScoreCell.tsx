@@ -42,7 +42,13 @@ export default function IntelligenceScoreCell({
   const score = profile.scores[dimension];
   const extraClass = className ? ` ${className}` : '';
 
-  if (dimension === 'inst' || dimension === 'neuro' || dimension === 'soc_dog' || dimension === 'soc_human') {
+  if (
+    dimension === 'inst' ||
+    dimension === 'neuro' ||
+    dimension === 'soc_dog' ||
+    dimension === 'soc_human' ||
+    dimension === 'agil'
+  ) {
     const segments =
       dimension === 'inst'
         ? profile.instinctSegments
@@ -50,7 +56,9 @@ export default function IntelligenceScoreCell({
           ? profile.neuroSegments
           : dimension === 'soc_dog'
             ? profile.socialSegments
-            : profile.humanSocialSegments;
+            : dimension === 'soc_human'
+              ? profile.humanSocialSegments
+              : profile.agilitySegments;
     const kindLabel =
       dimension === 'inst'
         ? 'Instinct mix'
@@ -58,7 +66,9 @@ export default function IntelligenceScoreCell({
           ? 'Neurosis mix'
           : dimension === 'soc_dog'
             ? 'Dog-social mix'
-            : 'Human-social mix';
+            : dimension === 'soc_human'
+              ? 'Human-social mix'
+              : 'Agility & movement mix';
 
     const showTooltip = (
       e: MouseEvent<HTMLTableCellElement> | FocusEvent<HTMLTableCellElement>

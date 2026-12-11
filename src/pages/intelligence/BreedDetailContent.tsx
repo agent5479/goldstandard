@@ -443,6 +443,14 @@ function buildDimensionJustification(
         : s.workload >= 4.5
           ? 'Medium maintenance — steady daily walks, routine boundaries, and moderate enrichment.'
           : 'Low maintenance — lower daily tasking demand and easier household off-switch.';
+    case 'agil': {
+      const topStyle = profile.agilitySegments[0]?.label.toLowerCase() ?? 'movement control';
+      return s.agil >= 8.0
+        ? `High-speed, coordinated athlete led by ${topStyle} (${s.agil.toFixed(2)}/10).`
+        : s.agil >= 5.5
+          ? `Balanced physical coordination (${topStyle}) suited to steady terrain.`
+          : `Heavy or grounded frame (${topStyle}) — built for steadiness rather than burst speed.`;
+    }
   }
 }
 

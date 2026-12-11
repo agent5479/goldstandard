@@ -15,7 +15,7 @@ export default function IntelligencePage() {
     <>
       <Seo
         title="Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard"
-        description="Compare 170+ dog breeds across 13 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, line splits, and mix explorer."
+        description="Compare 170+ dog breeds across 14 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and mix explorer."
         keywords="dog breed analysis, dog breed intelligence, dog social friction, dog daily workload maintenance, Stanley Coren dog IQ, English vs American Labrador, Show vs Field Golden Retriever, French vs American Brittany, mixed breed temperament NZ"
         path="/intelligence"
         bodyClass="page-intelligence"
@@ -24,7 +24,7 @@ export default function IntelligencePage() {
           path: '/intelligence',
           title: 'Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard',
           description:
-            'Compare 170+ dog breeds across 13 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, line splits, and probabilistic mix explorer.',
+            'Compare 170+ dog breeds across 14 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and probabilistic mix explorer.',
           applicationName: 'Gold Standard Breed Analysis',
         })}
       />

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
+  AGIL_HUE,
   INTELLIGENCE_DIMENSIONS,
   DOM_HUE,
   isTraitTypedDimension,
@@ -39,6 +40,7 @@ function dimensionHue(key: IntelligenceDimension): string {
   if (key === 'soc_dog') return SOCIAL_DOG_HUE;
   if (key === 'soc_human') return SOCIAL_HUMAN_HUE;
   if (key === 'workload') return WORKLOAD_HUE;
+  if (key === 'agil') return AGIL_HUE;
   return INTELLIGENCE_DIMENSIONS.find((d) => d.key === key)?.color ?? '#888888';
 }
 
