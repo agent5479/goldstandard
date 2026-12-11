@@ -13,7 +13,7 @@ const TOOL_LINKS = [
 ] as const;
 
 /** Sticky site header with mobile menu toggle (port of nav.js). */
-export default function SiteHeader() {
+export default function SiteHeader({ pageTitle }: { pageTitle?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -70,6 +70,10 @@ export default function SiteHeader() {
   return (
     <header className={`site-header${open ? ' is-open' : ''}`} data-site-header ref={headerRef}>
       <HeaderBrandMark onClick={close} />
+      <div className="site-header-mobile-title" aria-hidden="true">
+        <span className="site-header-mobile-brand">Gold Standard Dog Training</span>
+        {pageTitle && <span className="site-header-mobile-page">{pageTitle}</span>}
+      </div>
       <button
         className="menu-toggle"
         type="button"

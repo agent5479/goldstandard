@@ -28,7 +28,7 @@ export default function IntelligencePage() {
           applicationName: 'Gold Standard Breed Analysis',
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Breed analysis" />
 
       <BreedDetailTipProvider>
       <section className="intelligence-section intelligence-section--top" id="breed-rankings">
