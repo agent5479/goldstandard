@@ -767,27 +767,6 @@ export default function BreedIntelligenceTable() {
             : 'Dog breeds ranked across ten dimensions. Click any breed row to open temperament details in the side panel; tick a row checkbox to pin it to the top for comparison.'}
         </h2>
 
-        <div className="intelligence-controls">
-          <input
-            type="text"
-            className="intelligence-search"
-            placeholder="Search breed…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search breeds"
-          />
-          {pinned.size > 0 && (
-            <span className="intelligence-pin-count">
-              {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
-            </span>
-          )}
-          {pinned.size > 0 && (
-            <button type="button" className="intelligence-clear-btn" onClick={clearPins}>
-              Clear pins
-            </button>
-          )}
-        </div>
-
         <IntelligenceTableFilters
           includedFilters={activeFilters}
           excludedFilters={excludedFilters}
@@ -816,6 +795,27 @@ export default function BreedIntelligenceTable() {
         />
 
         <TraitColumnLegend dimension={activeLegendDimension} />
+
+        <div className="intelligence-controls">
+          <input
+            type="text"
+            className="intelligence-search"
+            placeholder="Search breed…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search breeds"
+          />
+          {pinned.size > 0 && (
+            <span className="intelligence-pin-count">
+              {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
+            </span>
+          )}
+          {pinned.size > 0 && (
+            <button type="button" className="intelligence-clear-btn" onClick={clearPins}>
+              Clear pins
+            </button>
+          )}
+        </div>
 
         <p className="intelligence-results-summary intelligence-results-summary--above-table">
           Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}

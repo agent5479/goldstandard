@@ -5445,10 +5445,6 @@ body.exam-feedback-open { overflow: hidden; }
 
 .exam-feedback-link:hover { text-decoration: underline; }
 
-.site-header-mobile-title {
-  display: none;
-}
-
 @media (max-width: 700px) {
   .exam-main { padding: 2rem 1.25rem 4rem; }
   .exam-track-cards { grid-template-columns: 1fr; }
@@ -8380,10 +8376,6 @@ body.page-intelligence {
   .intelligence-breed-detail-card-grid {
     grid-template-columns: 1fr;
   }
-}
-
-.site-header-mobile-title {
-  display: none;
 }
 
 @media (max-width: 700px) {
