@@ -939,28 +939,20 @@ export const INTELLIGENCE_DIMENSIONS: {
       'Composite obedience/working intelligence — how quickly the breed typically learns commands and performs in structured training. Top-tier breeds are ranked from Stanley Coren\'s research.',
   },
   {
-    key: 'inst',
-    label: 'Instinctive',
-    shortLabel: 'Inst',
-    color: '#8BC45A',
-    description:
-      'Innate talent for the work the breed was developed for — bar colour shows instinct type (herding eye, chase, scent, guard, etc.); vividness shows strength (1–10). Not the same as protectiveness.',
-  },
-  {
-    key: 'adapt',
-    label: 'Adaptive',
-    shortLabel: 'Adapt',
-    color: '#4DB892',
-    description:
-      'Problem-solving and learning from experience without step-by-step instruction — figuring out puzzles, reading new situations, and generalising lessons on their own.',
-  },
-  {
     key: 'work',
     label: 'Working & obedience',
     shortLabel: 'Work',
     color: '#D99A45',
     description:
       'Responsiveness to handler direction during structured training — repetition learning, command reliability, and willingness to work cooperatively with a person.',
+  },
+  {
+    key: 'adapt',
+    label: 'Self-learning',
+    shortLabel: 'Learn',
+    color: '#4DB892',
+    description:
+      'Independent learning and problem-solving without step-by-step instruction — figuring out puzzles, reading new situations, and generalising lessons on their own (distinct from command obedience IQ).',
   },
   {
     key: 'ei',
@@ -979,6 +971,30 @@ export const INTELLIGENCE_DIMENSIONS: {
       'Awareness of surroundings, distances, and object positions — navigation, visual memory, and spatial problem-solving in the environment.',
   },
   {
+    key: 'agil',
+    label: 'Agility & coordination',
+    shortLabel: 'Agil',
+    color: AGIL_HUE,
+    description:
+      'Physical speed, proprioceptive coordination, and controlled-movement poise (10 = lightning-fast, nimble, or prone-pointing precision; 1 = heavy-boned, low-agility structure). Hover cells to inspect movement styles.',
+  },
+  {
+    key: 'inst',
+    label: 'Instinct intensity',
+    shortLabel: 'Instinct',
+    color: '#8BC45A',
+    description:
+      'Strength of innate drive for the work the breed was developed for — bar colour shows instinct type (herding eye, chase, scent, guard, etc.); vividness shows intensity (1–10). Not the same as protectiveness.',
+  },
+  {
+    key: 'workload',
+    label: 'Daily workload',
+    shortLabel: 'Workload',
+    color: WORKLOAD_HUE,
+    description:
+      'Daily tasking, exercise, and handler responsibility required (10 = high-maintenance working engine needing daily jobs; 1 = low-maintenance companion with an easy off-switch).',
+  },
+  {
     key: 'dom',
     label: 'Dominance',
     shortLabel: 'Dom',
@@ -992,23 +1008,7 @@ export const INTELLIGENCE_DIMENSIONS: {
     shortLabel: 'Prot',
     color: PROT_HUE,
     description:
-      'Drive to guard household, territory, or family — alertness to strangers and vigilance. Bar vividness shows strength. Distinct from guard instinct talent in the Inst column.',
-  },
-  {
-    key: 'neuro',
-    label: 'Potential neuroticism',
-    shortLabel: 'Neur',
-    color: NEURO_HUE,
-    description:
-      'Estimated baseline propensity for stress-looping — red bar segments show which patterns tend to express (separation, hyper-vigilance, handler-sensitivity, etc.); vividness shows strength. Handler-attuned breeds may present higher anxiety than the baseline when structure or warmth is inconsistent. Not a label for any individual dog.',
-  },
-  {
-    key: 'vocal',
-    label: 'Vocal / barking',
-    shortLabel: 'Vocal',
-    color: VOCAL_HUE,
-    description:
-      'Typical vocal output — alert barking, baying, yapping, or habitual noise. Bar vividness shows how vocal the breed type tends to be; upbringing and structure strongly shape expression.',
+      'Drive to guard household, territory, or family — alertness to strangers and vigilance. Bar vividness shows strength. Distinct from guard instinct talent in the Instinct column.',
   },
   {
     key: 'soc_dog',
@@ -1027,20 +1027,20 @@ export const INTELLIGENCE_DIMENSIONS: {
       'Propensity for human-directed social friction (10 = stranger suspicion, door guarding, handling sensitivity, or heavy jumping/herding; 1 = warm, easygoing tolerance with visitors).',
   },
   {
-    key: 'workload',
-    label: 'Daily workload',
-    shortLabel: 'Workload',
-    color: WORKLOAD_HUE,
+    key: 'neuro',
+    label: 'Potential neuroticism',
+    shortLabel: 'Neur',
+    color: NEURO_HUE,
     description:
-      'Daily tasking, exercise, and handler responsibility required (10 = high-maintenance working engine needing daily jobs; 1 = low-maintenance companion with an easy off-switch).',
+      'Estimated baseline propensity for stress-looping — red bar segments show which patterns tend to express (separation, hyper-vigilance, handler-sensitivity, etc.); vividness shows strength. Handler-attuned breeds may present higher anxiety than the baseline when structure or warmth is inconsistent. Not a label for any individual dog.',
   },
   {
-    key: 'agil',
-    label: 'Agility & coordination',
-    shortLabel: 'Agil',
-    color: AGIL_HUE,
+    key: 'vocal',
+    label: 'Vocal / barking',
+    shortLabel: 'Vocal',
+    color: VOCAL_HUE,
     description:
-      'Physical speed, proprioceptive coordination, and controlled-movement poise (10 = lightning-fast, nimble, or prone-pointing precision; 1 = heavy-boned, low-agility structure). Hover or click column to inspect movement styles.',
+      'Typical vocal output — alert barking, baying, yapping, or habitual noise. Bar vividness shows how vocal the breed type tends to be; upbringing and structure strongly shape expression.',
   },
 ];
 
