@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
+  getRiskLevel,
   INTELLIGENCE_DIMENSIONS,
+  RISK_FACTOR_META,
   type DogIntelligenceProfile,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
@@ -324,6 +326,38 @@ export default function PinnedComparisonStrip({
                   </div>
                 </div>
               )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="intelligence-compare-extra" aria-label="Training currency and risk watchouts">
+        {activeBreeds.map((p) => {
+          const topCurrencies = p.currencySegments
+            .slice(0, 2)
+            .map((s) => `${s.label} (${Math.round(s.weight * 100)}%)`)
+            .join(' · ');
+          const elevatedRisks = RISK_FACTOR_META.filter(
+            (r) => getRiskLevel(p.riskScores[r.key]) !== 'low'
+          ).sort((a, b) => p.riskScores[b.key] - p.riskScores[a.key]);
+          return (
+            <div key={`extra-${p.breed}`} className="intelligence-compare-extra-row">
+              <strong className="intelligence-compare-extra-breed">{p.breed}</strong>
+              <span className="intelligence-compare-extra-line">
+                <strong>Reward:</strong> {topCurrencies}
+              </span>
+              <span className="intelligence-compare-extra-line">
+                <strong>Watchouts:</strong>{' '}
+                {elevatedRisks.length > 0
+                  ? elevatedRisks
+                      .slice(0, 3)
+                      .map(
+                        (r) =>
+                          `${r.label} (${getRiskLevel(p.riskScores[r.key]) === 'high' ? 'High' : 'Mod'})`
+                      )
+                      .join(', ')
+                  : 'Low baseline across major risks'}
+              </span>
             </div>
           );
         })}

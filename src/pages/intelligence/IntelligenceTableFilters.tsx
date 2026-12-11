@@ -7,7 +7,9 @@ import {
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   NEURO_PATTERN_META,
+  RISK_FACTOR_META,
   SOCIAL_PATTERN_META,
+  TRAINING_CURRENCY_META,
   WORKLOAD_TIER_META,
   type AgilityPattern,
   type DogIntelligenceProfile,
@@ -15,7 +17,9 @@ import {
   type InstinctSubtype,
   type IntelligenceDimension,
   type NeuroPattern,
+  type RiskFactor,
   type SocialPattern,
+  type TrainingCurrency,
   type TraitSegment,
   type WorkloadTier,
 } from '../../data/dogIntelligence';
@@ -34,6 +38,8 @@ export type AgilityFilterKey = `agil:${AgilityPattern}`;
 export type WorkloadFilterKey = `workload:${WorkloadTier}`;
 export type DogSocialFilterKey = `soc_dog:${SocialPattern}`;
 export type HumanSocialFilterKey = `soc_human:${HumanSocialPattern}`;
+export type CurrencyFilterKey = `currency:${TrainingCurrency}`;
+export type RiskFilterKey = `risk:${RiskFactor}`;
 export type DimensionFilterKey = `dim:${IntelligenceDimension}`;
 export type TraitFilterKey =
   | InstinctFilterKey
@@ -42,6 +48,8 @@ export type TraitFilterKey =
   | WorkloadFilterKey
   | DogSocialFilterKey
   | HumanSocialFilterKey
+  | CurrencyFilterKey
+  | RiskFilterKey
   | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
 export type TableFilterKey = TraitFilterKey | SizeFilterKey;
@@ -170,6 +178,18 @@ export function matchesSingleTraitFilter(
       ) || (profile.humanSocialScores[key] ?? 0) >= 6.5
     );
   }
+  if (filter.startsWith('currency:')) {
+    const key = filter.slice(9) as TrainingCurrency;
+    return (
+      profile.currencySegments.some(
+        (seg) => seg.key === key && seg.weight >= 0.22
+      ) || (profile.currencyScores[key] ?? 0) >= 7.5
+    );
+  }
+  if (filter.startsWith('risk:')) {
+    const key = filter.slice(5) as RiskFactor;
+    return (profile.riskScores[key] ?? 0) >= 6.5;
+  }
 
   const key = filter.slice(4) as IntelligenceDimension;
   return profile.scores[key] >= getDimensionFilterMinScore(key);
@@ -207,6 +227,12 @@ export function getTraitFilterScore(
   if (trait.startsWith('soc_human:')) {
     return profile.humanSocialScores[trait.slice(10) as HumanSocialPattern] ?? 0;
   }
+  if (trait.startsWith('currency:')) {
+    return profile.currencyScores[trait.slice(9) as TrainingCurrency] ?? 0;
+  }
+  if (trait.startsWith('risk:')) {
+    return profile.riskScores[trait.slice(5) as RiskFactor] ?? 0;
+  }
   return profile.scores[trait.slice(4) as IntelligenceDimension] ?? 0;
 }
 
@@ -238,7 +264,7 @@ export function buildSelectedAgilitySplit(
 
 export interface TraitFilterMeta {
   trait: TraitFilterKey;
-  kind: 'inst' | 'neuro' | 'agil' | 'workload' | 'soc_dog' | 'soc_human' | 'dim';
+  kind: 'inst' | 'neuro' | 'agil' | 'workload' | 'soc_dog' | 'soc_human' | 'currency' | 'risk' | 'dim';
   label: string;
   rankLabel: string;
   hue: string;
@@ -318,6 +344,32 @@ export function getTraitFilterMeta(trait: TraitFilterKey): TraitFilterMeta | nul
       ? {
           trait,
           kind: 'soc_human',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
+  }
+  if (trait.startsWith('currency:')) {
+    const meta = TRAINING_CURRENCY_META.find((m) => m.key === trait.slice(9));
+    return meta
+      ? {
+          trait,
+          kind: 'currency',
+          label: meta.label,
+          rankLabel: meta.label,
+          hue: meta.hue,
+          description: meta.description,
+        }
+      : null;
+  }
+  if (trait.startsWith('risk:')) {
+    const meta = RISK_FACTOR_META.find((m) => m.key === trait.slice(5));
+    return meta
+      ? {
+          trait,
+          kind: 'risk',
           label: meta.label,
           rankLabel: meta.label,
           hue: meta.hue,
@@ -417,10 +469,12 @@ export default function IntelligenceTableFilters({
   onClearAll,
 }: IntelligenceTableFiltersProps) {
   const [openDrawer, setOpenDrawer] = useState<
-    null | 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human'
+    null | 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human' | 'currency' | 'risk'
   >(null);
 
-  const toggleDrawer = (id: 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human') => {
+  const toggleDrawer = (
+    id: 'agil' | 'workload' | 'neuro' | 'soc_dog' | 'soc_human' | 'currency' | 'risk'
+  ) => {
     setOpenDrawer((prev) => (prev === id ? null : id));
   };
 
@@ -452,6 +506,8 @@ export default function IntelligenceTableFilters({
   const neuroCounts = countPrefixStates('neuro:', includedFilters, excludedFilters);
   const dogSocialCounts = countPrefixStates('soc_dog:', includedFilters, excludedFilters);
   const humanSocialCounts = countPrefixStates('soc_human:', includedFilters, excludedFilters);
+  const currencyCounts = countPrefixStates('currency:', includedFilters, excludedFilters);
+  const riskCounts = countPrefixStates('risk:', includedFilters, excludedFilters);
 
   const renderDrawerCount = (counts: { inc: number; exc: number }) => {
     if (counts.inc === 0 && counts.exc === 0) return null;
@@ -623,6 +679,26 @@ export default function IntelligenceTableFilters({
               {renderDrawerCount(humanSocialCounts)}
               <span aria-hidden="true">{openDrawer === 'soc_human' ? '▴' : '▾'}</span>
             </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'currency' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'currency'}
+              onClick={() => toggleDrawer('currency')}
+            >
+              <span>Training currency</span>
+              {renderDrawerCount(currencyCounts)}
+              <span aria-hidden="true">{openDrawer === 'currency' ? '▴' : '▾'}</span>
+            </button>
+            <button
+              type="button"
+              className={`intelligence-filter-more-btn intelligence-stress-exclude-btn${openDrawer === 'risk' ? ' is-open' : ''}`}
+              aria-expanded={openDrawer === 'risk'}
+              onClick={() => toggleDrawer('risk')}
+            >
+              <span>Risk watchouts</span>
+              {renderDrawerCount(riskCounts)}
+              <span aria-hidden="true">{openDrawer === 'risk' ? '▴' : '▾'}</span>
+            </button>
           </div>
 
           {openDrawer === 'agil' && (
@@ -722,6 +798,52 @@ export default function IntelligenceTableFilters({
               <div className="intelligence-filter-badges">
                 {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
                   const key = `soc_human:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'currency' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Training currency filters">
+              <div className="intelligence-filter-badges">
+                {TRAINING_CURRENCY_META.map((meta) => {
+                  const key = `currency:${meta.key}` as TraitFilterKey;
+                  const orderInfo = traitOrderMap.get(key);
+                  return (
+                    <IntelligenceFilterBadge
+                      key={key}
+                      label={meta.label}
+                      color={meta.hue}
+                      description={meta.description}
+                      filterState={getBadgeState(key)}
+                      orderNumber={orderInfo?.orderNumber}
+                      orderRole={orderInfo?.orderRole}
+                      onToggle={() => onCycleFilter(key)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {openDrawer === 'risk' && (
+            <div className="intelligence-stress-exclude-drawer" role="group" aria-label="Risk watchout filters">
+              <div className="intelligence-filter-badges">
+                {RISK_FACTOR_META.map((meta) => {
+                  const key = `risk:${meta.key}` as TraitFilterKey;
                   const orderInfo = traitOrderMap.get(key);
                   return (
                     <IntelligenceFilterBadge

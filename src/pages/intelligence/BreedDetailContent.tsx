@@ -5,12 +5,15 @@ import { breedCategories } from '../../data/breeds';
 import {
   findIntelligenceByBreedName,
   getNeuroPatternSignals,
+  getRiskLevel,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   INTELLIGENCE_DIMENSIONS,
   NEURO_PATTERN_META,
+  RISK_FACTOR_META,
   scoreBoundsFor,
   SOCIAL_PATTERN_META,
+  TRAINING_CURRENCY_META,
   type DogIntelligenceProfile,
   type HumanSocialPattern,
   type NeuroPattern,
@@ -606,6 +609,84 @@ function VocalCard({ vocalScore }: { vocalScore: number }) {
   );
 }
 
+function TrainingCurrencyCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const sortedCurrencies = [...TRAINING_CURRENCY_META].sort(
+    (a, b) => profile.currencyScores[b.key] - profile.currencyScores[a.key]
+  );
+
+  return (
+    <DetailCard title="🎁 Reward &amp; training mechanism">
+      <div className="intelligence-currency-bar" role="img" aria-label="Top training currencies">
+        {profile.currencySegments.map((seg) => (
+          <div
+            key={String(seg.key)}
+            className="intelligence-currency-seg"
+            style={{ flex: seg.weight, backgroundColor: seg.hue }}
+            title={`${seg.label}: ${Math.round(seg.weight * 100)}%`}
+          />
+        ))}
+      </div>
+      <ul className="intelligence-segment-breakdown">
+        {profile.currencySegments.map((seg) => (
+          <li key={String(seg.key)} className="intelligence-segment-breakdown-item">
+            <span
+              className="intelligence-trait-legend-swatch"
+              style={{ backgroundColor: seg.hue }}
+              aria-hidden="true"
+            />
+            <span>
+              {seg.label} <strong>{Math.round(seg.weight * 100)}%</strong>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="intelligence-currency-tip">{profile.currencyTip}</p>
+      <ul className="intelligence-instinct-all-list" aria-label="All training currencies">
+        {sortedCurrencies.map((meta) => {
+          const val = profile.currencyScores[meta.key];
+          return (
+            <li key={meta.key} className="intelligence-instinct-all-row">
+              <span className="intelligence-instinct-all-label">{meta.label}</span>
+              <span className="intelligence-instinct-all-track" aria-hidden="true">
+                <span
+                  className="intelligence-instinct-all-fill"
+                  style={{ width: `${val * 10}%`, background: meta.hue }}
+                />
+              </span>
+              <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </DetailCard>
+  );
+}
+
+function RiskWatchlistCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const sortedRisks = [...RISK_FACTOR_META].sort(
+    (a, b) => profile.riskScores[b.key] - profile.riskScores[a.key]
+  );
+
+  return (
+    <DetailCard title="⚠️ Household &amp; field risk factors">
+      <ul className="intelligence-risk-list" aria-label="Risk factors">
+        {sortedRisks.map((meta) => {
+          const score = profile.riskScores[meta.key];
+          const level = getRiskLevel(score);
+          return (
+            <li key={meta.key} className="intelligence-risk-row" title={meta.description}>
+              <span className="intelligence-risk-label">{meta.label}</span>
+              <span className={`intelligence-risk-pill is-${level}`}>
+                {level === 'high' ? 'High' : level === 'moderate' ? 'Moderate' : 'Low'} ({score.toFixed(1)})
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </DetailCard>
+  );
+}
+
 function BreedDetailCardGrid({
   breedName,
   breedKeys,
@@ -703,6 +784,10 @@ function BreedDetailCardGrid({
           breedName={breed.name}
         />
       )}
+
+      {intelligenceProfile && <TrainingCurrencyCard profile={intelligenceProfile} />}
+
+      {intelligenceProfile && <RiskWatchlistCard profile={intelligenceProfile} />}
 
       <StressCard
         segments={intelligenceProfile?.neuroSegments ?? []}

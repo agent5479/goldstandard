@@ -5780,6 +5780,96 @@ body.page-intelligence {
   font-weight: 700;
 }
 
+.intelligence-currency-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.intelligence-currency-seg {
+  height: 100%;
+}
+
+.intelligence-currency-tip {
+  font-size: 0.78rem;
+  color: var(--light-text);
+  margin: 0.45rem 0 0.65rem;
+  line-height: 1.45;
+}
+
+.intelligence-risk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.intelligence-risk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.intelligence-risk-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.intelligence-risk-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.intelligence-risk-pill.is-high {
+  background: rgba(220, 38, 38, 0.12);
+  color: #991b1b;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+}
+
+.intelligence-risk-pill.is-moderate {
+  background: rgba(217, 119, 6, 0.12);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.intelligence-risk-pill.is-low {
+  background: rgba(45, 74, 45, 0.08);
+  color: var(--forest);
+  border: 1px solid rgba(45, 74, 45, 0.2);
+}
+
+.intelligence-compare-extra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.intelligence-compare-extra-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  font-size: 0.74rem;
+  color: var(--light-text);
+}
+
+.intelligence-compare-extra-breed {
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
 .intelligence-filter-badge-check--order {
   width: auto;
   min-width: 16px;

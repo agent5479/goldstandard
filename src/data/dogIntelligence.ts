@@ -72,8 +72,29 @@ export type AgilityPattern =
   | 'endurance_trot'
   | 'heavy_grounded';
 
+export type TrainingCurrency =
+  | 'food'
+  | 'access'
+  | 'affection'
+  | 'play_retrieve'
+  | 'job_task'
+  | 'space_relief';
+
+export type RiskFactor =
+  | 'wandering'
+  | 'scavenging'
+  | 'wildlife'
+  | 'chewing'
+  | 'possession';
+
 export interface TraitSegment {
-  key: InstinctSubtype | NeuroPattern | SocialPattern | HumanSocialPattern | AgilityPattern;
+  key:
+    | InstinctSubtype
+    | NeuroPattern
+    | SocialPattern
+    | HumanSocialPattern
+    | AgilityPattern
+    | TrainingCurrency;
   label: string;
   hue: string;
   weight: number;
@@ -178,6 +199,112 @@ export const AGILITY_PATTERN_META: {
 
 const agilityMetaByKey = new Map(AGILITY_PATTERN_META.map((m) => [m.key, m]));
 const AGILITY_KEYS: AgilityPattern[] = AGILITY_PATTERN_META.map((m) => m.key);
+
+export const TRAINING_CURRENCY_META: {
+  key: TrainingCurrency;
+  label: string;
+  hue: string;
+  description: string;
+}[] = [
+  {
+    key: 'food',
+    label: 'Food / bait',
+    hue: '#D97706',
+    description:
+      'High appetite for kibble or high-value treats — easy early luring, though drops off if over-fed or when scent/prey spikes.',
+  },
+  {
+    key: 'access',
+    label: 'Access / freedom',
+    hue: '#0D9488',
+    description:
+      'Doors, gates, earned sniff breaks, and off-leash release — often out-competes treats when environmental arousal is high.',
+  },
+  {
+    key: 'affection',
+    label: 'Affection / praise',
+    hue: '#E11D48',
+    description:
+      'Warm physical contact and calm social approval — high leverage, and means cold withdrawal or harsh tone hits harder.',
+  },
+  {
+    key: 'play_retrieve',
+    label: 'Play / retrieve',
+    hue: '#2563EB',
+    description:
+      'Tug, ball, dummy retrieve, or chase games — turns high drive into an instant reward-and-reset loop.',
+  },
+  {
+    key: 'job_task',
+    label: 'Job / tasking',
+    hue: '#4F46E5',
+    description:
+      'Carrying, herding, scenting, or structured problem-solving — the work itself is the primary dopamine hit.',
+  },
+  {
+    key: 'space_relief',
+    label: 'Space / relief',
+    hue: '#64748B',
+    description:
+      'Backing off, giving distance, or ending a drill early — vital for guarded or independent dogs who find forced affection aversive.',
+  },
+];
+
+const currencyMetaByKey = new Map(TRAINING_CURRENCY_META.map((m) => [m.key, m]));
+const CURRENCY_KEYS: TrainingCurrency[] = TRAINING_CURRENCY_META.map((m) => m.key);
+
+export const RISK_FACTOR_META: {
+  key: RiskFactor;
+  label: string;
+  hue: string;
+  description: string;
+}[] = [
+  {
+    key: 'wandering',
+    label: 'Wandering / escape',
+    hue: '#D97706',
+    description:
+      'Fence-jumping, digging out, door-dashing, or disappearing on scent/trail if gates and recall are lax.',
+  },
+  {
+    key: 'scavenging',
+    label: 'Scavenging / poison',
+    hue: '#B45309',
+    description:
+      'Experimental eating of rubbish, beach carcasses, 1080/rodent baits, or socks/objects (foreign-body risk).',
+  },
+  {
+    key: 'wildlife',
+    label: 'Wildlife / stock chase',
+    hue: '#DC2626',
+    description:
+      'Predatory chase or attack risk toward native birds, kiwi, penguins/seals, sheep, poultry, or neighbourhood cats.',
+  },
+  {
+    key: 'chewing',
+    label: 'Chewing / destruction',
+    hue: '#9333EA',
+    description:
+      'Furniture, skirting-board, or yard destruction when under-tasked, bored, or left alone.',
+  },
+  {
+    key: 'possession',
+    label: 'Possession / guarding',
+    hue: '#475569',
+    description:
+      'Guarding stolen items, high-value chews, food bowls, or resting spots.',
+  },
+];
+
+export const RISK_KEYS: RiskFactor[] = RISK_FACTOR_META.map((m) => m.key);
+
+export type RiskLevel = 'high' | 'moderate' | 'low';
+
+export function getRiskLevel(score: number): RiskLevel {
+  if (score >= 7.0) return 'high';
+  if (score >= 5.0) return 'moderate';
+  return 'low';
+}
 
 export type WorkloadTier = 'high' | 'medium' | 'low';
 
@@ -784,11 +911,15 @@ export interface DogIntelligenceProfile {
   socialScores: Record<SocialPattern, number>;
   humanSocialScores: Record<HumanSocialPattern, number>;
   agilityScores: Record<AgilityPattern, number>;
+  currencyScores: Record<TrainingCurrency, number>;
+  riskScores: Record<RiskFactor, number>;
   instinctSegments: TraitSegment[];
   neuroSegments: TraitSegment[];
   socialSegments: TraitSegment[];
   humanSocialSegments: TraitSegment[];
   agilitySegments: TraitSegment[];
+  currencySegments: TraitSegment[];
+  currencyTip: string;
   source: 'coren' | 'estimated';
 }
 
@@ -2771,6 +2902,244 @@ function averageAgilityScores(
   return result;
 }
 
+const CURRENCY_OVERRIDES: Record<string, Partial<Record<TrainingCurrency, number>>> = {
+  'Show Golden Retriever': { food: 8.6, affection: 9.0, play_retrieve: 6.8, access: 5.5 },
+  'Field Golden Retriever': { play_retrieve: 9.4, job_task: 8.8, food: 8.2, affection: 8.0, access: 7.4 },
+  'English Labrador Retriever': { food: 9.5, affection: 8.4, play_retrieve: 7.6 },
+  'American Labrador Retriever': { play_retrieve: 9.4, food: 8.8, job_task: 8.4, access: 7.4 },
+  'French Brittany': { affection: 8.8, job_task: 8.4, food: 7.6, access: 7.8 },
+  'American Brittany': { access: 8.8, job_task: 8.6, play_retrieve: 7.8, food: 7.2 },
+  'Border Collie': { job_task: 9.7, access: 8.6, play_retrieve: 8.2, food: 6.0 },
+  Kelpie: { job_task: 9.6, access: 8.8, play_retrieve: 7.8, food: 5.8 },
+  'Belgian Malinois': { play_retrieve: 9.7, job_task: 9.5, food: 8.2, access: 7.8 },
+  'Siberian Husky': { access: 9.4, space_relief: 7.6, job_task: 7.8, food: 5.2, affection: 4.5 },
+  'Alaskan Malamute': { access: 8.8, space_relief: 7.8, food: 6.8, affection: 4.8 },
+  Beagle: { food: 9.4, access: 8.2, affection: 6.8 },
+  'Basset Hound': { food: 9.2, access: 7.4, affection: 7.2 },
+  Greyhound: { space_relief: 8.4, access: 7.8, food: 6.4, affection: 6.8 },
+  Whippet: { access: 8.2, play_retrieve: 7.6, affection: 7.6, food: 7.2, space_relief: 7.2 },
+  'Shiba Inu': { space_relief: 9.0, access: 8.4, food: 6.4, affection: 3.8 },
+  'Anatolian Shepherd / Maremma': { space_relief: 9.2, access: 7.6, food: 5.4, affection: 4.0 },
+  'Cavalier King Charles Spaniel': { affection: 9.4, food: 8.4, space_relief: 4.0 },
+  'Jack Russell Terrier': { play_retrieve: 8.6, access: 8.8, food: 7.8 },
+};
+
+function buildCurrencyScores(
+  breedName: string,
+  category: BreedCategory,
+  scores: IntelligenceScores,
+  instinctScores: Record<InstinctSubtype, number>
+): Record<TrainingCurrency, number> {
+  const sig = getBreedDomainSignals(breedName, category);
+  const base: Record<TrainingCurrency, number> = {
+    food: roundScore(
+      (category === 'clingy' || category === 'scenthound' || category === 'small' ? 7.8 : 6.4) +
+        (instinctScores.retrieve - 5) * 0.22 +
+        (instinctScores.scent - 5) * 0.25 -
+        (category === 'sighthound' || category === 'spitz' ? 0.9 : 0) +
+        sig.traitSignature * 0.08
+    ),
+    access: roundScore(
+      5.4 +
+        (scores.inst - 7) * 0.45 +
+        (instinctScores.chase + instinctScores.scent + instinctScores.sled_endurance - 14) * 0.16 +
+        (category === 'spitz' || category === 'sighthound' || category === 'terrier' ? 1.2 : 0) +
+        sig.traitSignature * 0.08
+    ),
+    affection: roundScore(
+      4.2 +
+        (scores.ei - 6.5) * 0.72 +
+        (instinctScores.companion - 5) * 0.34 -
+        (scores.dom - 5.5) * 0.22 +
+        sig.traitSignature * 0.08
+    ),
+    play_retrieve: roundScore(
+      3.6 +
+        (instinctScores.retrieve - 4) * 0.56 +
+        (instinctScores.chase - 4) * 0.32 +
+        (scores.agil - 6) * 0.25 +
+        sig.traitSignature * 0.08
+    ),
+    job_task: roundScore(
+      3.4 +
+        (scores.work - 5.5) * 0.58 +
+        (instinctScores.herding_eye + instinctScores.guard + instinctScores.sled_endurance - 11) * 0.18 +
+        (scores.workload - 5.5) * 0.34 +
+        sig.traitSignature * 0.08
+    ),
+    space_relief: roundScore(
+      3.2 +
+        sig.sens.social_stranger * 0.95 +
+        sig.sens.touch_handling * 0.65 +
+        (category === 'guardian' || category === 'sighthound' || category === 'spitz' ? 1.5 : 0) -
+        (instinctScores.companion - 6) * 0.25 +
+        sig.traitSignature * 0.08
+    ),
+  };
+
+  const override = CURRENCY_OVERRIDES[breedName];
+  if (override) {
+    for (const k of CURRENCY_KEYS) {
+      if (override[k] !== undefined) base[k] = override[k]!;
+    }
+  }
+  return base;
+}
+
+function buildCurrencySegments(
+  currencyScores: Record<TrainingCurrency, number>
+): TraitSegment[] {
+  const chosen = (Object.entries(currencyScores) as [TrainingCurrency, number][])
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 3);
+  const weightSum = chosen.reduce((sum, [, val]) => sum + Math.max(0.1, val), 0) || 1;
+  const topScore = chosen[0]?.[1] ?? 7;
+  return chosen.map(([key, val]) => {
+    const meta = currencyMetaByKey.get(key)!;
+    return {
+      key,
+      label: meta.label,
+      hue: meta.hue,
+      weight: Math.max(0.1, val) / weightSum,
+      score: topScore,
+    };
+  });
+}
+
+function buildCurrencyMechanismTip(
+  currencyScores: Record<TrainingCurrency, number>,
+  instinctScores: Record<InstinctSubtype, number>
+): string {
+  const sorted = (Object.entries(currencyScores) as [TrainingCurrency, number][]).sort(
+    ([, a], [, b]) => b - a
+  );
+  const top = sorted[0]?.[0] ?? 'food';
+  const second = sorted[1]?.[0] ?? 'affection';
+
+  if (top === 'food' && instinctScores.scent >= 8) {
+    return 'High food drive indoors, but treats drop off once nose locks on scent — pair high-value bait with earned sniff access.';
+  }
+  if (top === 'access') {
+    return 'Doors, gates, and freedom to explore out-rank kibble. Gate-manners and earned release are your strongest levers.';
+  }
+  if (top === 'space_relief') {
+    return 'Respect distance and end reps early on success — nagging or forced petting erodes trust faster than food builds it.';
+  }
+  if (top === 'play_retrieve') {
+    return 'Toy, tug, or retrieve out-performs static food drills. Use short play bursts to reward calm impulse control.';
+  }
+  if (top === 'job_task') {
+    return 'Give a clear functional job (carrying, tracking, heelwork) — repetition without purpose leads to self-tasking.';
+  }
+  if (top === 'affection' && second === 'food') {
+    return 'Warm social approval plus food works reliably; keep tone calm and matter-of-fact so sensitivity stays productive.';
+  }
+  const topLabel = currencyMetaByKey.get(top)?.label.toLowerCase() ?? 'food';
+  const secondLabel = currencyMetaByKey.get(second)?.label.toLowerCase() ?? 'access';
+  return `Lead with ${topLabel} backed by ${secondLabel}; avoid drilling past mental saturation.`;
+}
+
+function averageCurrencyScores(
+  profiles: DogIntelligenceProfile[]
+): Record<TrainingCurrency, number> {
+  const result = {} as Record<TrainingCurrency, number>;
+  for (const key of CURRENCY_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.currencyScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
+}
+
+const RISK_OVERRIDES: Record<string, Partial<Record<RiskFactor, number>>> = {
+  'Siberian Husky': { wandering: 9.6, wildlife: 8.8, chewing: 8.2, scavenging: 6.4 },
+  'Alaskan Malamute': { wandering: 8.8, wildlife: 8.6, chewing: 7.6, possession: 7.2 },
+  Beagle: { wandering: 9.0, scavenging: 9.4, chewing: 6.4, wildlife: 6.6 },
+  'Basset Hound': { wandering: 7.8, scavenging: 8.8, possession: 6.2 },
+  'English Labrador Retriever': { scavenging: 9.4, chewing: 6.6, wandering: 3.8, wildlife: 3.6 },
+  'American Labrador Retriever': { scavenging: 9.2, chewing: 8.0, wildlife: 5.4, wandering: 5.2 },
+  'Show Golden Retriever': { scavenging: 8.4, chewing: 5.4, wandering: 3.2, wildlife: 3.0 },
+  'Field Golden Retriever': { scavenging: 8.6, chewing: 8.2, wildlife: 5.4, wandering: 5.0 },
+  'French Brittany': { wildlife: 6.8, wandering: 5.4, chewing: 5.0, scavenging: 6.2 },
+  'American Brittany': { wildlife: 8.0, wandering: 7.4, chewing: 7.2, scavenging: 6.8 },
+  Greyhound: { wildlife: 9.2, wandering: 7.6, chewing: 3.8, scavenging: 5.4 },
+  Whippet: { wildlife: 8.8, wandering: 7.0, chewing: 4.2, scavenging: 5.6 },
+  'Jack Russell Terrier': { wildlife: 8.8, wandering: 8.2, chewing: 7.4, possession: 6.6 },
+  'Belgian Malinois': { chewing: 8.8, wildlife: 7.4, possession: 7.0, wandering: 5.4 },
+  'Border Collie': { chewing: 7.0, wildlife: 6.2, wandering: 5.0, scavenging: 4.6 },
+  'Cocker Spaniel': { possession: 7.6, scavenging: 7.4, wildlife: 5.8 },
+  Dachshund: { scavenging: 7.6, wildlife: 7.4, possession: 7.2, wandering: 6.2 },
+  'Cavalier King Charles Spaniel': { scavenging: 6.8, wandering: 4.2, wildlife: 3.2, chewing: 3.4, possession: 3.6 },
+};
+
+function buildRiskScores(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass,
+  scores: IntelligenceScores,
+  instinctScores: Record<InstinctSubtype, number>
+): Record<RiskFactor, number> {
+  const sig = getBreedDomainSignals(breedName, category);
+  const base: Record<RiskFactor, number> = {
+    wandering: roundScore(
+      2.6 +
+        (instinctScores.scent - 4) * 0.45 +
+        (instinctScores.sled_endurance - 4) * 0.42 +
+        (instinctScores.chase - 4) * 0.28 +
+        (category === 'spitz' || category === 'scenthound' ? 1.4 : 0) -
+        (instinctScores.companion - 6) * 0.25 +
+        sig.traitSignature * 0.08
+    ),
+    scavenging: roundScore(
+      3.4 +
+        (instinctScores.scent - 4) * 0.44 +
+        (instinctScores.retrieve - 4) * 0.34 +
+        (category === 'clingy' || category === 'scenthound' ? 1.2 : 0) +
+        sig.traitSignature * 0.08
+    ),
+    wildlife: roundScore(
+      2.4 +
+        (instinctScores.chase - 3.5) * 0.58 +
+        (instinctScores.hunt_dig - 3.5) * 0.38 +
+        (category === 'sighthound' || category === 'terrier' ? 1.2 : 0) +
+        sig.traitSignature * 0.08
+    ),
+    chewing: roundScore(
+      2.4 +
+        (scores.workload - 4.5) * 0.56 +
+        (scores.neuro - 5) * 0.25 +
+        (instinctScores.hunt_dig - 4) * 0.24 -
+        (sizeClass === 'toy' ? 0.8 : 0) +
+        sig.traitSignature * 0.08
+    ),
+    possession: roundScore(
+      2.4 +
+        (scores.dom - 4.5) * 0.48 +
+        (scores.soc_dog - 4.5) * 0.34 +
+        (instinctScores.guard - 4) * 0.28 +
+        sig.traitSignature * 0.08
+    ),
+  };
+
+  const override = RISK_OVERRIDES[breedName];
+  if (override) {
+    for (const k of RISK_KEYS) {
+      if (override[k] !== undefined) base[k] = override[k]!;
+    }
+  }
+  return base;
+}
+
+function averageRiskScores(
+  profiles: DogIntelligenceProfile[]
+): Record<RiskFactor, number> {
+  const result = {} as Record<RiskFactor, number>;
+  for (const key of RISK_KEYS) {
+    const avg = profiles.reduce((sum, p) => sum + p.riskScores[key], 0) / profiles.length;
+    result[key] = roundScore(avg);
+  }
+  return result;
+}
+
 function buildProfileForBreed(breedName: string, category: BreedCategory): DogIntelligenceProfile {
   const corenResolved = resolveCorenScores(breedName);
   const scores = corenResolved?.scores ?? estimateFromCategory(breedName, category);
@@ -2797,6 +3166,8 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     scores,
     instinctScores
   );
+  const currencyScores = buildCurrencyScores(breedName, category, scores, instinctScores);
+  const riskScores = buildRiskScores(breedName, category, sizeClass, scores, instinctScores);
 
   return {
     breed: breedName,
@@ -2809,11 +3180,15 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     socialScores,
     humanSocialScores,
     agilityScores,
+    currencyScores,
+    riskScores,
     instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
     socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
     humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
     agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
+    currencySegments: buildCurrencySegments(currencyScores),
+    currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
     source,
   };
 }
@@ -3075,22 +3450,29 @@ function buildNamedCrossProxyProfiles(
     const socialScores = averageSocialScores(parentProfiles);
     const humanSocialScores = averageHumanSocialScores(parentProfiles);
     const agilityScores = averageAgilityScores(parentProfiles);
+    const currencyScores = averageCurrencyScores(parentProfiles);
+    const riskScores = averageRiskScores(parentProfiles);
+    const instinctScores = averageInstinctScores(parentProfiles);
     proxies.push({
       breed: breed.name,
       breedKeys: [breed.name],
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
       scores,
-      instinctScores: averageInstinctScores(parentProfiles),
+      instinctScores,
       neuroScores: averageNeuroScores(parentProfiles),
       socialScores,
       humanSocialScores,
       agilityScores,
+      currencyScores,
+      riskScores,
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
       neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
       socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
       humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
       agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
+      currencySegments: buildCurrencySegments(currencyScores),
+      currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
       source: 'estimated',
     });
   }
@@ -3174,6 +3556,8 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         scores,
         instinctScores
       );
+      const currencyScores = buildCurrencyScores(entry.breed, category, scores, instinctScores);
+      const riskScores = buildRiskScores(entry.breed, category, sizeClass, scores, instinctScores);
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
         breedKeys: [entry.breed],
@@ -3185,11 +3569,15 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         socialScores,
         humanSocialScores,
         agilityScores,
+        currencyScores,
+        riskScores,
         instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
         socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
         humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
         agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
+        currencySegments: buildCurrencySegments(currencyScores),
+        currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
         source: 'coren',
       };
       seen.add(entry.breed);
