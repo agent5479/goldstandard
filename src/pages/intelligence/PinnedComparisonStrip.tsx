@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
+  DIMENSION_ICONS,
   getRiskLevel,
   INTELLIGENCE_DIMENSIONS,
   RISK_FACTOR_META,
   type DogIntelligenceProfile,
-  type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { computeMixIntelligence } from '../../utils/intelligenceMix';
 import MongrelWalkthroughModal from './MongrelWalkthroughModal';
@@ -28,23 +28,6 @@ const BREED_COMPARE_PALETTE = [
   '#7c3aed',
   '#0d9488',
 ];
-
-const DIMENSION_ICONS: Record<IntelligenceDimension, string> = {
-  iq: '🧠',
-  inst: '🎯',
-  adapt: '🧩',
-  work: '⚡',
-  ei: '💛',
-  si: '🤝',
-  dom: '👑',
-  prot: '🛡️',
-  neuro: '🌀',
-  vocal: '🗣️',
-  soc_dog: '🐕',
-  soc_human: '🧑',
-  workload: '🏋️',
-  agil: '💨',
-};
 
 function getMongrelFractions(
   breeds: DogIntelligenceProfile[],

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AGILITY_PATTERN_META,
   COGNITIVE_DIMENSIONS,
+  DIMENSION_ICONS,
   getWorkloadTier,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
@@ -882,6 +883,7 @@ export default function IntelligenceTableFilters({
                   label={dim.label}
                   shortLabel={dim.shortLabel}
                   color={dim.color}
+                  icon={DIMENSION_ICONS[dim.key]}
                   active={!hasActiveSubTrait && dim.key === activeDimension}
                   onSelect={() => onSelectDimension(dim.key)}
                 />

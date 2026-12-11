@@ -1046,6 +1046,23 @@ export const INTELLIGENCE_DIMENSIONS: {
 
 export const INTELLIGENCE_DIMENSION_KEYS = INTELLIGENCE_DIMENSIONS.map((d) => d.key);
 
+export const DIMENSION_ICONS: Record<IntelligenceDimension, string> = {
+  iq: '🧠',
+  work: '⚡',
+  adapt: '🧩',
+  ei: '💛',
+  si: '🧭',
+  agil: '💨',
+  inst: '🎯',
+  workload: '🏋️',
+  dom: '👑',
+  prot: '🛡️',
+  soc_dog: '🐕',
+  soc_human: '🧑',
+  neuro: '🌀',
+  vocal: '🗣️',
+};
+
 /** Named crosses excluded from the main rankings table — use the mix explorer instead. */
 export const NAMED_CROSS_BREEDS = new Set([
   'Labradoodle / Groodle',
