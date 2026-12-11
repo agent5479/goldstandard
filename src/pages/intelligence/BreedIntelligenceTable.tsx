@@ -657,14 +657,6 @@ export default function BreedIntelligenceTable() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search breeds"
           />
-          <label className="intelligence-mongrel-toggle">
-            <input
-              type="checkbox"
-              checked={isMongrelMode}
-              onChange={(e) => handleToggleMongrelMode(e.target.checked)}
-            />
-            <span>Are you investigating a mongrel?</span>
-          </label>
           {pinned.size > 0 && (
             <span className="intelligence-pin-count">
               {isMongrelMode ? `${pinned.size}/4 pinned` : `${pinned.size} pinned`}
