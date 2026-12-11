@@ -203,3 +203,69 @@ export function getInstinctFilterIcon(instinct: InstinctSubtype, color: string):
       );
   }
 }
+
+const SPECIALIST_FILTER_SYMBOLS: Record<string, string> = {
+  // Agility & movement
+  'agil:point_crouch': '🎯',
+  'agil:nimble_acrobatic': '🤸',
+  'agil:burst_sprint': '⚡',
+  'agil:endurance_trot': '🐾',
+  'agil:heavy_grounded': '🪨',
+  // Maintenance tier
+  'workload:high': '🔥',
+  'workload:medium': '⚖️',
+  'workload:low': '🛋️',
+  // Neuroticism / stress
+  'neuro:separation': '🚪',
+  'neuro:hyper_vigilant': '👀',
+  'neuro:handler_sensitive': '🫧',
+  'neuro:anxious_attachment': '🫂',
+  'neuro:fixation_loop': '🔁',
+  'neuro:frenetic_arousal': '🌪️',
+  'neuro:frustration_reactive': '😤',
+  'neuro:barrier_frustration': '🚧',
+  'neuro:territorial_vigilance': '🏡',
+  'neuro:noise_reactive': '🔊',
+  'neuro:fear_reactive': '🫣',
+  // Dog-social friction
+  'soc_dog:soft_tolerance': '🕊️',
+  'soc_dog:rough_play': '🤼',
+  'soc_dog:shoulder_barging': '💥',
+  'soc_dog:clumsy_exuberance': '🎈',
+  'soc_dog:mounting_humping': '⬆️',
+  'soc_dog:eye_lock_stare': '👁️',
+  'soc_dog:herding_nip': '🤏',
+  'soc_dog:resource_space_guard': '🦴',
+  'soc_dog:same_sex_friction': '⚔️',
+  // Human-social friction
+  'soc_human:soft_handler_openness': '🤝',
+  'soc_human:jumping_barging': '🦘',
+  'soc_human:demanding_attention': '📢',
+  'soc_human:stranger_aloofness': '🧊',
+  'soc_human:territorial_barrier': '🚧',
+  'soc_human:handling_sensitivity': '✋',
+  'soc_human:herding_crowd_control': '🐑',
+  // Training currency
+  'currency:food': '🍖',
+  'currency:access': '🔓',
+  'currency:affection': '❤️',
+  'currency:play_retrieve': '🎾',
+  'currency:job_task': '📋',
+  'currency:space_relief': '🌬️',
+  // Risk watchouts
+  'risk:wandering': '🧭',
+  'risk:scavenging': '☠️',
+  'risk:wildlife': '🦅',
+  'risk:chewing': '🪑',
+  'risk:possession': '🦴',
+};
+
+export function getSpecialistFilterIcon(filterKey: string): ReactNode {
+  const sym = SPECIALIST_FILTER_SYMBOLS[filterKey];
+  if (!sym) return undefined;
+  return (
+    <span className="intelligence-filter-badge-emoji" aria-hidden="true">
+      {sym}
+    </span>
+  );
+}

@@ -31,7 +31,11 @@ import IntelligenceFilterBadge, {
   type FilterBadgeState,
   type FilterOrderRole,
 } from './IntelligenceFilterBadge';
-import { getInstinctFilterIcon, getSizeFilterIcon } from './IntelligenceFilterIcons';
+import {
+  getInstinctFilterIcon,
+  getSizeFilterIcon,
+  getSpecialistFilterIcon,
+} from './IntelligenceFilterIcons';
 
 export type InstinctFilterKey = `inst:${InstinctSubtype}`;
 export type NeuroFilterKey = `neuro:${NeuroPattern}`;
@@ -636,7 +640,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'agil'}
               onClick={() => toggleDrawer('agil')}
             >
-              <span>Agility &amp; movement</span>
+              <span>💨 Agility &amp; movement</span>
               {renderDrawerCount(agilCounts)}
               <span aria-hidden="true">{openDrawer === 'agil' ? '▴' : '▾'}</span>
             </button>
@@ -646,7 +650,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'workload'}
               onClick={() => toggleDrawer('workload')}
             >
-              <span>Maintenance tier</span>
+              <span>🏋️ Maintenance tier</span>
               {renderDrawerCount(workloadCounts)}
               <span aria-hidden="true">{openDrawer === 'workload' ? '▴' : '▾'}</span>
             </button>
@@ -656,7 +660,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'neuro'}
               onClick={() => toggleDrawer('neuro')}
             >
-              <span>Neuroticism / stress</span>
+              <span>🌀 Neuroticism / stress</span>
               {renderDrawerCount(neuroCounts)}
               <span aria-hidden="true">{openDrawer === 'neuro' ? '▴' : '▾'}</span>
             </button>
@@ -666,7 +670,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'soc_dog'}
               onClick={() => toggleDrawer('soc_dog')}
             >
-              <span>Dog-social friction</span>
+              <span>🐕 Dog-social friction</span>
               {renderDrawerCount(dogSocialCounts)}
               <span aria-hidden="true">{openDrawer === 'soc_dog' ? '▴' : '▾'}</span>
             </button>
@@ -676,7 +680,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'soc_human'}
               onClick={() => toggleDrawer('soc_human')}
             >
-              <span>Human-social friction</span>
+              <span>🧑 Human-social friction</span>
               {renderDrawerCount(humanSocialCounts)}
               <span aria-hidden="true">{openDrawer === 'soc_human' ? '▴' : '▾'}</span>
             </button>
@@ -686,7 +690,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'currency'}
               onClick={() => toggleDrawer('currency')}
             >
-              <span>Training currency</span>
+              <span>🎁 Training currency</span>
               {renderDrawerCount(currencyCounts)}
               <span aria-hidden="true">{openDrawer === 'currency' ? '▴' : '▾'}</span>
             </button>
@@ -696,7 +700,7 @@ export default function IntelligenceTableFilters({
               aria-expanded={openDrawer === 'risk'}
               onClick={() => toggleDrawer('risk')}
             >
-              <span>Risk watchouts</span>
+              <span>⚠️ Risk watchouts</span>
               {renderDrawerCount(riskCounts)}
               <span aria-hidden="true">{openDrawer === 'risk' ? '▴' : '▾'}</span>
             </button>
@@ -714,6 +718,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -737,6 +742,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -760,6 +766,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -783,6 +790,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -806,6 +814,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -829,6 +838,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
@@ -852,6 +862,7 @@ export default function IntelligenceTableFilters({
                       label={meta.label}
                       color={meta.hue}
                       description={meta.description}
+                      icon={getSpecialistFilterIcon(key)}
                       filterState={getBadgeState(key)}
                       orderNumber={orderInfo?.orderNumber}
                       orderRole={orderInfo?.orderRole}
