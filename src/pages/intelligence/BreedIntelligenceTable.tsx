@@ -620,15 +620,13 @@ export default function BreedIntelligenceTable() {
       (rankDimension === 'inst' ||
         rankDimension === 'neuro' ||
         rankDimension === 'soc_dog' ||
-        rankDimension === 'soc_human' ||
-        rankDimension === 'agil')
+        rankDimension === 'soc_human')
       ? rankDimension
       : null
     : highlightedDimension === 'inst' ||
         highlightedDimension === 'neuro' ||
         highlightedDimension === 'soc_dog' ||
-        highlightedDimension === 'soc_human' ||
-        highlightedDimension === 'agil'
+        highlightedDimension === 'soc_human'
       ? highlightedDimension
       : null;
 

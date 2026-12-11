@@ -434,8 +434,8 @@ export default function IntelligenceTableFilters({
             >
               <span>
                 {showAgilityRequisites
-                  ? 'Hide agility requisites'
-                  : 'Agility requisites (hunter / field filter)'}
+                  ? 'Hide agility requisites & key'
+                  : 'Agility requisites & key (hunter / field filter)'}
               </span>
               {activeAgilityCount > 0 && (
                 <span className="intelligence-stress-exclude-count">{activeAgilityCount} active</span>
