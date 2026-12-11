@@ -1,15 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  AGIL_HUE,
   dogIntelligenceProfiles,
   INTELLIGENCE_DIMENSIONS,
+  type AgilityPattern,
   type DogIntelligenceProfile,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { INTELLIGENCE_NARROW_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
-import IntelligenceBar from './IntelligenceBar';
+import IntelligenceBar, { getSegmentCellStyleForDimension } from './IntelligenceBar';
 import IntelligenceColumnHeader from './IntelligenceColumnHeader';
 import IntelligenceTableFilters, {
+  buildSelectedAgilitySplit,
   getTraitFilterMeta,
   getTraitFilterScore,
   isTraitFilterKey,
@@ -331,8 +334,25 @@ function DesktopBreedTable({
           <span className="intelligence-breed-label">{profile.breed}</span>
         </td>
         {selectedSubTraits.map((subTrait) => {
-          const subTraitScore = getTraitFilterScore(profile, subTrait.trait);
           const isOrdering = !activeSortDim && orderingSubTraitKey === subTrait.trait;
+          if (subTrait.agilityKeys && subTrait.agilityKeys.length >= 2) {
+            const split = buildSelectedAgilitySplit(profile, subTrait.agilityKeys);
+            return (
+              <td
+                key={`subtrait-cell-${subTrait.trait}`}
+                className={`intelligence-score-cell intelligence-score-cell--segments${isOrdering ? ' is-sorted-col' : ''}`}
+                style={getSegmentCellStyleForDimension(split.segments, 'agil')}
+              >
+                <IntelligenceBar
+                  mode="segments"
+                  segments={split.segments}
+                  value={split.score}
+                  dimension="agil"
+                />
+              </td>
+            );
+          }
+          const subTraitScore = getTraitFilterScore(profile, subTrait.trait);
           return (
             <td
               key={`subtrait-cell-${subTrait.trait}`}
@@ -458,22 +478,46 @@ export default function BreedIntelligenceTable() {
     [orderingTrait]
   );
 
+  const selectedAgilityKeys = useMemo(
+    () =>
+      traitFilters
+        .filter((t) => t.startsWith('agil:'))
+        .map((t) => t.slice(5) as AgilityPattern),
+    [traitFilters]
+  );
+
   const selectedSubTraits: ActiveSubTraitDisplay[] = useMemo(() => {
     const out: ActiveSubTraitDisplay[] = [];
+    let addedMultiAgility = false;
     for (const trait of traitFilters) {
       const meta = getTraitFilterMeta(trait);
-      if (meta && meta.kind !== 'dim') {
+      if (!meta || meta.kind === 'dim') continue;
+      if (meta.kind === 'agil' && selectedAgilityKeys.length >= 2) {
+        if (addedMultiAgility) continue;
+        addedMultiAgility = true;
+        const labels = selectedAgilityKeys
+          .map((k) => getTraitFilterMeta(`agil:${k}`)?.label ?? k)
+          .join(' + ');
         out.push({
-          trait: meta.trait,
-          label: meta.label,
-          shortLabel: meta.label,
-          hue: meta.hue,
-          description: meta.description,
+          trait: `agil:${selectedAgilityKeys[0]}`,
+          label: 'Agility requisites',
+          shortLabel: 'Agil req',
+          hue: AGIL_HUE,
+          description: `Split view across selected agility requisites: ${labels}.`,
+          agilityKeys: selectedAgilityKeys,
         });
+        continue;
       }
+      out.push({
+        trait: meta.trait,
+        label: meta.label,
+        shortLabel: meta.label,
+        hue: meta.hue,
+        description: meta.description,
+      });
     }
     return out;
-  }, [traitFilters]);
+  }, [traitFilters, selectedAgilityKeys]);
 
   const rankByTraitFilter =
     Boolean(orderingMeta) &&
@@ -482,6 +526,19 @@ export default function BreedIntelligenceTable() {
 
   const activeSubTrait: ActiveSubTraitDisplay | null = useMemo(() => {
     if (!rankByTraitFilter || !orderingMeta || orderingMeta.kind === 'dim') return null;
+    if (orderingMeta.kind === 'agil' && selectedAgilityKeys.length >= 2) {
+      const labels = selectedAgilityKeys
+        .map((k) => getTraitFilterMeta(`agil:${k}`)?.label ?? k)
+        .join(' + ');
+      return {
+        trait: orderingMeta.trait,
+        label: labels,
+        shortLabel: 'Agil req',
+        hue: AGIL_HUE,
+        description: `Combined score & split colouring for: ${labels}.`,
+        agilityKeys: selectedAgilityKeys,
+      };
+    }
     return {
       trait: orderingMeta.trait,
       label: orderingMeta.rankLabel,
@@ -489,17 +546,24 @@ export default function BreedIntelligenceTable() {
       hue: orderingMeta.hue,
       description: orderingMeta.description,
     };
-  }, [rankByTraitFilter, orderingMeta]);
+  }, [rankByTraitFilter, orderingMeta, selectedAgilityKeys]);
 
   const orderingSubTraitKey: TraitFilterKey | null =
     rankByTraitFilter && orderingMeta && orderingMeta.kind !== 'dim'
-      ? orderingMeta.trait
+      ? orderingMeta.kind === 'agil' && selectedAgilityKeys.length >= 2
+        ? `agil:${selectedAgilityKeys[0]}`
+        : orderingMeta.trait
       : null;
 
   const rankLabelOverride = useMemo(() => {
     if (!rankByTraitFilter || !orderingMeta || orderingMeta.kind === 'dim') return null;
+    if (orderingMeta.kind === 'agil' && selectedAgilityKeys.length >= 2) {
+      return selectedAgilityKeys
+        .map((k) => getTraitFilterMeta(`agil:${k}`)?.label ?? k)
+        .join(' + ');
+    }
     return orderingMeta.rankLabel;
-  }, [rankByTraitFilter, orderingMeta]);
+  }, [rankByTraitFilter, orderingMeta, selectedAgilityKeys]);
 
   const rankDimension: IntelligenceDimension = isNarrow
     ? rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
@@ -534,13 +598,19 @@ export default function BreedIntelligenceTable() {
 
   const rankMap = useMemo(() => {
     if (rankByTraitFilter && orderingMeta && orderingMeta.kind !== 'dim') {
+      if (orderingMeta.kind === 'agil' && selectedAgilityKeys.length >= 2) {
+        return computeRanksByScorer(
+          (p) => buildSelectedAgilitySplit(p, selectedAgilityKeys).score,
+          filteredByBadges
+        );
+      }
       return computeRanksByScorer(
         (p) => getTraitFilterScore(p, orderingMeta.trait),
         filteredByBadges
       );
     }
     return computeDimensionRanks(rankDimension, filteredByBadges);
-  }, [rankByTraitFilter, orderingMeta, rankDimension, filteredByBadges]);
+  }, [rankByTraitFilter, orderingMeta, rankDimension, filteredByBadges, selectedAgilityKeys]);
   const getRank = (breed: string) => rankMap.get(breed) ?? 0;
 
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {

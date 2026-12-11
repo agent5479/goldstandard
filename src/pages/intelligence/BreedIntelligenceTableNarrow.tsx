@@ -1,14 +1,19 @@
 import type { ReactNode } from 'react';
 import {
   INTELLIGENCE_DIMENSIONS,
+  type AgilityPattern,
   type DogIntelligenceProfile,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
-import IntelligenceBar from './IntelligenceBar';
+import IntelligenceBar, { getSegmentCellStyleForDimension } from './IntelligenceBar';
 import IntelligenceColumnHeader from './IntelligenceColumnHeader';
 import IntelligenceScoreCell from './IntelligenceScoreCell';
-import { getTraitFilterScore, type TraitFilterKey } from './IntelligenceTableFilters';
+import {
+  buildSelectedAgilitySplit,
+  getTraitFilterScore,
+  type TraitFilterKey,
+} from './IntelligenceTableFilters';
 import BreedDetailSheet from './BreedDetailSheet';
 
 type SortKey = IntelligenceDimension | 'rank' | null;
@@ -19,6 +24,7 @@ export interface ActiveSubTraitDisplay {
   shortLabel: string;
   hue: string;
   description: string;
+  agilityKeys?: readonly AgilityPattern[];
 }
 
 interface BreedIntelligenceTableNarrowProps {
@@ -82,7 +88,24 @@ function renderNarrowRow(
           {profile.breed}
         </button>
       </td>
-      {activeSubTrait && subTraitVal !== undefined ? (
+      {activeSubTrait && activeSubTrait.agilityKeys && activeSubTrait.agilityKeys.length >= 2 ? (
+        (() => {
+          const split = buildSelectedAgilitySplit(profile, activeSubTrait.agilityKeys);
+          return (
+            <td
+              className="intelligence-score-cell intelligence-score-cell--segments"
+              style={getSegmentCellStyleForDimension(split.segments, 'agil')}
+            >
+              <IntelligenceBar
+                mode="segments"
+                segments={split.segments}
+                value={split.score}
+                dimension="agil"
+              />
+            </td>
+          );
+        })()
+      ) : activeSubTrait && subTraitVal !== undefined ? (
         <td
           className="intelligence-score-cell"
           style={{

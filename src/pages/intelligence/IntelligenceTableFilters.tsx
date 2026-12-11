@@ -13,6 +13,7 @@ import {
   type InstinctSubtype,
   type IntelligenceDimension,
   type NeuroPattern,
+  type TraitSegment,
 } from '../../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
 import { COGNITIVE_GREEN_HUE } from '../../utils/scoreSpectrum';
@@ -98,7 +99,7 @@ export function splitTableFilters(
   return {
     sizeFilters,
     traitFilters,
-    filteringTraits: traitFilters.slice(0, -1),
+    filteringTraits: traitFilters,
     orderingTrait: traitFilters[traitFilters.length - 1],
   };
 }
@@ -162,6 +163,32 @@ export function getTraitFilterScore(
   }
   const key = trait.slice(4) as IntelligenceDimension;
   return profile.scores[key] ?? 0;
+}
+
+export function buildSelectedAgilitySplit(
+  profile: DogIntelligenceProfile,
+  agilityKeys: readonly AgilityPattern[]
+): { score: number; segments: TraitSegment[] } {
+  const scores = agilityKeys.map((key) => ({
+    key,
+    val: profile.agilityScores[key] ?? 0,
+    meta: AGILITY_PATTERN_META.find((m) => m.key === key),
+  }));
+  const avgScore =
+    scores.length > 0
+      ? Math.round((scores.reduce((sum, s) => sum + s.val, 0) / scores.length) * 100) / 100
+      : 0;
+  const weightSum = scores.reduce((sum, s) => sum + Math.max(0.1, s.val), 0) || 1;
+  const segments: TraitSegment[] = scores
+    .filter((s) => s.meta)
+    .map((s) => ({
+      key: s.key,
+      label: s.meta!.label,
+      hue: s.meta!.hue,
+      weight: Math.max(0.1, s.val) / weightSum,
+      score: s.val,
+    }));
+  return { score: avgScore, segments };
 }
 
 export interface TraitFilterMeta {
