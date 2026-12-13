@@ -71,8 +71,16 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~20–27 kg. Same scale as Vizsla — dense wiry golden coat, beard and eyebrows, and rugged athletic build.',
   Weimaraner:
     '~25–32 kg. Large elegant gundog — distinctive grey short coat, amber eyes, long legs, and deep chest.',
+  'Show Cocker Spaniel':
+    '~12–15 kg. Small-medium show spaniel — heavier bone, domed skull, long feathered ears, and silky coat.',
+  'Working Cocker Spaniel':
+    '~11–14 kg. Compact field spaniel — lighter bone, shorter ears, flatter skull, and streamlined athletic frame.',
   'Cocker Spaniel':
     '~12–15 kg. Small-medium spaniel — long feathered ears, domed head, silky coat, and compact merry frame.',
+  'Show Springer Spaniel':
+    '~20–25 kg. Medium-large bench spaniel — heavier bone, fuller feathering, and calmer square proportions.',
+  'Working Springer Spaniel':
+    '~16–22 kg. Lean field spaniel — shorter coat/ears, lighter frame, and built for rapid cover-quartering.',
   'Springer Spaniel':
     '~20–25 kg. Medium spaniel — longer legs than Cocker, feathered coat, and balanced working proportions.',
   'French Brittany':
@@ -95,6 +103,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~27–32 kg. Large elegant setter — long silky red coat, feathering, and refined athletic lines.',
   'Gordon Setter':
     '~25–32 kg. Large setter — black-and-tan silky coat, heavier bone than Irish, and substantial frame.',
+  'Show English Setter':
+    '~25–32 kg. Large bench setter — taller frame, profuse speckled (belton) feathering, and softer household pace.',
+  'Field English Setter (Llewellin)':
+    '~18–25 kg. Lighter field setter — shorter coat, compact athletic chest, and built for all-day bird pointing.',
   'English Setter':
     '~25–30 kg. Large setter — speckled (belton) silky coat, feathered ears, and graceful rangy build.',
   'Hungarian Pointer':
@@ -161,6 +173,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~18–28 kg. Medium sighthound — short smooth coat, long head, and racy athletic build similar to Azawakh.',
 
   // ── Herding ──
+  'Show Border Collie':
+    '~15–22 kg. Medium bench herder — heavier bone, fuller double coat, broader skull, and softer household expression.',
+  'Working Border Collie':
+    '~12–19 kg. Lean trial/farm herder — lighter frame, smooth or moderate coat, intense eye, and razor-quick agility.',
   'Border Collie':
     '~12–20 kg. Medium agile herder — moderate coat (smooth or rough), intense eye, and light quick build.',
   'NZ Heading Dog':
@@ -171,6 +187,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~20–29 kg. Medium-large collie — long rough coat or short smooth; refined head and graceful neck.',
   'Bearded Collie':
     '~18–27 kg. Medium shaggy herder — long harsh grey or brown coat covering the whole body and tail.',
+  'Show Australian Shepherd':
+    '~20–29 kg. Medium-large bench herder — heavier coat and bone, merle or tricolour, and steadier companion pace.',
+  'Working Australian Shepherd':
+    '~18–25 kg. Lean stock-line herder — lighter coat, sharper expression, and high-drive cattle/sheep stamina.',
   'Australian Shepherd':
     '~18–29 kg. Medium stocky herder — merle or tricolour medium coat, bobtail common, and balanced athletic frame.',
   'Mini Australian Shepherd':
@@ -319,6 +339,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     'Variable cross — typically small-medium; often Beagle ears and compact hound body.',
 
   // ── Guardian ──
+  'Show-Line German Shepherd':
+    '~30–42 kg. Large bench shepherd — sloped topline, heavier angulation, dense coat, and lower physical agility.',
+  'Working-Line German Shepherd':
+    '~28–38 kg. Athletic straight-backed shepherd (DDR/Czech/West German) — dry muscular build and intense drive.',
   'German Shepherd':
     '~30–40 kg. Large shepherd — sloping topline, long muzzle, erect ears, and dense double coat.',
   'Belgian Malinois':
