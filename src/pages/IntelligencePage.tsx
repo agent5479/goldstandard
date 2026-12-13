@@ -4,7 +4,6 @@ import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import BreedIntelligenceTable from './intelligence/BreedIntelligenceTable';
-import FitFinderPanel from './intelligence/FitFinderPanel';
 import { BreedDetailTipProvider } from './intelligence/BreedDetailTipRail';
 import InstinctTrainingLeverageTable from './intelligence/InstinctTrainingLeverageTable';
 import MixIntelligenceExplorer from './intelligence/MixIntelligenceExplorer';
@@ -42,15 +41,9 @@ export default function IntelligencePage() {
               <h1>Breed analysis</h1>
             </div>
             <p className="intelligence-compact-lead">
-              Compare {breedCount} purebred traits on a 1–10 scale — start with the fit-finder or explore the full table below.
+              Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin breeds, or explore mongrel mixes below.
             </p>
           </div>
-          <FitFinderPanel
-            onJumpToTable={() => {
-              document.getElementById('breed-table-start')?.scrollIntoView({ behavior: 'smooth' });
-            }}
-          />
-          <div id="breed-table-start" />
           <BreedIntelligenceTable />
           <p className="intelligence-table-methodology">
             Overall IQ draws on Stanley Coren&apos;s obedience/working intelligence rankings for the top tier.

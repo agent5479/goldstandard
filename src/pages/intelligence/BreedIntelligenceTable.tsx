@@ -627,7 +627,12 @@ export default function BreedIntelligenceTable() {
     setSortDir(1);
   };
 
-  const visibleDimensions = INTELLIGENCE_DIMENSIONS;
+  const visibleDimensions = useMemo(() => {
+    if (!highlightedDimension) return INTELLIGENCE_DIMENSIONS;
+    const selected = INTELLIGENCE_DIMENSIONS.find((d) => d.key === highlightedDimension);
+    if (!selected) return INTELLIGENCE_DIMENSIONS;
+    return [selected, ...INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== highlightedDimension)];
+  }, [highlightedDimension]);
 
   const tableContent = isNarrow ? (
     <BreedIntelligenceTableNarrow
