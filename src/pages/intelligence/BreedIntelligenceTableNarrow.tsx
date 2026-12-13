@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   INTELLIGENCE_DIMENSIONS,
   type AgilityPattern,
@@ -6,9 +7,7 @@ import {
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
-import IntelligenceBar, { getSegmentCellStyleForDimension } from './IntelligenceBar';
-import IntelligenceColumnHeader from './IntelligenceColumnHeader';
-import IntelligenceScoreCell from './IntelligenceScoreCell';
+import IntelligenceBar, { getDimensionCellStyle, getSegmentCellStyleForDimension } from './IntelligenceBar';
 import {
   buildSelectedAgilitySplit,
   getTraitFilterScore,
@@ -45,7 +44,7 @@ interface BreedIntelligenceTableNarrowProps {
   onCloseDetail: () => void;
 }
 
-function renderNarrowRow(
+function renderNarrowCard(
   profile: DogIntelligenceProfile,
   rank: number,
   isPinned: boolean,
@@ -60,12 +59,62 @@ function renderNarrowRow(
     ? getTraitFilterScore(profile, activeSubTrait.trait)
     : undefined;
 
+  let barContent: ReactNode;
+  let barBg: string | undefined;
+
+  if (activeSubTrait && activeSubTrait.agilityKeys && activeSubTrait.agilityKeys.length >= 2) {
+    const split = buildSelectedAgilitySplit(profile, activeSubTrait.agilityKeys);
+    barBg = getSegmentCellStyleForDimension(split.segments, 'agil').backgroundColor as string | undefined;
+    barContent = (
+      <IntelligenceBar
+        mode="segments"
+        segments={split.segments}
+        value={split.score}
+        dimension="agil"
+      />
+    );
+  } else if (activeSubTrait && subTraitVal !== undefined) {
+    barBg = getTraitIntensityStyle(activeSubTrait.hue, subTraitVal, { floor: 1, ceiling: 10 }).cellBackground;
+    barContent = <IntelligenceBar value={subTraitVal} hue={activeSubTrait.hue} />;
+  } else if (
+    activeDimension === 'inst' ||
+    activeDimension === 'neuro' ||
+    activeDimension === 'soc_dog' ||
+    activeDimension === 'soc_human' ||
+    activeDimension === 'agil'
+  ) {
+    const segs =
+      activeDimension === 'inst'
+        ? profile.instinctSegments
+        : activeDimension === 'neuro'
+          ? profile.neuroSegments
+          : activeDimension === 'soc_dog'
+            ? profile.socialSegments
+            : activeDimension === 'soc_human'
+              ? profile.humanSocialSegments
+              : profile.agilitySegments;
+    barBg = getSegmentCellStyleForDimension(segs, activeDimension).backgroundColor as string | undefined;
+    barContent = (
+      <IntelligenceBar
+        mode="segments"
+        segments={segs}
+        value={profile.scores[activeDimension]}
+        dimension={activeDimension}
+      />
+    );
+  } else {
+    barBg = getDimensionCellStyle(activeDimension, profile.scores[activeDimension]).backgroundColor;
+    barContent = (
+      <IntelligenceBar value={profile.scores[activeDimension]} dimension={activeDimension} />
+    );
+  }
+
   return (
-    <tr
+    <article
       key={profile.breed}
-      className={`intelligence-table-row--narrow${isPinned ? ' is-pinned' : ''}${showDivider ? ' pin-divider' : ''}`}
+      className={`intelligence-mobile-card${isPinned ? ' is-pinned' : ''}${showDivider ? ' pin-divider' : ''}`}
     >
-      <td className="intelligence-narrow-actions">
+      <div className="intelligence-mobile-card-head">
         <button
           type="button"
           className={`intelligence-pin-btn${isPinned ? ' is-pinned' : ''}`}
@@ -77,48 +126,42 @@ function renderNarrowRow(
         >
           {isPinned ? '●' : '○'}
         </button>
-      </td>
-      <td className="intelligence-rank">{rank}</td>
-      <td className="intelligence-breed intelligence-breed--narrow">
+        <span className="intelligence-mobile-card-rank">#{rank}</span>
         <button
           type="button"
-          className="intelligence-breed-open-btn"
+          className="intelligence-breed-open-btn intelligence-mobile-card-name"
           onClick={() => onOpenDetail(profile.breed, profile.breedKeys)}
         >
           {profile.breed}
         </button>
-      </td>
-      {activeSubTrait && activeSubTrait.agilityKeys && activeSubTrait.agilityKeys.length >= 2 ? (
-        (() => {
-          const split = buildSelectedAgilitySplit(profile, activeSubTrait.agilityKeys);
-          return (
-            <td
-              className="intelligence-score-cell intelligence-score-cell--segments"
-              style={getSegmentCellStyleForDimension(split.segments, 'agil')}
-            >
-              <IntelligenceBar
-                mode="segments"
-                segments={split.segments}
-                value={split.score}
-                dimension="agil"
-              />
-            </td>
-          );
-        })()
-      ) : activeSubTrait && subTraitVal !== undefined ? (
-        <td
-          className="intelligence-score-cell"
-          style={{
-            backgroundColor: getTraitIntensityStyle(activeSubTrait.hue, subTraitVal, { floor: 1, ceiling: 10 })
-              .cellBackground,
-          }}
-        >
-          <IntelligenceBar value={subTraitVal} hue={activeSubTrait.hue} />
-        </td>
-      ) : (
-        <IntelligenceScoreCell profile={profile} dimension={activeDimension} />
-      )}
-    </tr>
+        <span className="intelligence-mobile-card-size">{profile.sizeClass}</span>
+      </div>
+
+      <div
+        className="intelligence-mobile-card-primary"
+        style={barBg ? { backgroundColor: barBg } : undefined}
+      >
+        {barContent}
+      </div>
+
+      <div className="intelligence-mobile-card-stats">
+        <span>IQ <strong>{profile.scores.iq.toFixed(1)}</strong></span>
+        <span>Workload <strong>{profile.scores.workload.toFixed(1)}</strong></span>
+        <span>Agil <strong>{profile.scores.agil.toFixed(1)}</strong></span>
+        <span className="intelligence-mobile-card-actions">
+          <button
+            type="button"
+            className="intelligence-mobile-detail-btn"
+            onClick={() => onOpenDetail(profile.breed, profile.breedKeys)}
+          >
+            Details
+          </button>
+          <Link to={`/breeds/${profile.slug}`} className="intelligence-mobile-page-link">
+            Page →
+          </Link>
+        </span>
+      </div>
+    </article>
   );
 }
 
@@ -139,94 +182,64 @@ export default function BreedIntelligenceTableNarrow({
   onCloseDetail,
 }: BreedIntelligenceTableNarrowProps) {
   const activeDim = INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)!;
-  const rankTipLabel = activeSubTrait ? `${activeSubTrait.label} rank` : `${activeDim.label} rank`;
-  const rankDescription = activeSubTrait
-    ? `Rank by ${activeSubTrait.label.toLowerCase()} — tap to sort.`
-    : `Rank by ${activeDim.label.toLowerCase()} — tap to sort.`;
+  const activeTitle = activeSubTrait ? activeSubTrait.label : activeDim.label;
 
   return (
     <div className="intelligence-table-anchor intelligence-table-anchor--narrow">
       <div className="intelligence-dimension-explainer">
-        <span className="intelligence-dimension-explainer-label">
-          {activeSubTrait ? activeSubTrait.label : activeDim.label}
-        </span>
+        <div className="intelligence-mobile-sort-bar">
+          <span className="intelligence-dimension-explainer-label">{activeTitle}</span>
+          <div className="intelligence-mobile-sort-actions">
+            <button
+              type="button"
+              className="intelligence-clear-btn"
+              onClick={toggleRankSort}
+            >
+              Rank {sortKey === 'rank' ? (sortDir === 1 ? '▲' : '▼') : '↕'}
+            </button>
+            {!activeSubTrait && (
+              <button
+                type="button"
+                className="intelligence-clear-btn"
+                onClick={() => toggleSort(activeDimension)}
+              >
+                Score {sortKey === activeDimension ? (sortDir === 1 ? '▲' : '▼') : '↕'}
+              </button>
+            )}
+          </div>
+        </div>
         <p className="intelligence-dimension-explainer-text">
           {activeSubTrait ? activeSubTrait.description : activeDim.description}
         </p>
       </div>
 
-      <div
-        className="intelligence-table-scroll intelligence-table-scroll--narrow"
-        tabIndex={0}
-        aria-label="Breed rankings — scroll to browse breeds"
-      >
-        <table className="intelligence-table intelligence-table--narrow">
-          <thead>
-            <tr>
-              <th className="intelligence-narrow-actions-col" aria-label="Pin" />
-              <IntelligenceColumnHeader
-                label="Ranking"
-                tipLabel={rankTipLabel}
-                description={rankDescription}
-                sortIndicator={sortKey === 'rank' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
-                onClick={toggleRankSort}
-                ariaSort={
-                  sortKey === 'rank'
-                    ? sortDir === 1
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-                className="intelligence-rank-col"
-                style={{ width: 76 }}
-              />
-              <th className="intelligence-breed-col">Breed</th>
-              <IntelligenceColumnHeader
-                label={activeSubTrait ? activeSubTrait.label : activeDim.label}
-                tipLabel={activeSubTrait ? activeSubTrait.label : activeDim.label}
-                description={activeSubTrait ? activeSubTrait.description : activeDim.description}
-                sortIndicator={!activeSubTrait && sortKey === activeDimension ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
-                onClick={activeSubTrait ? toggleRankSort : () => toggleSort(activeDimension)}
-                ariaSort={
-                  !activeSubTrait && sortKey === activeDimension
-                    ? sortDir === 1
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-                className="intelligence-score-col"
-              />
-            </tr>
-          </thead>
-          <tbody>
-            {pinnedList.map((profile, i) =>
-              renderNarrowRow(
-                profile,
-                getRank(profile.breed),
-                true,
-                i === pinnedList.length - 1 && unpinnedList.length > 0,
-                activeDimension,
-                activeSubTrait,
-                pinLimitReached,
-                togglePin,
-                onOpenDetail
-              )
-            )}
-            {unpinnedList.map((profile) =>
-              renderNarrowRow(
-                profile,
-                getRank(profile.breed),
-                false,
-                false,
-                activeDimension,
-                activeSubTrait,
-                pinLimitReached,
-                togglePin,
-                onOpenDetail
-              )
-            )}
-          </tbody>
-        </table>
+      <div className="intelligence-mobile-card-list" aria-label="Breed cards">
+        {pinnedList.map((profile, i) =>
+          renderNarrowCard(
+            profile,
+            getRank(profile.breed),
+            true,
+            i === pinnedList.length - 1 && unpinnedList.length > 0,
+            activeDimension,
+            activeSubTrait,
+            pinLimitReached,
+            togglePin,
+            onOpenDetail
+          )
+        )}
+        {unpinnedList.map((profile) =>
+          renderNarrowCard(
+            profile,
+            getRank(profile.breed),
+            false,
+            false,
+            activeDimension,
+            activeSubTrait,
+            pinLimitReached,
+            togglePin,
+            onOpenDetail
+          )
+        )}
       </div>
 
       {detailBreed && (

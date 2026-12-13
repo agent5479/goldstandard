@@ -89,7 +89,7 @@ export default function IntelligenceBar({
             ))}
           </div>
         </div>
-        <span className="intelligence-bar-label">{totalScore.toFixed(2)}</span>
+        <span className="intelligence-bar-label">{totalScore.toFixed(1)}</span>
       </div>
     );
   }
@@ -132,7 +132,7 @@ export default function IntelligenceBar({
             style={{ width: `${val * 10}%`, background: spectrum.barFill }}
           />
         </div>
-        <span className="intelligence-bar-label">{val.toFixed(2)}</span>
+        <span className="intelligence-bar-label">{val.toFixed(1)}</span>
       </div>
     );
   }
@@ -147,7 +147,7 @@ export default function IntelligenceBar({
             style={{ width: `${val * 10}%`, background: spectrum.barFill }}
           />
         </div>
-        <span className="intelligence-bar-label">{val.toFixed(2)}</span>
+        <span className="intelligence-bar-label">{val.toFixed(1)}</span>
       </div>
     );
   }

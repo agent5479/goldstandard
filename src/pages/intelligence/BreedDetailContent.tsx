@@ -687,7 +687,7 @@ function RiskWatchlistCard({ profile }: { profile: DogIntelligenceProfile }) {
   );
 }
 
-function BreedDetailCardGrid({
+export function BreedDetailCardGrid({
   breedName,
   breedKeys,
 }: {

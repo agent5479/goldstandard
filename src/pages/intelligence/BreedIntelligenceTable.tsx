@@ -764,7 +764,7 @@ export default function BreedIntelligenceTable() {
         <h2 className="visually-hidden">
           {isNarrow
             ? 'Dog breeds ranked by dimension. Select a dimension, tap a breed for details, and use the pin button to compare breeds.'
-            : 'Dog breeds ranked across ten dimensions. Click any breed row to open temperament details in the side panel; tick a row checkbox to pin it to the top for comparison.'}
+            : 'Dog breeds ranked across 14 dimensions. Click any breed row to open temperament details in the side panel; tick a row checkbox to pin it to the top for comparison.'}
         </h2>
 
         <IntelligenceTableFilters

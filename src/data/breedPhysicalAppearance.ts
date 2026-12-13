@@ -83,6 +83,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~25–32 kg. Heavy low-set spaniel — massive head, long body, dense coat, and substantial bone for a spaniel.',
   'Field Spaniel':
     '~18–23 kg. Medium spaniel — longer low body, glossy coat, and heavier bone than Cocker.',
+  'English Pointer':
+    '~20–34 kg. Large athletic pointer — short sleek coat, dished muzzle, and rangy field-trial endurance build.',
+  'German Shorthaired Pointer':
+    '~25–32 kg. Large athletic pointer — short liver or ticked coat, solid endurance frame, and versatile gundog build.',
   'Pointer (English / GSP)':
     '~25–32 kg. Large athletic pointer — short coat (liver, black, or ticked), long muzzle, and rangy endurance build.',
   'German Wirehaired Pointer':
@@ -181,10 +185,18 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~6–12 kg. Small collie lookalike — long rough coat, refined head, and fox-like alert expression.',
   'Old English Sheepdog':
     '~27–45 kg. Large shaggy herder — profuse grey-and-white coat obscuring eyes, bear-like shuffle gait.',
+  'Pembroke Welsh Corgi':
+    '~10–14 kg. Small long low herder — short legs, fox-like head, erect ears, and bobtail or short dock.',
+  'Cardigan Welsh Corgi':
+    '~11–17 kg. Small-to-medium long low herder — heavier bone, rounded ears, and full brush tail.',
   'Welsh Corgi (Pembroke / Cardigan)':
     '~10–14 kg. Small long low herder — short legs, long body, fox head; Pembroke often tailless.',
   'Swedish Vallhund':
     '~9–14 kg. Small low herder — wolf-corgi silhouette; short legs, thick coat, and prick ears.',
+  'Belgian Shepherd (Groenendael)':
+    '~25–30 kg. Large elegant shepherd — long black double coat, square athletic build, and alert carriage.',
+  'Belgian Tervuren':
+    '~24–30 kg. Large elegant shepherd — long fawn-mahogany coat with black mask and square athletic build.',
   'Belgian Shepherd (Groenendael / Tervuren)':
     '~25–30 kg. Large elegant shepherd — long black or fawn coat (Groenendael/Tervuren), square build.',
   Briard:
@@ -315,6 +327,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~35–60 kg. Large heavy guardian — black-and-tan short coat, massive head, and broad chest.',
   Doberman:
     '~32–45 kg. Large elegant guardian — short sleek coat, cropped ear history, and tall square frame.',
+  'English Mastiff':
+    '~70–100+ kg. Giant heavy mastiff — massive broad skull, short fawn/brindle coat, and calm monumental build.',
+  'Neapolitan Mastiff':
+    '~50–70 kg. Giant wrinkled mastiff — heavy loose folds, blue/black/tawny coat, and imposing guardian frame.',
   'Mastiff (English / Bull / Neapolitan)':
     '~45–100+ kg by type. Giant mastiff family — massive head, loose skin in some lines, and heavy bone.',
   Bullmastiff:
@@ -349,6 +365,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
   // ── Giant ──
   'Great Dane':
     '~50–80 kg. Giant lean mastiff — long legs, deep chest, short coat, and one of the tallest breeds.',
+  'Anatolian Shepherd':
+    '~45–68 kg. Giant rangy livestock guardian — short fawn coat with dark mask, tall athletic frame, and independent bearing.',
+  'Maremma Sheepdog':
+    '~35–45 kg. Large white livestock guardian — thick weatherproof white coat, slightly lighter frame than Anatolian.',
   'Anatolian Shepherd / Maremma':
     '~40–65 kg. Large livestock guardian — thick white or fawn coat, rangy powerful frame, and broad head.',
   'Great Pyrenees (Pyrenean Mountain Dog)':

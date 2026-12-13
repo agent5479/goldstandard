@@ -1,6 +1,6 @@
 /* ============================================================
    Dog intelligence profiles — Coren top 50 + estimated expansion
-   Scores on a 1–10 scale across ten dimensions.
+   Scores on a 1–10 scale across 14 dimensions.
    ============================================================ */
 
 import { breeds, type BreedCategory } from './breeds';
@@ -902,6 +902,7 @@ type CorenScores = Pick<IntelligenceScores, 'iq' | 'inst' | 'adapt' | 'work' | '
 
 export interface DogIntelligenceProfile {
   breed: string;
+  slug: string;
   breedKeys: string[];
   rank: number;
   sizeClass: SizeClass;
@@ -921,6 +922,17 @@ export interface DogIntelligenceProfile {
   currencySegments: TraitSegment[];
   currencyTip: string;
   source: 'coren' | 'estimated';
+  provenance: {
+    iq: 'coren-based' | 'estimate';
+    behavioural: 'derived' | 'override';
+  };
+}
+
+export function toBreedSlug(breedName: string): string {
+  return breedName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 }
 
 export const INTELLIGENCE_DIMENSIONS: {
@@ -1165,12 +1177,16 @@ const BREED_TO_COREN: Record<string, string> = {
   Doberman: 'Doberman Pinscher',
   'Springer Spaniel': 'English Springer Spaniel',
   'Cocker Spaniel': 'English Cocker Spaniel',
+  'English Pointer': 'Pointer',
+  'German Shorthaired Pointer': 'German Shorthaired Pointer',
   'Pointer (English / GSP)': 'German Shorthaired Pointer',
   'Poodle (Standard)': 'Poodle',
   'Bulldog (British)': 'Bulldog',
   'Australian Cattle Dog (Blue Heeler)': 'Australian Cattle Dog',
   'Shetland Sheepdog (Sheltie)': 'Shetland Sheepdog',
   'Rough / Smooth Collie': 'Collie',
+  'Belgian Shepherd (Groenendael)': 'Belgian Sheepdog',
+  'Belgian Tervuren': 'Belgian Tervuren',
   'Belgian Shepherd (Groenendael / Tervuren)': 'Belgian Tervuren',
 };
 
@@ -1208,7 +1224,7 @@ const TIER2_OVERRIDES: Record<string, Partial<IntelligenceScores>> = {
   'Pit Bull type': { iq: 6.1, inst: 7.4, adapt: 6.4, work: 5.9, ei: 8.6, si: 6.4 },
   'American Bulldog': { iq: 5.8, inst: 7.2, adapt: 6.0, work: 5.7, ei: 8.2, si: 6.2 },
   Kelpie: { iq: 8.3, inst: 9.2, adapt: 8.2, work: 8.2, ei: 7.0, si: 9.0 },
-  'NZ Huntaway': { iq: 6.8, inst: 9.0, adapt: 7.0, work: 6.2, ei: 7.5, si: 8.5 },
+  'NZ Huntaway': { iq: 7.4, inst: 9.0, adapt: 7.4, work: 8.0, ei: 7.5, si: 8.5 },
   'NZ Heading Dog': { iq: 8.6, inst: 9.3, adapt: 8.5, work: 8.4, ei: 7.8, si: 9.2 },
   Koolie: { iq: 8.2, inst: 9.1, adapt: 8.0, work: 8.0, ei: 7.2, si: 9.0 },
   Greyhound: { iq: 4.8, inst: 9.2, adapt: 5.0, work: 4.4, ei: 6.5, si: 5.5 },
@@ -1347,6 +1363,13 @@ const BEHAVIORAL_OVERRIDES: Record<
   Papillon: { agil: 9.0 },
   Whippet: { agil: 9.4 },
   Greyhound: { agil: 9.2 },
+  'Irish Wolfhound': { agil: 6.2 },
+  'Scottish Deerhound': { agil: 6.5 },
+  'Staghound (NZ hunting type)': { agil: 7.8 },
+  'English Mastiff': { dom: 7.4, prot: 8.4, workload: 4.4, agil: 3.1 },
+  'Neapolitan Mastiff': { dom: 7.9, prot: 9.2, workload: 5.0, agil: 3.0 },
+  'Anatolian Shepherd': { dom: 7.6, prot: 9.5, workload: 5.2, agil: 4.8 },
+  'Maremma Sheepdog': { dom: 7.0, prot: 9.0, workload: 5.0, agil: 5.2 },
   'Flat-Coated Retriever': { dom: 3.8, prot: 4.2 },
   Beagle: { dom: 4.5, prot: 3.5, vocal: 8.5 },
   'Siberian Husky': { dom: 6.0, prot: 4.5, vocal: 8.8 },
@@ -2276,7 +2299,7 @@ function enrichBehavioralScores(
   scores: IntelligenceScores
 ): IntelligenceScores {
   const defaults = CATEGORY_DEFAULTS[category];
-  const lookupNames = [breedName, BREED_TO_COREN[breedName]].filter(Boolean) as string[];
+  const lookupNames = [BREED_TO_COREN[breedName], breedName].filter(Boolean) as string[];
   let dom = defaults.dom;
   let prot = defaults.prot;
   let neuro = resolveNeuroticismScore(breedName, category);
@@ -3188,6 +3211,7 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
 
   return {
     breed: breedName,
+    slug: toBreedSlug(breedName),
     breedKeys: aliasKeys,
     rank: 0,
     sizeClass,
@@ -3207,6 +3231,10 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     currencySegments: buildCurrencySegments(currencyScores),
     currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
     source,
+    provenance: {
+      iq: source === 'coren' ? 'coren-based' : 'estimate',
+      behavioural: BEHAVIORAL_OVERRIDES[breedName] ? 'override' : 'derived',
+    },
   };
 }
 
@@ -3472,6 +3500,7 @@ function buildNamedCrossProxyProfiles(
     const instinctScores = averageInstinctScores(parentProfiles);
     proxies.push({
       breed: breed.name,
+      slug: toBreedSlug(breed.name),
       breedKeys: [breed.name],
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
@@ -3491,6 +3520,7 @@ function buildNamedCrossProxyProfiles(
       currencySegments: buildCurrencySegments(currencyScores),
       currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
       source: 'estimated',
+      provenance: { iq: 'estimate', behavioural: 'derived' },
     });
   }
 
@@ -3540,6 +3570,17 @@ export function findIntelligenceByBreedName(name: string): DogIntelligenceProfil
   return profileByName.get(trimmed.toLowerCase());
 }
 
+const profileBySlug = new Map<string, DogIntelligenceProfile>();
+for (const profile of dogIntelligenceProfiles) {
+  profileBySlug.set(profile.slug, profile);
+}
+
+export function findIntelligenceBySlug(slug: string): DogIntelligenceProfile | undefined {
+  const trimmed = slug.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  return profileBySlug.get(trimmed);
+}
+
 /** Searchable purebred list for the mix explorer (includes Coren canonical names). */
 export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligenceProfile }[] = (() => {
   const seen = new Set<string>();
@@ -3577,6 +3618,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
       const riskScores = buildRiskScores(entry.breed, category, sizeClass, scores, instinctScores);
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
+        slug: toBreedSlug(entry.breed),
         breedKeys: [entry.breed],
         rank: entry.rank,
         sizeClass,
@@ -3596,6 +3638,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         currencySegments: buildCurrencySegments(currencyScores),
         currencyTip: buildCurrencyMechanismTip(currencyScores, instinctScores),
         source: 'coren',
+        provenance: { iq: 'coren-based', behavioural: 'derived' },
       };
       seen.add(entry.breed);
       list.push({ name: entry.breed, profile });

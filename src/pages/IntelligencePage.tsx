@@ -4,18 +4,21 @@ import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import BreedIntelligenceTable from './intelligence/BreedIntelligenceTable';
+import FitFinderPanel from './intelligence/FitFinderPanel';
 import { BreedDetailTipProvider } from './intelligence/BreedDetailTipRail';
 import InstinctTrainingLeverageTable from './intelligence/InstinctTrainingLeverageTable';
 import MixIntelligenceExplorer from './intelligence/MixIntelligenceExplorer';
 import SectionIcon from '../components/SectionIcon';
+import { dogIntelligenceProfiles } from '../data/dogIntelligence';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
 
 export default function IntelligencePage() {
+  const breedCount = dogIntelligenceProfiles.length;
   return (
     <>
       <Seo
         title="Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard"
-        description="Compare 170+ dog breeds across 14 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and mix explorer."
+        description={`Compare ${breedCount} dog breeds across 14 dimensions — IQ, instinct intensity, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and mix explorer.`}
         keywords="dog breed analysis, dog breed intelligence, dog social friction, dog daily workload maintenance, Stanley Coren dog IQ, English vs American Labrador, Show vs Field Golden Retriever, French vs American Brittany, mixed breed temperament NZ"
         path="/intelligence"
         bodyClass="page-intelligence"
@@ -24,7 +27,7 @@ export default function IntelligencePage() {
           path: '/intelligence',
           title: 'Dog Breed Analysis: IQ, Social Friction & Workload | Gold Standard',
           description:
-            'Compare 170+ dog breeds across 14 dimensions — IQ, instinct types, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and probabilistic mix explorer.',
+            `Compare ${breedCount} dog breeds across 14 dimensions — IQ, instinct intensity, dog & human social friction, neuroticism patterns, daily workload, agility & coordination, line splits, and probabilistic mix explorer.`,
           applicationName: 'Gold Standard Breed Analysis',
         })}
       />
@@ -39,10 +42,15 @@ export default function IntelligencePage() {
               <h1>Breed analysis</h1>
             </div>
             <p className="intelligence-compact-lead">
-              Compare purebred traits on a 1–10 scale — filter, exclude, rank, and pin breeds, or explore
-              mongrel mixes below.
+              Compare {breedCount} purebred traits on a 1–10 scale — start with the fit-finder or explore the full table below.
             </p>
           </div>
+          <FitFinderPanel
+            onJumpToTable={() => {
+              document.getElementById('breed-table-start')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
+          <div id="breed-table-start" />
           <BreedIntelligenceTable />
           <p className="intelligence-table-methodology">
             Overall IQ draws on Stanley Coren&apos;s obedience/working intelligence rankings for the top tier.
