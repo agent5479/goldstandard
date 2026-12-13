@@ -80,7 +80,8 @@ export default function BreedDetailPage() {
           <p className="section-label">
             <Link to="/intelligence">Breed analysis</Link>
             {' · '}
-            {profile.sizeClass} breed ·{' '}
+            {profile.sizeClass} breed
+            {profile.hypoallergenic ? ' · ✨ Hypoallergenic coat' : ''} ·{' '}
             <span className="intelligence-provenance-badge">
               {profile.provenance.iq === 'coren-based' ? 'Coren-based IQ' : 'Expert estimate'}
             </span>

@@ -726,7 +726,8 @@ export function BreedDetailCardGrid({
     <div className="intelligence-breed-detail-card-grid">
       <p className="intelligence-breed-detail-grid-meta">
         {getBreedClientMixTraitLabel(breed.name)} · <strong>{category.label}</strong>
-        {sizeLabel ? ` · ${sizeLabel}` : ''} — {category.note}
+        {sizeLabel ? ` · ${sizeLabel}` : ''}
+        {intelligenceProfile?.hypoallergenic ? ' · ✨ Low-shedding / hypoallergenic-friendly coat' : ''} — {category.note}
       </p>
 
       <AxisCard breed={breed} axis="personality" title="🧠 Personality & drive" />

@@ -906,6 +906,7 @@ export interface DogIntelligenceProfile {
   breedKeys: string[];
   rank: number;
   sizeClass: SizeClass;
+  hypoallergenic: boolean;
   scores: IntelligenceScores;
   instinctScores: Record<InstinctSubtype, number>;
   neuroScores: Record<NeuroPattern, number>;
@@ -933,6 +934,49 @@ export function toBreedSlug(breedName: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
+}
+
+/**
+ * Breeds widely recognised for low-shedding, hair-type, or single-coat profiles
+ * suited to allergy-sensitive households (no dog is 100% allergen-free).
+ */
+export const HYPOALLERGENIC_BREEDS: ReadonlySet<string> = new Set([
+  'Poodle (Standard)',
+  'Standard Poodle',
+  'Miniature Poodle',
+  'Toy Poodle',
+  'Portuguese Water Dog',
+  'Lagotto Romagnolo',
+  'Bichon Frise',
+  'Maltese',
+  'Havanese',
+  'Coton de Tulear',
+  'Shih Tzu',
+  'Lhasa Apso',
+  'Yorkshire Terrier',
+  'Silky Terrier',
+  'Chinese Crested',
+  'Affenpinscher',
+  'Brussels Griffon',
+  'Miniature Schnauzer',
+  'Standard Schnauzer',
+  'Giant Schnauzer',
+  'Soft-Coated Wheaten Terrier',
+  'Kerry Blue Terrier',
+  'Bedlington Terrier',
+  'Airedale Terrier',
+  'Black Russian Terrier',
+  'Puli',
+  'Komondor',
+  'Afghan Hound',
+  'Basenji',
+  'Italian Greyhound',
+  'Maltese Shih Tzu cross',
+  'Schnoodle',
+]);
+
+export function isBreedHypoallergenic(breedName: string): boolean {
+  return HYPOALLERGENIC_BREEDS.has(breedName);
 }
 
 export const INTELLIGENCE_DIMENSIONS: {
@@ -3215,6 +3259,7 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     breedKeys: aliasKeys,
     rank: 0,
     sizeClass,
+    hypoallergenic: isBreedHypoallergenic(breedName) || aliasKeys.some(isBreedHypoallergenic),
     scores,
     instinctScores,
     neuroScores: buildNeuroScores(breedName, category, sizeClass, scores, instinctScores),
@@ -3504,6 +3549,7 @@ function buildNamedCrossProxyProfiles(
       breedKeys: [breed.name],
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
+      hypoallergenic: isBreedHypoallergenic(breed.name),
       scores,
       instinctScores,
       neuroScores: averageNeuroScores(parentProfiles),
@@ -3622,6 +3668,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         breedKeys: [entry.breed],
         rank: entry.rank,
         sizeClass,
+        hypoallergenic: isBreedHypoallergenic(entry.breed),
         scores,
         instinctScores,
         neuroScores: buildNeuroScores(entry.breed, category, sizeClass, scores, instinctScores),

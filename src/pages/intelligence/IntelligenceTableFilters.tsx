@@ -57,7 +57,8 @@ export type TraitFilterKey =
   | RiskFilterKey
   | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
-export type TableFilterKey = TraitFilterKey | SizeFilterKey;
+export type CoatFilterKey = 'coat:hypoallergenic';
+export type TableFilterKey = TraitFilterKey | SizeFilterKey | CoatFilterKey;
 
 const SEGMENT_FILTER_MIN_WEIGHT = 0.08;
 const BEHAVIORAL_SCORE_MIN = 6;
@@ -68,8 +69,12 @@ export function isSizeFilterKey(key: TableFilterKey): key is SizeFilterKey {
   return key.startsWith('size:');
 }
 
+export function isCoatFilterKey(key: TableFilterKey): key is CoatFilterKey {
+  return key === 'coat:hypoallergenic';
+}
+
 export function isTraitFilterKey(key: TableFilterKey): key is TraitFilterKey {
-  return !isSizeFilterKey(key);
+  return !isSizeFilterKey(key) && !isCoatFilterKey(key);
 }
 
 export interface SplitTableFilters {
@@ -89,7 +94,7 @@ export function splitTableFilters(
   for (const key of filters) {
     if (isSizeFilterKey(key)) {
       sizeFilters.push(key.slice(5) as SizeClass);
-    } else {
+    } else if (!isCoatFilterKey(key)) {
       traitFilters.push(key);
     }
   }
@@ -206,6 +211,9 @@ export function matchesSingleExcludedFilter(
 ): boolean {
   if (isSizeFilterKey(filter)) {
     return profile.sizeClass === (filter.slice(5) as SizeClass);
+  }
+  if (isCoatFilterKey(filter)) {
+    return profile.hypoallergenic;
   }
   return matchesSingleTraitFilter(profile, filter);
 }
@@ -403,6 +411,9 @@ export function getTableFilterLabelMeta(key: TableFilterKey): { label: string; h
     const meta = SIZE_CLASS_META.find((m) => m.key === key.slice(5));
     return meta ? { label: meta.label, hue: meta.hue } : null;
   }
+  if (isCoatFilterKey(key)) {
+    return { label: 'Hypoallergenic', hue: '#0EA5E9' };
+  }
   const meta = getTraitFilterMeta(key);
   return meta ? { label: meta.label, hue: meta.hue } : null;
 }
@@ -413,9 +424,14 @@ export function matchesTableFilters(
   excludedFilters: Iterable<TableFilterKey>,
   requireAllTraits = false
 ): boolean {
-  const { sizeFilters, filteringTraits } = splitTableFilters(includedFilters, requireAllTraits);
+  const includedList = [...includedFilters];
+  const { sizeFilters, filteringTraits } = splitTableFilters(includedList, requireAllTraits);
 
   if (sizeFilters.length > 0 && !sizeFilters.includes(profile.sizeClass)) {
+    return false;
+  }
+
+  if (includedList.includes('coat:hypoallergenic') && !profile.hypoallergenic) {
     return false;
   }
 
@@ -587,8 +603,8 @@ export default function IntelligenceTableFilters({
 
       <div className="intelligence-filter-section">
         <div className="intelligence-filter-group">
-          <span className="intelligence-filter-group-label">Size</span>
-          <div className="intelligence-filter-badges" role="group" aria-label="Size filters">
+          <span className="intelligence-filter-group-label">Size &amp; coat</span>
+          <div className="intelligence-filter-badges" role="group" aria-label="Size and coat filters">
             {SIZE_CLASS_META.map((meta) => {
               const key = `size:${meta.key}` as TableFilterKey;
               return (
@@ -603,6 +619,15 @@ export default function IntelligenceTableFilters({
                 />
               );
             })}
+            <IntelligenceFilterBadge
+              key="coat:hypoallergenic"
+              label="Hypoallergenic"
+              color="#0EA5E9"
+              description="Low-shedding, hair-type, or single-coat breeds suited to allergy-sensitive households (no dog is 100% allergen-free)."
+              icon={<span className="intelligence-filter-badge-emoji" aria-hidden="true">✨</span>}
+              filterState={getBadgeState('coat:hypoallergenic')}
+              onToggle={() => onCycleFilter('coat:hypoallergenic')}
+            />
           </div>
         </div>
 
