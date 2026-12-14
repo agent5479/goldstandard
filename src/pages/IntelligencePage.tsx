@@ -5,7 +5,6 @@ import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import BreedIntelligenceTable from './intelligence/BreedIntelligenceTable';
 import { BreedDetailTipProvider } from './intelligence/BreedDetailTipRail';
-import InstinctTrainingLeverageTable from './intelligence/InstinctTrainingLeverageTable';
 import SectionIcon from '../components/SectionIcon';
 import { dogIntelligenceProfiles } from '../data/dogIntelligence';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
@@ -40,23 +39,18 @@ export default function IntelligencePage() {
               <h1>Breed analysis</h1>
             </div>
             <p className="intelligence-compact-lead">
-              Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin breeds, or explore mongrel mixes below.
+              Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin 2–4 breeds to compare or forecast a mongrel mix.
             </p>
           </div>
           <BreedIntelligenceTable />
-          <details className="intelligence-methodology-details" id="instinct-training-leverage">
-            <summary>How scores work &amp; instinct training leverage</summary>
+          <details className="intelligence-methodology-details">
+            <summary>How scores work</summary>
             <div className="intelligence-methodology-body">
               <p className="intelligence-table-methodology">
                 Overall IQ for the top tier draws on Stanley Coren&apos;s obedience/working rankings.
                 Cognitive sub-scores, behavioural columns, line splits, and non-Coren placements are
                 expert-informed estimates — useful for comparison, not fixed labels for any individual dog.
               </p>
-              <p>
-                <strong>Instinct training leverage</strong> — functional substitution: offer a legitimate
-                job through the drive the dog already carries before denying access or correcting fixation.
-              </p>
-              <InstinctTrainingLeverageTable />
             </div>
           </details>
         </div>
