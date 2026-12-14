@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   INTELLIGENCE_DIMENSIONS,
@@ -44,39 +44,41 @@ interface BreedIntelligenceTableNarrowProps {
   onCloseDetail: () => void;
 }
 
-function renderNarrowCard(
+const MOBILE_CARD_GATE_LIMIT = 15;
+
+function renderPrimaryBar(
   profile: DogIntelligenceProfile,
-  rank: number,
-  isPinned: boolean,
-  showDivider: boolean,
   activeDimension: IntelligenceDimension,
-  activeSubTrait: ActiveSubTraitDisplay | null | undefined,
-  pinLimitReached: boolean,
-  togglePin: (breed: string) => void,
-  onOpenDetail: (name: string, breedKeys: string[]) => void
-): ReactNode {
+  activeSubTrait: ActiveSubTraitDisplay | null | undefined
+): { barContent: ReactNode; barBg?: string } {
   const subTraitVal = activeSubTrait
     ? getTraitFilterScore(profile, activeSubTrait.trait)
     : undefined;
 
-  let barContent: ReactNode;
-  let barBg: string | undefined;
-
   if (activeSubTrait && activeSubTrait.agilityKeys && activeSubTrait.agilityKeys.length >= 2) {
     const split = buildSelectedAgilitySplit(profile, activeSubTrait.agilityKeys);
-    barBg = getSegmentCellStyleForDimension(split.segments, 'agil').backgroundColor as string | undefined;
-    barContent = (
-      <IntelligenceBar
-        mode="segments"
-        segments={split.segments}
-        value={split.score}
-        dimension="agil"
-      />
-    );
-  } else if (activeSubTrait && subTraitVal !== undefined) {
-    barBg = getTraitIntensityStyle(activeSubTrait.hue, subTraitVal, { floor: 1, ceiling: 10 }).cellBackground;
-    barContent = <IntelligenceBar value={subTraitVal} hue={activeSubTrait.hue} />;
-  } else if (
+    return {
+      barBg: getSegmentCellStyleForDimension(split.segments, 'agil').backgroundColor as string | undefined,
+      barContent: (
+        <IntelligenceBar
+          mode="segments"
+          segments={split.segments}
+          value={split.score}
+          dimension="agil"
+        />
+      ),
+    };
+  }
+
+  if (activeSubTrait && subTraitVal !== undefined) {
+    return {
+      barBg: getTraitIntensityStyle(activeSubTrait.hue, subTraitVal, { floor: 1, ceiling: 10 })
+        .cellBackground,
+      barContent: <IntelligenceBar value={subTraitVal} hue={activeSubTrait.hue} />,
+    };
+  }
+
+  if (
     activeDimension === 'inst' ||
     activeDimension === 'neuro' ||
     activeDimension === 'soc_dog' ||
@@ -93,21 +95,38 @@ function renderNarrowCard(
             : activeDimension === 'soc_human'
               ? profile.humanSocialSegments
               : profile.agilitySegments;
-    barBg = getSegmentCellStyleForDimension(segs, activeDimension).backgroundColor as string | undefined;
-    barContent = (
-      <IntelligenceBar
-        mode="segments"
-        segments={segs}
-        value={profile.scores[activeDimension]}
-        dimension={activeDimension}
-      />
-    );
-  } else {
-    barBg = getDimensionCellStyle(activeDimension, profile.scores[activeDimension]).backgroundColor;
-    barContent = (
-      <IntelligenceBar value={profile.scores[activeDimension]} dimension={activeDimension} />
-    );
+    return {
+      barBg: getSegmentCellStyleForDimension(segs, activeDimension).backgroundColor as string | undefined,
+      barContent: (
+        <IntelligenceBar
+          mode="segments"
+          segments={segs}
+          value={profile.scores[activeDimension]}
+          dimension={activeDimension}
+        />
+      ),
+    };
   }
+
+  return {
+    barBg: getDimensionCellStyle(activeDimension, profile.scores[activeDimension]).backgroundColor,
+    barContent: <IntelligenceBar value={profile.scores[activeDimension]} dimension={activeDimension} />,
+  };
+}
+
+function renderNarrowCard(
+  profile: DogIntelligenceProfile,
+  rank: number,
+  isPinned: boolean,
+  showDivider: boolean,
+  activeDimension: IntelligenceDimension,
+  activeSubTrait: ActiveSubTraitDisplay | null | undefined,
+  diffDimensions: (typeof INTELLIGENCE_DIMENSIONS)[number][],
+  pinLimitReached: boolean,
+  togglePin: (breed: string) => void,
+  onOpenDetail: (name: string, breedKeys: string[]) => void
+): ReactNode {
+  const { barContent, barBg } = renderPrimaryBar(profile, activeDimension, activeSubTrait);
 
   return (
     <article
@@ -144,10 +163,25 @@ function renderNarrowCard(
         {barContent}
       </div>
 
+      <div className="intelligence-mobile-mini-bars" aria-label="Key differentiating traits">
+        {diffDimensions.map((dim) => {
+          const val = profile.scores[dim.key];
+          return (
+            <div key={dim.key} className="intelligence-mobile-mini-row">
+              <span className="intelligence-mobile-mini-label">{dim.shortLabel}</span>
+              <span className="intelligence-mobile-mini-track" aria-hidden="true">
+                <span
+                  className="intelligence-mobile-mini-fill"
+                  style={{ width: `${val * 10}%`, backgroundColor: dim.color }}
+                />
+              </span>
+              <span className="intelligence-mobile-mini-val">{val.toFixed(1)}</span>
+            </div>
+          );
+        })}
+      </div>
+
       <div className="intelligence-mobile-card-stats">
-        <span>IQ <strong>{profile.scores.iq.toFixed(1)}</strong></span>
-        <span>Workload <strong>{profile.scores.workload.toFixed(1)}</strong></span>
-        <span>Agil <strong>{profile.scores.agil.toFixed(1)}</strong></span>
         <span className="intelligence-mobile-card-actions">
           <button
             type="button"
@@ -157,7 +191,7 @@ function renderNarrowCard(
             Details
           </button>
           <Link to={`/breeds/${profile.slug}`} className="intelligence-mobile-page-link">
-            Page →
+            Breed page →
           </Link>
         </span>
       </div>
@@ -181,6 +215,30 @@ export default function BreedIntelligenceTableNarrow({
   onOpenDetail,
   onCloseDetail,
 }: BreedIntelligenceTableNarrowProps) {
+  const [showAllOverride, setShowAllOverride] = useState(false);
+  const allMatches = useMemo(() => [...pinnedList, ...unpinnedList], [pinnedList, unpinnedList]);
+  const totalCount = allMatches.length;
+  const isGated = totalCount > MOBILE_CARD_GATE_LIMIT && !showAllOverride;
+
+  // Pick top 4 dimensions with the widest spread across the remaining filtered breeds
+  const diffDimensions = useMemo(() => {
+    if (allMatches.length <= 1) {
+      return INTELLIGENCE_DIMENSIONS.filter((d) =>
+        ['iq', 'workload', 'agil', 'soc_dog'].includes(d.key)
+      );
+    }
+    const candidateDims = INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== activeDimension);
+    return candidateDims
+      .map((dim) => {
+        const vals = allMatches.map((p) => p.scores[dim.key]);
+        const spread = Math.max(...vals) - Math.min(...vals);
+        return { dim, spread };
+      })
+      .sort((a, b) => b.spread - a.spread)
+      .slice(0, 4)
+      .map((entry) => entry.dim);
+  }, [allMatches, activeDimension]);
+
   const activeDim = INTELLIGENCE_DIMENSIONS.find((d) => d.key === activeDimension)!;
   const activeTitle = activeSubTrait ? activeSubTrait.label : activeDim.label;
 
@@ -213,34 +271,75 @@ export default function BreedIntelligenceTableNarrow({
         </p>
       </div>
 
+      {isGated ? (
+        <div className="intelligence-mobile-gate-card" role="region" aria-label="Narrow down breed list">
+          <p className="intelligence-mobile-gate-count">
+            <strong>{totalCount}</strong> breeds match right now
+          </p>
+          <p className="intelligence-mobile-gate-text">
+            Apply more <strong>Size</strong>, <strong>Instinct</strong>, or{' '}
+            <strong>Specialist filters</strong> above (or search by name) until{' '}
+            <strong>{MOBILE_CARD_GATE_LIMIT} or fewer</strong> breeds remain — then each breed card
+            will display miniature comparison bars across its biggest points of difference.
+          </p>
+          {pinnedList.length > 0 && (
+            <p className="intelligence-mobile-gate-pinned-note">
+              Showing your {pinnedList.length} pinned breed{pinnedList.length === 1 ? '' : 's'} below:
+            </p>
+          )}
+          <button
+            type="button"
+            className="intelligence-clear-btn"
+            onClick={() => setShowAllOverride(true)}
+          >
+            Show all {totalCount} cards anyway
+          </button>
+        </div>
+      ) : null}
+
       <div className="intelligence-mobile-card-list" aria-label="Breed cards">
         {pinnedList.map((profile, i) =>
           renderNarrowCard(
             profile,
             getRank(profile.breed),
             true,
-            i === pinnedList.length - 1 && unpinnedList.length > 0,
+            i === pinnedList.length - 1 && !isGated && unpinnedList.length > 0,
             activeDimension,
             activeSubTrait,
+            diffDimensions,
             pinLimitReached,
             togglePin,
             onOpenDetail
           )
         )}
-        {unpinnedList.map((profile) =>
-          renderNarrowCard(
-            profile,
-            getRank(profile.breed),
-            false,
-            false,
-            activeDimension,
-            activeSubTrait,
-            pinLimitReached,
-            togglePin,
-            onOpenDetail
-          )
-        )}
+        {!isGated &&
+          unpinnedList.map((profile) =>
+            renderNarrowCard(
+              profile,
+              getRank(profile.breed),
+              false,
+              false,
+              activeDimension,
+              activeSubTrait,
+              diffDimensions,
+              pinLimitReached,
+              togglePin,
+              onOpenDetail
+            )
+          )}
       </div>
+
+      {showAllOverride && totalCount > MOBILE_CARD_GATE_LIMIT && (
+        <div style={{ marginTop: '0.6rem', textAlign: 'center' }}>
+          <button
+            type="button"
+            className="intelligence-clear-btn"
+            onClick={() => setShowAllOverride(false)}
+          >
+            Collapse back to filter prompt
+          </button>
+        </div>
+      )}
 
       {detailBreed && (
         <BreedDetailSheet
