@@ -25,7 +25,7 @@ export default function AreaHubPage() {
           ],
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Areas Served" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

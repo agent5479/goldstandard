@@ -78,8 +78,24 @@ export default function HomePage() {
             All dogs — <em>Every age, breed &amp; temperament</em>
           </p>
           <p className="hero-phone-link">
-            Or call <a href="tel:+64278142222">027 814 2222</a>
+            Call or text <a href="tel:+64278142222">027 814 2222</a> (<a href="sms:+64278142222">texts welcome</a>)
           </p>
+          <div className="home-intent-strip" aria-label="Choose your starting point">
+            <div className="home-intent-card">
+              <strong>Need help with your dog now?</strong>
+              <span>
+                <Link to="/problem-finder">Problem Finder</Link> · <Link to="/services">Services</Link> ·{' '}
+                <Link to="/dog-boot-camp">Holiday Day Stay</Link>
+              </span>
+            </div>
+            <div className="home-intent-card">
+              <strong>Choosing or evaluating a breed?</strong>
+              <span>
+                <Link to="/intelligence">Breed Analysis</Link> · <Link to="/breed-finder">Breed Finder</Link> ·{' '}
+                <Link to="/exam">Owner Exam</Link>
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 

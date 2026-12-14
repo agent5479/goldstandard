@@ -137,7 +137,7 @@ export default function ExamPage() {
           applicationName: 'Gold Standard Dog Training Knowledge Exam',
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Owner Exam" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

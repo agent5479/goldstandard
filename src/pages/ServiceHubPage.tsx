@@ -24,7 +24,7 @@ export default function ServiceHubPage() {
           ],
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Services" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

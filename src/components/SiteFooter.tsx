@@ -1,11 +1,27 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { buildSocialLinks } from '../data/siteConfig';
 
 export default function SiteFooter() {
   const socialLinks = buildSocialLinks();
+  const { pathname } = useLocation();
+  const hideMobileCta = pathname === '/book' || pathname === '/contact';
 
   return (
-    <footer className="site-footer">
+    <>
+      {!hideMobileCta && (
+        <div className="mobile-sticky-cta" role="region" aria-label="Quick booking and contact">
+          <Link to="/book" className="mobile-sticky-cta-btn mobile-sticky-cta-btn--primary">
+            Book session
+          </Link>
+          <a href="sms:+64278142222" className="mobile-sticky-cta-btn">
+            Text 027 814 2222
+          </a>
+          <a href="tel:+64278142222" className="mobile-sticky-cta-btn">
+            Call
+          </a>
+        </div>
+      )}
+      <footer className="site-footer">
       <nav className="footer-links" aria-label="Footer links">
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>
@@ -34,5 +50,6 @@ export default function SiteFooter() {
       ) : null}
       <p>© 2026 <span>Gold Standard Dog Training</span> · Warwick Marshall · Golden Bay, New Zealand</p>
     </footer>
+    </>
   );
 }

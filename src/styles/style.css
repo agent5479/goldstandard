@@ -6263,6 +6263,89 @@ body.page-intelligence {
   font-variant-numeric: tabular-nums;
 }
 
+/* ── SITE-WIDE INTENT STRIP & MOBILE STICKY CTA ── */
+.home-intent-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  max-width: 720px;
+  margin: 1rem auto 0;
+  text-align: left;
+}
+
+.home-intent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(45, 74, 45, 0.18);
+  font-size: 0.8rem;
+}
+
+.home-intent-card strong {
+  color: var(--forest);
+  font-size: 0.84rem;
+}
+
+.home-intent-card a {
+  font-weight: 600;
+}
+
+.mobile-sticky-cta {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .home-intent-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-sticky-cta {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 140;
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(252, 250, 245, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(45, 74, 45, 0.2);
+    box-shadow: 0 -2px 10px rgba(24, 38, 24, 0.08);
+  }
+
+  .mobile-sticky-cta-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0.35rem 0.6rem;
+    border-radius: 7px;
+    border: 1px solid rgba(45, 74, 45, 0.3);
+    background: var(--surface);
+    color: var(--forest);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .mobile-sticky-cta-btn--primary {
+    flex: 1.25;
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+  }
+
+  .site-footer {
+    padding-bottom: 4.5rem;
+  }
+}
+
 .intelligence-filter-badge-check--order {
   width: auto;
   min-width: 16px;

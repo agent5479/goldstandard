@@ -41,7 +41,7 @@ export default function BookPage() {
         path="/book"
         bodyClass="page-book"
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Book a session" />
 
       <section className="page-hero page-hero--book">
         <div className="page-hero-inner">

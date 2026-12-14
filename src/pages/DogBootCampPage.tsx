@@ -216,7 +216,7 @@ export default function DogBootCampPage() {
         bodyClass="page-service-detail page-dog-boot-camp"
         pageJsonLd={buildBootCampJsonLd()}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Holiday Day Stay" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

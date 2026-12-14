@@ -13,7 +13,7 @@ export default function ContactPage() {
         keywords="contact dog trainer Golden Bay, Warwick Marshall contact, dog training enquiry Takaka, Nelson Bays dog trainer phone"
         path="/contact"
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Contact" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

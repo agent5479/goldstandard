@@ -38,7 +38,7 @@ export default function ProblemFinderPage() {
           applicationName: 'Gold Standard Problem Finder',
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="Problem Finder" />
 
       <section className="page-hero">
         <div className="page-hero-inner">

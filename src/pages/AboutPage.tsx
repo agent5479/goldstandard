@@ -48,7 +48,7 @@ export default function AboutPage() {
           faqs,
         })}
       />
-      <SiteHeader />
+      <SiteHeader pageTitle="About & Pricing" />
 
       <section className="page-hero">
         <div className="page-hero-inner">
