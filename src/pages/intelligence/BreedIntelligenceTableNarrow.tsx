@@ -44,7 +44,7 @@ interface BreedIntelligenceTableNarrowProps {
   onCloseDetail: () => void;
 }
 
-const MOBILE_CARD_GATE_LIMIT = 15;
+const MOBILE_CARD_GATE_LIMIT = 25;
 
 function renderPrimaryBar(
   profile: DogIntelligenceProfile,
