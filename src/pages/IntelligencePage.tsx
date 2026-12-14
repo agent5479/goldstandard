@@ -6,7 +6,6 @@ import SiteFooter from '../components/SiteFooter';
 import BreedIntelligenceTable from './intelligence/BreedIntelligenceTable';
 import { BreedDetailTipProvider } from './intelligence/BreedDetailTipRail';
 import InstinctTrainingLeverageTable from './intelligence/InstinctTrainingLeverageTable';
-import MixIntelligenceExplorer from './intelligence/MixIntelligenceExplorer';
 import SectionIcon from '../components/SectionIcon';
 import { dogIntelligenceProfiles } from '../data/dogIntelligence';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
@@ -45,56 +44,33 @@ export default function IntelligencePage() {
             </p>
           </div>
           <BreedIntelligenceTable />
-          <p className="intelligence-table-methodology">
-            Overall IQ draws on Stanley Coren&apos;s obedience/working intelligence rankings for the top tier.
-            Cognitive sub-scores are expert-informed estimates; dominance, protectiveness, and neuroticism are
-            breed-type estimates from temperament data — useful for comparison, not fixed labels for any dog.
-            Open a breed row for detail cards including stress patterns, common sensitivities, and puppy-phase
-            notes. Breeds outside Coren&apos;s obedience evaluation are placed using known tendencies and relationships
-            to ranked breeds in the same category.
-          </p>
-        </div>
-      </section>
-
-      <section className="intelligence-section intelligence-section--alt" id="instinct-training-leverage">
-        <div className="section-inner">
-          <p className="section-label">Training tools</p>
-          <h2>Instinct training leverage</h2>
-          <p>
-            Open a breed in the table above to see methods matched to its Inst column bar — weighted by drive
-            share. Functional substitution: offer a legitimate job through the drive the dog already carries
-            before denying access or correcting fixation.
-          </p>
-          <InstinctTrainingLeverageTable />
+          <details className="intelligence-methodology-details" id="instinct-training-leverage">
+            <summary>How scores work &amp; instinct training leverage</summary>
+            <div className="intelligence-methodology-body">
+              <p className="intelligence-table-methodology">
+                Overall IQ for the top tier draws on Stanley Coren&apos;s obedience/working rankings.
+                Cognitive sub-scores, behavioural columns, line splits, and non-Coren placements are
+                expert-informed estimates — useful for comparison, not fixed labels for any individual dog.
+              </p>
+              <p>
+                <strong>Instinct training leverage</strong> — functional substitution: offer a legitimate
+                job through the drive the dog already carries before denying access or correcting fixation.
+              </p>
+              <InstinctTrainingLeverageTable />
+            </div>
+          </details>
         </div>
       </section>
       </BreedDetailTipProvider>
 
-      <section className="intelligence-section" id="mix-explorer">
-        <div className="section-inner">
-          <p className="section-label">Crosses &amp; mixes</p>
-          <h2>Mix intelligence explorer</h2>
-          <p>
-            Assign fractional parent contributions — half of one breed, a quarter of another — to see likely
-            intelligence ranges and temperament notes. Outcomes are probabilistic; real mixes routinely surprise
-            their owners.
-          </p>
-          <MixIntelligenceExplorer />
-        </div>
-      </section>
-
       <section className="intelligence-section">
         <div className="section-inner">
           <div className="callout">
-            <strong>Training context</strong>
+            <strong>What next?</strong>
             <p>
-              Intelligence rankings describe learning aptitude — not trainability in your home, and not
-              temperament. Choosing the right dog is only the beginning; training establishes the
-              relationship. For how breed type shapes correction delivery and reward currency, see the{' '}
+              Choosing a dog is only the beginning — training establishes the relationship. Explore the{' '}
               <Link to={guideHref('breed-temperament')}>Client Reference Guide</Link>, take the{' '}
-              <Link to="/exam">owner exam</Link>, or{' '}
-              <Link to="/puppy-training">book puppy training</Link> /{' '}
-              <Link to="/">start with dog training in Golden Bay</Link>.
+              <Link to="/exam">Owner Exam</Link>, or <Link to="/book">book a session</Link>.
             </p>
           </div>
         </div>

@@ -6346,6 +6346,30 @@ body.page-intelligence {
   }
 }
 
+.intelligence-pin-hint {
+  color: var(--light-text);
+  font-weight: 400;
+}
+
+.intelligence-methodology-details {
+  margin-top: 1rem;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.intelligence-methodology-details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.intelligence-methodology-body {
+  margin-top: 0.75rem;
+}
+
 .intelligence-filter-badge-check--order {
   width: auto;
   min-width: 16px;

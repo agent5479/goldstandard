@@ -824,53 +824,11 @@ export default function BreedIntelligenceTable() {
 
         <p className="intelligence-results-summary intelligence-results-summary--above-table">
           Showing {totalMatches} of {dogIntelligenceProfiles.length} breeds · Ranked by{' '}
-          <strong>{rankDimLabel}</strong>
+          <strong>{rankDimLabel}</strong> ·{' '}
+          <span className="intelligence-pin-hint">Pin 2+ breeds to compare or forecast a mongrel mix</span>
         </p>
 
         {tableContent}
-
-        <p className="intelligence-tip">
-          <a href="#instinct-training-leverage">Instinct training leverage</a> — open any breed row above, then
-          scroll down for training methods matched to its instinct breakdown.
-        </p>
-        <p className="intelligence-tip">
-          Scroll the table to browse all {pinnedList.length + unpinnedList.length} breeds
-          {search ? ' matching your search' : ''}
-          {activeFilters.length > 0 ? ' matching your filters' : ''}.
-        </p>
-        {isNarrow ? (
-          <>
-            <p className="intelligence-tip">
-              Select a dimension chip to choose which score column is shown. Size filters include any selected
-              size (or all if none are selected); trait filters apply in selection order so earlier traits filter
-              breeds and the latest trait orders them. Tap a breed name for details; use the pin button to
-              compare breeds.
-            </p>
-            <p className="intelligence-tip">
-              Cognitive columns use green vividness (pale at low scores). Behavioural columns use colour for
-              type and vividness for strength.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="intelligence-tip">
-              The <strong>Ranking</strong> column updates to show the rank for whichever trait or column orders
-              the table (overall IQ by default). Cognitive columns shade green (vivid at high, pale at low);
-              behavioural columns use colour for type and vividness for strength.
-            </p>
-            <p className="intelligence-tip">
-              Size badges include any selected size (all sizes if none are selected). Trait badges apply in
-              selection order: earlier selections filter the breed list, and your latest selection orders the
-              results. Click any breed row to open temperament details in the side panel; tick the checkbox on
-              the left to lock breeds at the top for comparison.
-            </p>
-          </>
-        )}
-        <p className="intelligence-tip">
-          All scores are on a 1–10 scale. Coren&apos;s top-tier breeds use his obedience/working rankings as a
-          baseline; cognitive sub-scores, behavioural columns, and line splits (such as Field vs Show Golden
-          Retriever) are our own expert-informed estimates, not Coren&apos;s.
-        </p>
       </div>
     </IntelligenceColumnTipProvider>
   );
