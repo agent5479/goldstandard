@@ -2,6 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   AGIL_HUE,
   dogIntelligenceProfiles,
+  formatNzdCompact,
+  formatNzdFull,
   INTELLIGENCE_DIMENSIONS,
   type AgilityPattern,
   type DogIntelligenceProfile,
@@ -32,7 +34,7 @@ import {
   useIntelligenceColumnTip,
 } from './IntelligenceColumnTipRail';
 
-type SortKey = IntelligenceDimension | 'rank' | null;
+type SortKey = IntelligenceDimension | 'rank' | 'nzd' | null;
 
 const BREED_FAMILY_KEY: Record<string, string> = {
   'Show Golden Retriever': 'Golden Retriever',
@@ -102,6 +104,7 @@ interface IntelligenceTableWithTipsProps {
   rankLabelOverride?: string | null;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
+  toggleNzdSort: () => void;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
   renderRow: (
@@ -122,13 +125,14 @@ function IntelligenceTableWithTips({
   rankLabelOverride,
   toggleRankSort,
   toggleSort,
+  toggleNzdSort,
   pinnedList,
   unpinnedList,
   renderRow,
 }: IntelligenceTableWithTipsProps) {
   const tipContext = useIntelligenceColumnTip();
   const rankDimMeta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)!;
-  const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
+  const activeSortDim = sortKey && sortKey !== 'rank' && sortKey !== 'nzd' ? sortKey : null;
   const rankTipLabel = rankLabelOverride ? `${rankLabelOverride} rank` : `${rankDimMeta.label} rank`;
   const rankDescription = rankLabelOverride
     ? `Rank by ${rankLabelOverride.toLowerCase()} — click to sort by rank.`
@@ -151,6 +155,26 @@ function IntelligenceTableWithTips({
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
       style={{ width: 66 }}
+    />
+  );
+
+  const nzdHeader = (
+    <IntelligenceColumnHeader
+      key="nzd"
+      label="Est. NZD"
+      tipLabel="Expected NZD purchase price"
+      description="Estimated NZ purchase price range in NZD. Registered Dogs NZ health-tested pedigrees sit at the upper end (or higher for rare/working imports); casual or unstarted farm pups sit lower."
+      sortIndicator={sortKey === 'nzd' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
+      onClick={toggleNzdSort}
+      ariaSort={
+        sortKey === 'nzd'
+          ? sortDir === 1
+            ? 'ascending'
+            : 'descending'
+          : 'none'
+      }
+      className={`intelligence-nzd-col${sortKey === 'nzd' ? ' is-sorted-col' : ''}`}
+      style={{ width: 82 }}
     />
   );
 
@@ -217,9 +241,11 @@ function IntelligenceTableWithTips({
                   />
                 );
               })}
+              {sortKey === 'nzd' && nzdHeader}
               {visibleDimensions.map((dim) =>
                 renderDimHeader(dim, highlightedDimension === dim.key)
               )}
+              {sortKey !== 'nzd' && nzdHeader}
             </tr>
           </thead>
           <tbody>
@@ -250,6 +276,7 @@ function DesktopBreedTable({
   getRank,
   toggleRankSort,
   toggleSort,
+  toggleNzdSort,
   togglePin,
   pinLimitReached,
   pinnedList,
@@ -266,13 +293,14 @@ function DesktopBreedTable({
   getRank: (breed: string) => number;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
+  toggleNzdSort: () => void;
   togglePin: (breed: string) => void;
   pinLimitReached: boolean;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
 }) {
   const breedTip = useBreedDetailTip();
-  const activeSortDim = sortKey && sortKey !== 'rank' ? sortKey : null;
+  const activeSortDim = sortKey && sortKey !== 'rank' && sortKey !== 'nzd' ? sortKey : null;
 
   const renderDesktopRow = (
     profile: DogIntelligenceProfile,
@@ -367,6 +395,14 @@ function DesktopBreedTable({
             </td>
           );
         })}
+        {sortKey === 'nzd' && (
+          <td
+            className="intelligence-nzd-cell is-sorted-col"
+            title={`${formatNzdFull(profile.priceNzd)} — ${profile.priceNzd.note}`}
+          >
+            <span className="intelligence-nzd-range">{formatNzdCompact(profile.priceNzd)}</span>
+          </td>
+        )}
         {visibleDimensions.map((dim) => (
           <IntelligenceScoreCell
             key={dim.key}
@@ -375,6 +411,14 @@ function DesktopBreedTable({
             className={highlightedDimension === dim.key ? 'is-sorted-col' : undefined}
           />
         ))}
+        {sortKey !== 'nzd' && (
+          <td
+            className="intelligence-nzd-cell"
+            title={`${formatNzdFull(profile.priceNzd)} — ${profile.priceNzd.note}`}
+          >
+            <span className="intelligence-nzd-range">{formatNzdCompact(profile.priceNzd)}</span>
+          </td>
+        )}
       </tr>
     );
   };
@@ -391,6 +435,7 @@ function DesktopBreedTable({
       rankLabelOverride={rankLabelOverride}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
+      toggleNzdSort={toggleNzdSort}
       pinnedList={pinnedList}
       unpinnedList={unpinnedList}
       renderRow={renderDesktopRow}
@@ -434,6 +479,16 @@ export default function BreedIntelligenceTable() {
     } else {
       setSortKey('rank');
       setSortDir(sortKey === 'rank' && sortDir === 1 ? -1 : 1);
+    }
+  };
+
+  const toggleNzdSort = () => {
+    if (sortKey === 'nzd' && sortDir === -1) {
+      setSortKey(null);
+      setSortDir(1);
+    } else {
+      setSortKey('nzd');
+      setSortDir(sortKey === 'nzd' && sortDir === 1 ? -1 : 1);
     }
   };
 
@@ -564,7 +619,7 @@ export default function BreedIntelligenceTable() {
     ? rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
       ? orderingMeta.dimension
       : activeDimension
-    : sortKey && sortKey !== 'rank'
+    : sortKey && sortKey !== 'rank' && sortKey !== 'nzd'
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
@@ -573,7 +628,7 @@ export default function BreedIntelligenceTable() {
           : 'iq';
 
   const highlightedDimension: IntelligenceDimension | null =
-    sortKey && sortKey !== 'rank'
+    sortKey && sortKey !== 'rank' && sortKey !== 'nzd'
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
@@ -609,6 +664,9 @@ export default function BreedIntelligenceTable() {
   const sortFn = (a: DogIntelligenceProfile, b: DogIntelligenceProfile) => {
     if (!sortKey) return getRank(a.breed) - getRank(b.breed);
     if (sortKey === 'rank') return sortDir * (getRank(a.breed) - getRank(b.breed));
+    if (sortKey === 'nzd') {
+      return sortDir * (a.priceNzd.mid - b.priceNzd.mid) || getRank(a.breed) - getRank(b.breed);
+    }
     return sortDir * (b.scores[sortKey] - a.scores[sortKey]) || getRank(a.breed) - getRank(b.breed);
   };
 
@@ -643,6 +701,7 @@ export default function BreedIntelligenceTable() {
       onActiveDimensionChange={handleActiveDimensionChange}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
+      toggleNzdSort={toggleNzdSort}
       togglePin={togglePin}
       pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}
@@ -671,6 +730,7 @@ export default function BreedIntelligenceTable() {
       getRank={getRank}
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
+      toggleNzdSort={toggleNzdSort}
       togglePin={togglePin}
       pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}

@@ -5,6 +5,7 @@ import SiteFooter from '../components/SiteFooter';
 import { BreedDetailCardGrid } from './intelligence/BreedDetailContent';
 import {
   findIntelligenceBySlug,
+  formatNzdCompact,
   INTELLIGENCE_DIMENSIONS,
 } from '../data/dogIntelligence';
 import { SITE_URL, siteUrl } from '../data/siteConfig';
@@ -98,6 +99,10 @@ export default function BreedDetailPage() {
                 <strong style={{ color: item.color }}>{item.value.toFixed(1)}/10</strong>
               </div>
             ))}
+            <div className="intelligence-breed-headline-stat" title={profile.priceNzd.note}>
+              <span className="intelligence-breed-headline-label">Est. NZD</span>
+              <strong style={{ color: 'var(--forest)' }}>{formatNzdCompact(profile.priceNzd)}</strong>
+            </div>
           </div>
           <div className="contact-cta-row page-hero-cta">
             <Link

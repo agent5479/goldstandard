@@ -4,6 +4,7 @@ import { guideHref } from '@shared/guideHref';
 import { breedCategories } from '../../data/breeds';
 import {
   findIntelligenceByBreedName,
+  formatNzdFull,
   getNeuroPatternSignals,
   getRiskLevel,
   HUMAN_SOCIAL_PATTERN_META,
@@ -687,6 +688,19 @@ function RiskWatchlistCard({ profile }: { profile: DogIntelligenceProfile }) {
   );
 }
 
+export function NzdPriceCard({ profile }: { profile: DogIntelligenceProfile }) {
+  return (
+    <DetailCard title="💰 Expected NZ purchase cost">
+      <p className="intelligence-breed-detail-card-score">
+        Typical range: <strong>{formatNzdFull(profile.priceNzd)}</strong>
+      </p>
+      <p className="intelligence-currency-tip" style={{ marginBottom: 0 }}>
+        {profile.priceNzd.note}
+      </p>
+    </DetailCard>
+  );
+}
+
 export function BreedDetailCardGrid({
   breedName,
   breedKeys,
@@ -789,6 +803,8 @@ export function BreedDetailCardGrid({
       {intelligenceProfile && <TrainingCurrencyCard profile={intelligenceProfile} />}
 
       {intelligenceProfile && <RiskWatchlistCard profile={intelligenceProfile} />}
+
+      {intelligenceProfile && <NzdPriceCard profile={intelligenceProfile} />}
 
       <StressCard
         segments={intelligenceProfile?.neuroSegments ?? []}

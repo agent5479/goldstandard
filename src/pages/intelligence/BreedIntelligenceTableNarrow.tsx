@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  formatNzdCompact,
+  formatNzdFull,
   INTELLIGENCE_DIMENSIONS,
   type AgilityPattern,
   type DogIntelligenceProfile,
@@ -15,7 +17,7 @@ import {
 } from './IntelligenceTableFilters';
 import BreedDetailSheet from './BreedDetailSheet';
 
-type SortKey = IntelligenceDimension | 'rank' | null;
+type SortKey = IntelligenceDimension | 'rank' | 'nzd' | null;
 
 export interface ActiveSubTraitDisplay {
   trait: TraitFilterKey;
@@ -34,6 +36,7 @@ interface BreedIntelligenceTableNarrowProps {
   onActiveDimensionChange?: (key: IntelligenceDimension) => void;
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
+  toggleNzdSort?: () => void;
   togglePin: (breed: string) => void;
   pinLimitReached?: boolean;
   pinnedList: DogIntelligenceProfile[];
@@ -182,6 +185,9 @@ function renderNarrowCard(
       </div>
 
       <div className="intelligence-mobile-card-stats">
+        <span title={formatNzdFull(profile.priceNzd)}>
+          Est. NZD <strong>{formatNzdCompact(profile.priceNzd)}</strong>
+        </span>
         <span className="intelligence-mobile-card-actions">
           <button
             type="button"
@@ -206,6 +212,7 @@ export default function BreedIntelligenceTableNarrow({
   activeSubTrait,
   toggleRankSort,
   toggleSort,
+  toggleNzdSort,
   togglePin,
   pinLimitReached = false,
   pinnedList,
@@ -262,6 +269,15 @@ export default function BreedIntelligenceTableNarrow({
                 onClick={() => toggleSort(activeDimension)}
               >
                 Score {sortKey === activeDimension ? (sortDir === 1 ? '▲' : '▼') : '↕'}
+              </button>
+            )}
+            {toggleNzdSort && (
+              <button
+                type="button"
+                className="intelligence-clear-btn"
+                onClick={toggleNzdSort}
+              >
+                NZD {sortKey === 'nzd' ? (sortDir === 1 ? '▲' : '▼') : '↕'}
               </button>
             )}
           </div>

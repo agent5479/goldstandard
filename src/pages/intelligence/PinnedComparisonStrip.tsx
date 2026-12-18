@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   DIMENSION_ICONS,
+  formatNzdFull,
   getRiskLevel,
   INTELLIGENCE_DIMENSIONS,
   RISK_FACTOR_META,
@@ -326,6 +327,9 @@ export default function PinnedComparisonStrip({
           return (
             <div key={`extra-${p.breed}`} className="intelligence-compare-extra-row">
               <strong className="intelligence-compare-extra-breed">{p.breed}</strong>
+              <span className="intelligence-compare-extra-line">
+                <strong>Est. NZD:</strong> {formatNzdFull(p.priceNzd)}
+              </span>
               <span className="intelligence-compare-extra-line">
                 <strong>Reward:</strong> {topCurrencies}
               </span>

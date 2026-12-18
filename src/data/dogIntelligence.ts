@@ -900,6 +900,13 @@ export function getResolvedNeuroBlend(
 /** Coren reference rows — six cognitive dimensions only; behavioural scores are derived. */
 type CorenScores = Pick<IntelligenceScores, 'iq' | 'inst' | 'adapt' | 'work' | 'ei' | 'si'>;
 
+export interface BreedNzdPrice {
+  low: number;
+  high: number;
+  mid: number;
+  note: string;
+}
+
 export interface DogIntelligenceProfile {
   breed: string;
   slug: string;
@@ -907,6 +914,7 @@ export interface DogIntelligenceProfile {
   rank: number;
   sizeClass: SizeClass;
   hypoallergenic: boolean;
+  priceNzd: BreedNzdPrice;
   scores: IntelligenceScores;
   instinctScores: Record<InstinctSubtype, number>;
   neuroScores: Record<NeuroPattern, number>;
@@ -3281,6 +3289,395 @@ function averageRiskScores(
   return result;
 }
 
+const NZD_PRICE_OVERRIDES: Record<string, { low: number; high: number; note: string }> = {
+  'Show Golden Retriever': {
+    low: 1200,
+    high: 2500,
+    note: 'Casual or non-papered litters $1,200–$1,800; Dogs NZ registered health-tested show lines ~$2,200–$2,500+ depending on inbreeding & titles.',
+  },
+  'Field Golden Retriever': {
+    low: 3000,
+    high: 4000,
+    note: 'Scarce working/field-trial Goldens in NZ typically ~$3,500 from health-cleared working parents.',
+  },
+  'Golden Retriever': {
+    low: 1800,
+    high: 3000,
+    note: 'Pet-bred NZ pups ~$1,800–$2,200; Dogs NZ registered, hip/elbow/eye cleared lines $2,500–$3,000+.',
+  },
+  'English Labrador Retriever': {
+    low: 1200,
+    high: 2800,
+    note: 'Wide NZ spread: farm/pet litters ~$1,200–$1,600; health-tested Dogs NZ show lines $2,400–$2,800+.',
+  },
+  'American Labrador Retriever': {
+    low: 2200,
+    high: 3500,
+    note: 'Field-bred / working-retriever lines with joint & DNA clearances typically $2,200–$3,500.',
+  },
+  'French Brittany': {
+    low: 2000,
+    high: 3200,
+    note: 'Uncommon European pointing lines in NZ; usually sourced from specialist Dogs NZ / gundog breeders.',
+  },
+  'American Brittany': {
+    low: 1800,
+    high: 3000,
+    note: 'Specialist gundog breed in NZ rather than mass-market; consistent registered breeder pricing.',
+  },
+  'Show Cocker Spaniel': {
+    low: 1500,
+    high: 2800,
+    note: 'Pet/companion Cockers $1,500–$2,200; registered show lines $2,400–$2,800.',
+  },
+  'Working Cocker Spaniel': {
+    low: 2200,
+    high: 3500,
+    note: 'Imported UK/field-trial working Cocker lines command a premium among NZ gundog & agility buyers.',
+  },
+  'Show Springer Spaniel': {
+    low: 1500,
+    high: 2600,
+    note: 'Bench/companion Springer litters typically $1,500–$2,600 across NZ breeders.',
+  },
+  'Working Springer Spaniel': {
+    low: 1800,
+    high: 3200,
+    note: 'Proven field-working Springer stock usually ranges $1,800–$3,200.',
+  },
+  'Show English Setter': {
+    low: 2200,
+    high: 3500,
+    note: 'Small annual NZ litter numbers keep Dogs NZ show Setter pups in the $2,200–$3,500 bracket.',
+  },
+  'Field English Setter (Llewellin)': {
+    low: 2400,
+    high: 3800,
+    note: 'Specialist field-pointing Llewellin lines are scarce in NZ and typically waitlist-priced.',
+  },
+  'Show Border Collie': {
+    low: 1800,
+    high: 2900,
+    note: 'Dogs NZ health-tested show/companion Border Collies usually $1,800–$2,900.',
+  },
+  'Working Border Collie': {
+    low: 700,
+    high: 2200,
+    note: 'Casual/farm working pups $700–$1,400; trial/agility-proven lines $1,800–$2,200+.',
+  },
+  'NZ Heading Dog': {
+    low: 500,
+    high: 2500,
+    note: 'Unstarted pups $500–$1,800; note proven trained adult station dogs fetch $6,500–$10,000+ at rural sales.',
+  },
+  'NZ Huntaway': {
+    low: 800,
+    high: 2500,
+    note: 'Young station pups $800–$2,000; note trained working Huntaways average $6,500+ at livestock auctions.',
+  },
+  Kelpie: {
+    low: 800,
+    high: 2000,
+    note: 'Station/working Kelpie pups $800–$1,500; registered trial or companion lines up to $2,000+.',
+  },
+  Koolie: {
+    low: 900,
+    high: 2200,
+    note: 'Working farm stock $900–$1,600; imported/registered sport lines up to $2,200.',
+  },
+  'Show-Line German Shepherd': {
+    low: 2000,
+    high: 3500,
+    note: 'Hip/elbow scored Dogs NZ show lines typically $2,200–$3,500.',
+  },
+  'Working-Line German Shepherd': {
+    low: 2500,
+    high: 4200,
+    note: 'DDR/Czech/West German working imports & titled parents sit higher at $2,500–$4,200.',
+  },
+  'Belgian Malinois': {
+    low: 2500,
+    high: 4500,
+    note: 'Managed closely by specialist working/sport kennels; price on enquiry usually $2,500–$4,500.',
+  },
+  'Show Australian Shepherd': {
+    low: 2400,
+    high: 3800,
+    note: 'Health-cleared Dogs NZ Aussie litters commonly $2,400–$3,800.',
+  },
+  'Working Australian Shepherd': {
+    low: 2000,
+    high: 3500,
+    note: 'Stock-working Australian Shepherd lines in NZ typically $2,000–$3,500.',
+  },
+  'French Bulldog': {
+    low: 3500,
+    high: 7500,
+    note: 'Registered standard colours $3,500–$5,000; rare/fad coat colours often push $6,000–$8,000+.',
+  },
+  'Bernese Mountain Dog': {
+    low: 5000,
+    high: 6000,
+    note: 'High demand with scarce imported NZ lines; ethical registered litters typically $5,500–$6,000.',
+  },
+  'Cavalier King Charles Spaniel': {
+    low: 2500,
+    high: 4500,
+    note: 'Heart & MRI-cleared Dogs NZ Cavalier breeders typically charge $2,500–$4,500.',
+  },
+  Greyhound: {
+    low: 0,
+    high: 400,
+    note: 'Rarely sold as pups in NZ; retired racers via GAP / rehoming agencies cost $0–$400 desexed & vaccinated.',
+  },
+  Whippet: {
+    low: 1800,
+    high: 3000,
+    note: 'Popular urban sighthound; reputable Dogs NZ breeders typically list $2,000–$3,000.',
+  },
+  'Italian Greyhound': {
+    low: 2500,
+    high: 4500,
+    note: 'Uncommon toy sighthound in NZ with sparse litters and waitlists.',
+  },
+  'Staghound (NZ hunting type)': {
+    low: 400,
+    high: 1000,
+    note: 'Private NZ pig/deer hunting crosses; usually $400–$1,000.',
+  },
+  'Bull Arab': {
+    low: 400,
+    high: 1200,
+    note: 'NZ hunting/station crosses typically $400–$1,200 privately or via rescues.',
+  },
+  Samoyed: {
+    low: 3000,
+    high: 5000,
+    note: 'Limited ethical NZ litters with imported lines and hip/eye testing ($3,000–$5,000+).',
+  },
+  'Shiba Inu': {
+    low: 3000,
+    high: 5000,
+    note: 'Very few active NZ breeders & small litters; waitlists usually $3,000–$5,000+.',
+  },
+  'Siberian Husky': {
+    low: 1000,
+    high: 3200,
+    note: 'Casual litters ~$1,000–$1,500; registered show/sled lines $2,500–$3,200.',
+  },
+  Newfoundland: {
+    low: 3000,
+    high: 5000,
+    note: 'Giant imported water-rescue lines and health screening drive prices to $3,000–$5,000.',
+  },
+  'Great Dane': {
+    low: 2200,
+    high: 4000,
+    note: 'Established health-tested NZ Dane breeders typically $2,200–$4,000.',
+  },
+  Rottweiler: {
+    low: 1800,
+    high: 3500,
+    note: 'Unpapered ~$1,500–$2,000; JLPP/hip/elbow-cleared Dogs NZ pedigrees $2,500–$3,500+.',
+  },
+  Doberman: {
+    low: 1800,
+    high: 3500,
+    note: 'Fluctuating NZ litter supply; heart/vWD tested registered breeders $2,500–$3,500.',
+  },
+  Bullmastiff: {
+    low: 2000,
+    high: 4000,
+    note: 'Well-established NZ guardian breed with Dogs NZ litters $2,000–$4,000.',
+  },
+  'Cane Corso': {
+    low: 2500,
+    high: 4500,
+    note: 'Specialist NZ guardian breeders usually quote $2,500–$4,500 with deposits.',
+  },
+  Vizsla: {
+    low: 2500,
+    high: 4000,
+    note: 'High hunter & active-family demand in NZ keeps registered Vizslas at $2,500–$4,000.',
+  },
+  'Hungarian Pointer': {
+    low: 2500,
+    high: 4000,
+    note: 'High hunter & active-family demand in NZ keeps registered Vizslas at $2,500–$4,000.',
+  },
+  'English Pointer': {
+    low: 1800,
+    high: 3400,
+    note: 'Working or show Pointer lines in NZ generally $1,800–$3,400.',
+  },
+  'German Shorthaired Pointer': {
+    low: 1800,
+    high: 3500,
+    note: 'Field and show GSPs in NZ range $1,800–$3,500 depending on trial/health papers.',
+  },
+  'Pembroke Welsh Corgi': {
+    low: 2800,
+    high: 4500,
+    note: 'Strong NZ demand keeps pedigree Pembroke Corgis around $3,000–$4,500.',
+  },
+  'Cardigan Welsh Corgi': {
+    low: 2600,
+    high: 4200,
+    note: 'Less common than Pembroke in NZ; specialist registered litters $2,600–$4,200.',
+  },
+  'Miniature Schnauzer': {
+    low: 1800,
+    high: 3200,
+    note: 'Popular low-shedding family dog in NZ; typically $1,800–$3,200.',
+  },
+  Dachshund: {
+    low: 2400,
+    high: 4000,
+    note: 'Registered standard Dachshunds $2,400–$4,000 in NZ.',
+  },
+  'Miniature Dachshund': {
+    low: 2500,
+    high: 4500,
+    note: 'Very popular in NZ; dapple/longhair coats regularly fetch $3,200–$4,500.',
+  },
+  'Jack Russell Terrier': {
+    low: 1000,
+    high: 2200,
+    note: 'Widely available across rural/urban NZ ($1,000–$2,200).',
+  },
+  'Staffordshire Bull Terrier (Staffy)': {
+    low: 1200,
+    high: 3000,
+    note: 'Casual litters $1,200–$1,800; DNA-cleared Dogs NZ champions $2,200–$3,000+.',
+  },
+  Beagle: {
+    low: 1500,
+    high: 3000,
+    note: 'Pet Beagles $1,500–$2,200; Dogs NZ show lines up to $3,000.',
+  },
+  'Poodle (Standard)': {
+    low: 2000,
+    high: 3800,
+    note: 'Health-tested Standard Poodles $2,000–$3,800 across NZ breeders.',
+  },
+  'Miniature Poodle': {
+    low: 2200,
+    high: 4000,
+    note: 'High demand for low-shedding lines pushes registered Mini Poodles to $2,200–$4,000.',
+  },
+  'Toy Poodle': {
+    low: 2500,
+    high: 4500,
+    note: 'Tiny companion demand & small litters place Toy Poodles at $2,500–$4,500.',
+  },
+  Chihuahua: {
+    low: 2000,
+    high: 3500,
+    note: 'Registered smooth or long-coat Chihuahuas commonly $2,000–$3,500.',
+  },
+  Pug: {
+    low: 2200,
+    high: 3500,
+    note: 'BOAS-screened Dogs NZ Pugs typically $2,200–$3,500.',
+  },
+  Dalmatian: {
+    low: 1600,
+    high: 3500,
+    note: 'Hearing-tested (BAER) registered NZ litters $1,600–$3,500.',
+  },
+  'Portuguese Water Dog': {
+    low: 3200,
+    high: 4800,
+    note: 'Scarce non-shedding water dogs in NZ; specialist registered waitlists.',
+  },
+  'Lagotto Romagnolo': {
+    low: 3000,
+    high: 4500,
+    note: 'Uncommon curly-coated retriever/truffle breed in NZ ($3,000–$4,500).',
+  },
+};
+
+function buildBreedNzdPrice(
+  breedName: string,
+  category: BreedCategory,
+  sizeClass: SizeClass,
+  hypoallergenic: boolean
+): BreedNzdPrice {
+  const exact = NZD_PRICE_OVERRIDES[breedName] ?? NZD_PRICE_OVERRIDES[BREED_TO_COREN[breedName] ?? ''];
+  if (exact) {
+    return {
+      low: exact.low,
+      high: exact.high,
+      mid: Math.round((exact.low + exact.high) / 2),
+      note: exact.note,
+    };
+  }
+
+  let low = 1800;
+  let high = 3200;
+  let note = 'Typical NZ range: lower for casual/unpapered pups; higher for health-tested Dogs NZ pedigrees.';
+
+  if (category === 'giant') {
+    low = 2600;
+    high = 4500;
+    note = 'Giant NZ breeds carry higher import, whelping, and joint-screening costs from registered kennels.';
+  } else if (category === 'guardian') {
+    low = 2200;
+    high = 4000;
+    note = 'Specialist NZ guardian breeders generally require screening and charge $2,200–$4,000+.';
+  } else if (category === 'sighthound') {
+    low = 2400;
+    high = 4200;
+    note = 'Rare purebred sighthound litters in NZ are mostly waitlist-only from imported lines.';
+  } else if (category === 'spitz') {
+    low = 2400;
+    high = 4200;
+    note = 'Limited NZ spitz litters with joint/eye testing keep Dogs NZ prices in the upper range.';
+  } else if (category === 'scenthound') {
+    low = 2000;
+    high = 3600;
+    note = 'Moderate-to-scarce scenthound availability across NZ specialist breeders.';
+  } else if (category === 'terrier') {
+    low = 1600;
+    high = 3000;
+  } else if (category === 'small') {
+    low = 1800;
+    high = 3500;
+  } else if (category === 'herding') {
+    low = 1600;
+    high = 3000;
+  }
+
+  if (hypoallergenic && low < 2200) {
+    low += 400;
+    high += 600;
+    note = 'Low-shedding / hypoallergenic coat demand in NZ lifts registered puppy prices.';
+  }
+  if (sizeClass === 'toy' && high < 3500) {
+    high += 300;
+  }
+
+  return {
+    low,
+    high,
+    mid: Math.round((low + high) / 2),
+    note,
+  };
+}
+
+export function formatNzdCompact(price: BreedNzdPrice): string {
+  const fmt = (v: number) =>
+    v >= 1000 ? `$${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `$${v}`;
+  if (price.low === price.high) return fmt(price.low);
+  return `${fmt(price.low)}–${fmt(price.high)}`;
+}
+
+export function formatNzdFull(price: BreedNzdPrice): string {
+  const fmt = (v: number) => `$${v.toLocaleString('en-NZ')}`;
+  if (price.low === price.high) return `${fmt(price.low)} NZD`;
+  return `${fmt(price.low)} – ${fmt(price.high)} NZD`;
+}
+
 function buildProfileForBreed(breedName: string, category: BreedCategory): DogIntelligenceProfile {
   const corenResolved = resolveCorenScores(breedName);
   const scores = corenResolved?.scores ?? estimateFromCategory(breedName, category);
@@ -3291,6 +3688,8 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
   if (corenAlias) aliasKeys.push(corenAlias);
 
   const sizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium';
+  const hypoallergenic = isBreedHypoallergenic(breedName) || aliasKeys.some(isBreedHypoallergenic);
+  const priceNzd = buildBreedNzdPrice(breedName, category, sizeClass, hypoallergenic);
   const instinctScores = buildInstinctScores(breedName, category, scores);
   const socialScores = buildSocialScores(breedName, category, sizeClass, scores, instinctScores);
   const humanSocialScores = buildHumanSocialScores(
@@ -3316,7 +3715,8 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     breedKeys: aliasKeys,
     rank: 0,
     sizeClass,
-    hypoallergenic: isBreedHypoallergenic(breedName) || aliasKeys.some(isBreedHypoallergenic),
+    hypoallergenic,
+    priceNzd,
     scores,
     instinctScores,
     neuroScores: buildNeuroScores(breedName, category, sizeClass, scores, instinctScores),
@@ -3600,6 +4000,8 @@ function buildNamedCrossProxyProfiles(
     const currencyScores = averageCurrencyScores(parentProfiles);
     const riskScores = averageRiskScores(parentProfiles);
     const instinctScores = averageInstinctScores(parentProfiles);
+    const avgLow = Math.round(parentProfiles.reduce((s, p) => s + p.priceNzd.low, 0) / parentProfiles.length / 100) * 100;
+    const avgHigh = Math.round(parentProfiles.reduce((s, p) => s + p.priceNzd.high, 0) / parentProfiles.length / 100) * 100;
     proxies.push({
       breed: breed.name,
       slug: toBreedSlug(breed.name),
@@ -3607,6 +4009,12 @@ function buildNamedCrossProxyProfiles(
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
       hypoallergenic: isBreedHypoallergenic(breed.name),
+      priceNzd: {
+        low: Math.max(400, Math.round(avgLow * 0.7)),
+        high: Math.max(1200, Math.round(avgHigh * 0.85)),
+        mid: Math.round((Math.max(400, avgLow * 0.7) + Math.max(1200, avgHigh * 0.85)) / 2),
+        note: 'Crossbreed / designer mix NZ pricing varies by generation, coat, and health testing.',
+      },
       scores,
       instinctScores,
       neuroScores: averageNeuroScores(parentProfiles),
@@ -3701,6 +4109,8 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
       const category = COREN_BREED_CATEGORY[entry.breed] ?? 'clingy';
       const scores = corenToFullScores(entry, entry.breed, category);
       const sizeClass = BREED_SIZE_GRADES[entry.breed] ?? 'medium';
+      const hypoallergenic = isBreedHypoallergenic(entry.breed);
+      const priceNzd = buildBreedNzdPrice(entry.breed, category, sizeClass, hypoallergenic);
       const instinctScores = buildInstinctScores(entry.breed, category, scores);
       const socialScores = buildSocialScores(entry.breed, category, sizeClass, scores, instinctScores);
       const humanSocialScores = buildHumanSocialScores(
@@ -3725,7 +4135,8 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         breedKeys: [entry.breed],
         rank: entry.rank,
         sizeClass,
-        hypoallergenic: isBreedHypoallergenic(entry.breed),
+        hypoallergenic,
+        priceNzd,
         scores,
         instinctScores,
         neuroScores: buildNeuroScores(entry.breed, category, sizeClass, scores, instinctScores),
