@@ -50,6 +50,9 @@ export default function IntelligencePage() {
                 Overall IQ for the top tier draws on Stanley Coren&apos;s obedience/working rankings.
                 Cognitive sub-scores, behavioural columns, line splits, and non-Coren placements are
                 expert-informed estimates — useful for comparison, not fixed labels for any individual dog.
+                Expected NZD purchase ranges reflect New Zealand market conditions where price largely depends
+                on Dogs NZ paper status (clean, low-inbreeding lines) and genetic clearances across NZ&apos;s
+                small breeding pools.
               </p>
             </div>
           </details>

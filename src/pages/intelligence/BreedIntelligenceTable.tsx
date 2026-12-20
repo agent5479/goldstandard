@@ -163,7 +163,7 @@ function IntelligenceTableWithTips({
       key="nzd"
       label="Est. NZD"
       tipLabel="Expected NZD purchase price"
-      description="Estimated NZ purchase price range in NZD. Registered Dogs NZ health-tested pedigrees sit at the upper end (or higher for rare/working imports); casual or unstarted farm pups sit lower."
+      description="Expected NZ purchase range in NZD. Pricing largely reflects Dogs NZ paper status (clean, outcrossed lines) and verified genetic clearances — NZ's small gene pool means distant family inbreeding is common in unpapered or unscreened litters (lower end vs. health-cleared pedigrees at the top)."
       sortIndicator={sortKey === 'nzd' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
       onClick={toggleNzdSort}
       ariaSort={

@@ -3293,7 +3293,7 @@ const NZD_PRICE_OVERRIDES: Record<string, { low: number; high: number; note: str
   'Show Golden Retriever': {
     low: 1200,
     high: 2500,
-    note: 'Casual or non-papered litters $1,200–$1,800; Dogs NZ registered health-tested show lines ~$2,200–$2,500+ depending on inbreeding & titles.',
+    note: 'Unpapered or inbred casual litters $1,200–$1,800; clean-lined, genetically cleared Dogs NZ papered show pups $2,200–$2,500+.',
   },
   'Field Golden Retriever': {
     low: 3000,
@@ -3615,7 +3615,7 @@ function buildBreedNzdPrice(
 
   let low = 1800;
   let high = 3200;
-  let note = 'Typical NZ range: lower for casual/unpapered pups; higher for health-tested Dogs NZ pedigrees.';
+  let note = 'Prices largely reflect paper status (clean, low-inbreeding lines) and genetic health clearances in NZ\'s small gene pool; unpapered litters sit lower.';
 
   if (category === 'giant') {
     low = 2600;

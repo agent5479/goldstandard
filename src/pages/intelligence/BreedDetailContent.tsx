@@ -694,8 +694,12 @@ export function NzdPriceCard({ profile }: { profile: DogIntelligenceProfile }) {
       <p className="intelligence-breed-detail-card-score">
         Typical range: <strong>{formatNzdFull(profile.priceNzd)}</strong>
       </p>
-      <p className="intelligence-currency-tip" style={{ marginBottom: 0 }}>
+      <p className="intelligence-currency-tip">
         {profile.priceNzd.note}
+      </p>
+      <p className="intelligence-currency-tip" style={{ marginBottom: 0 }}>
+        In New Zealand&apos;s small gene pool, distant family inbreeding is common — pricing largely tracks
+        Dogs NZ paper status (clean, outcrossed lines) and genetic health clearances.
       </p>
     </DetailCard>
   );
