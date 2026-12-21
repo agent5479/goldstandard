@@ -85,6 +85,15 @@ export default function IntelligenceScoreCell({
 
     const hideTooltip = () => setTooltipPos(null);
 
+    const toggleTooltip = (e: MouseEvent<HTMLTableCellElement>) => {
+      if (segments.length === 0) return;
+      if (tooltipPos) {
+        hideTooltip();
+      } else {
+        showTooltip(e);
+      }
+    };
+
     return (
       <td
         className={`intelligence-score-cell intelligence-score-cell--segments${extraClass}`}
@@ -92,6 +101,7 @@ export default function IntelligenceScoreCell({
         title={formatSegmentTitle(profile.breed, kindLabel, segments)}
         onMouseEnter={showTooltip}
         onMouseLeave={hideTooltip}
+        onClick={toggleTooltip}
         onFocus={showTooltip}
         onBlur={hideTooltip}
       >
@@ -114,7 +124,7 @@ export default function IntelligenceScoreCell({
             <div className="intelligence-segment-tooltip-header">
               <span>{profile.breed}</span>
               <span className="intelligence-segment-tooltip-sub">
-                {kindLabel} · {score.toFixed(2)}
+                {kindLabel} · {score.toFixed(1)}
               </span>
             </div>
             <ul className="intelligence-segment-tooltip-list">

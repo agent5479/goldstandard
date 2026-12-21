@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { guideHref } from '@shared/guideHref';
 import { breedCategories } from '../../data/breeds';
 import {
+  AGILITY_PATTERN_META,
   findIntelligenceByBreedName,
   formatNzdFull,
   getNeuroPatternSignals,
@@ -92,7 +93,7 @@ function SegmentCardContent({
 }: {
   segments: TraitSegment[];
   totalScore: number;
-  dimension: 'inst' | 'neuro' | 'soc_dog' | 'soc_human';
+  dimension: 'inst' | 'neuro' | 'soc_dog' | 'soc_human' | 'agil';
   showOverall?: boolean;
   /** Hide legend rows below this weight (e.g. 0.05 for stress card). */
   minLegendWeight?: number;
@@ -450,7 +451,7 @@ function buildDimensionJustification(
     case 'agil': {
       const topStyle = profile.agilitySegments[0]?.label.toLowerCase() ?? 'movement control';
       return s.agil >= 8.0
-        ? `High-speed, coordinated athlete led by ${topStyle} (${s.agil.toFixed(2)}/10).`
+        ? `High-speed, coordinated athlete led by ${topStyle} (${s.agil.toFixed(1)}/10).`
         : s.agil >= 5.5
           ? `Balanced physical coordination (${topStyle}) suited to steady terrain.`
           : `Heavy or grounded frame (${topStyle}) — built for steadiness rather than burst speed.`;
@@ -688,7 +689,40 @@ function RiskWatchlistCard({ profile }: { profile: DogIntelligenceProfile }) {
   );
 }
 
-export function NzdPriceCard({ profile }: { profile: DogIntelligenceProfile }) {
+function AgilityCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const sortedAgility = [...AGILITY_PATTERN_META].sort(
+    (a, b) => profile.agilityScores[b.key] - profile.agilityScores[a.key]
+  );
+
+  return (
+    <DetailCard title="💨 Agility &amp; movement style">
+      <SegmentCardContent
+        segments={profile.agilitySegments}
+        totalScore={profile.scores.agil}
+        dimension="agil"
+      />
+      <ul className="intelligence-instinct-all-list" aria-label="All agility and movement styles">
+        {sortedAgility.map((meta) => {
+          const val = profile.agilityScores[meta.key];
+          return (
+            <li key={meta.key} className="intelligence-instinct-all-row" title={meta.description}>
+              <span className="intelligence-instinct-all-label">{meta.label}</span>
+              <span className="intelligence-instinct-all-track" aria-hidden="true">
+                <span
+                  className="intelligence-instinct-all-fill"
+                  style={{ width: `${val * 10}%`, background: meta.hue }}
+                />
+              </span>
+              <span className="intelligence-instinct-all-val">{val.toFixed(1)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </DetailCard>
+  );
+}
+
+function NzdPriceCard({ profile }: { profile: DogIntelligenceProfile }) {
   return (
     <DetailCard title="💰 Expected NZ purchase cost">
       <p className="intelligence-breed-detail-card-score">
@@ -803,6 +837,8 @@ export function BreedDetailCardGrid({
           breedName={breed.name}
         />
       )}
+
+      {intelligenceProfile && <AgilityCard profile={intelligenceProfile} />}
 
       {intelligenceProfile && <TrainingCurrencyCard profile={intelligenceProfile} />}
 

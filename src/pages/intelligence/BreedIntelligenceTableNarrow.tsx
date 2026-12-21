@@ -7,6 +7,7 @@ import {
   type AgilityPattern,
   type DogIntelligenceProfile,
   type IntelligenceDimension,
+  type TraitSegment,
 } from '../../data/dogIntelligence';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceBar, { getDimensionCellStyle, getSegmentCellStyleForDimension } from './IntelligenceBar';
@@ -53,7 +54,7 @@ function renderPrimaryBar(
   profile: DogIntelligenceProfile,
   activeDimension: IntelligenceDimension,
   activeSubTrait: ActiveSubTraitDisplay | null | undefined
-): { barContent: ReactNode; barBg?: string } {
+): { barContent: ReactNode; barBg?: string; segments?: TraitSegment[] } {
   const subTraitVal = activeSubTrait
     ? getTraitFilterScore(profile, activeSubTrait.trait)
     : undefined;
@@ -62,6 +63,7 @@ function renderPrimaryBar(
     const split = buildSelectedAgilitySplit(profile, activeSubTrait.agilityKeys);
     return {
       barBg: getSegmentCellStyleForDimension(split.segments, 'agil').backgroundColor as string | undefined,
+      segments: split.segments,
       barContent: (
         <IntelligenceBar
           mode="segments"
@@ -100,6 +102,7 @@ function renderPrimaryBar(
               : profile.agilitySegments;
     return {
       barBg: getSegmentCellStyleForDimension(segs, activeDimension).backgroundColor as string | undefined,
+      segments: segs,
       barContent: (
         <IntelligenceBar
           mode="segments"
@@ -126,10 +129,13 @@ function renderNarrowCard(
   activeSubTrait: ActiveSubTraitDisplay | null | undefined,
   diffDimensions: (typeof INTELLIGENCE_DIMENSIONS)[number][],
   pinLimitReached: boolean,
+  segmentsExpanded: boolean,
+  onToggleSegments: (breed: string) => void,
   togglePin: (breed: string) => void,
   onOpenDetail: (name: string, breedKeys: string[]) => void
 ): ReactNode {
-  const { barContent, barBg } = renderPrimaryBar(profile, activeDimension, activeSubTrait);
+  const { barContent, barBg, segments } = renderPrimaryBar(profile, activeDimension, activeSubTrait);
+  const hasSegments = Boolean(segments && segments.length > 0);
 
   return (
     <article
@@ -159,12 +165,44 @@ function renderNarrowCard(
         <span className="intelligence-mobile-card-size">{profile.sizeClass}</span>
       </div>
 
-      <div
-        className="intelligence-mobile-card-primary"
-        style={barBg ? { backgroundColor: barBg } : undefined}
-      >
-        {barContent}
-      </div>
+      {hasSegments ? (
+        <div className="intelligence-mobile-segment-wrap">
+          <button
+            type="button"
+            className="intelligence-mobile-card-primary intelligence-mobile-card-primary--tappable"
+            style={barBg ? { backgroundColor: barBg } : undefined}
+            aria-expanded={segmentsExpanded}
+            onClick={() => onToggleSegments(profile.breed)}
+          >
+            {barContent}
+            <span className="intelligence-mobile-segment-hint">
+              {segmentsExpanded ? 'Hide split ▴' : 'Tap for % split ▾'}
+            </span>
+          </button>
+          {segmentsExpanded && segments && (
+            <ul className="intelligence-mobile-segment-chips" aria-label="Trait proportion breakdown">
+              {segments.map((seg) => (
+                <li key={String(seg.key)} className="intelligence-mobile-segment-chip">
+                  <span
+                    className="intelligence-trait-legend-swatch"
+                    style={{ backgroundColor: seg.hue }}
+                    aria-hidden="true"
+                  />
+                  <span>{seg.label}</span>
+                  <strong>{Math.round(seg.weight * 100)}%</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <div
+          className="intelligence-mobile-card-primary"
+          style={barBg ? { backgroundColor: barBg } : undefined}
+        >
+          {barContent}
+        </div>
+      )}
 
       <div className="intelligence-mobile-mini-bars" aria-label="Key differentiating traits">
         {diffDimensions.map((dim) => {
@@ -223,6 +261,15 @@ export default function BreedIntelligenceTableNarrow({
   onCloseDetail,
 }: BreedIntelligenceTableNarrowProps) {
   const [showAllOverride, setShowAllOverride] = useState(false);
+  const [expandedSegmentBreeds, setExpandedSegmentBreeds] = useState<Set<string>>(() => new Set());
+  const toggleSegmentBreed = (breed: string) => {
+    setExpandedSegmentBreeds((prev) => {
+      const next = new Set(prev);
+      if (next.has(breed)) next.delete(breed);
+      else next.add(breed);
+      return next;
+    });
+  };
   const allMatches = useMemo(() => [...pinnedList, ...unpinnedList], [pinnedList, unpinnedList]);
   const totalCount = allMatches.length;
   const isGated = totalCount > MOBILE_CARD_GATE_LIMIT && !showAllOverride;
@@ -324,6 +371,8 @@ export default function BreedIntelligenceTableNarrow({
             activeSubTrait,
             diffDimensions,
             pinLimitReached,
+            expandedSegmentBreeds.has(profile.breed),
+            toggleSegmentBreed,
             togglePin,
             onOpenDetail
           )
@@ -339,6 +388,8 @@ export default function BreedIntelligenceTableNarrow({
               activeSubTrait,
               diffDimensions,
               pinLimitReached,
+              expandedSegmentBreeds.has(profile.breed),
+              toggleSegmentBreed,
               togglePin,
               onOpenDetail
             )
