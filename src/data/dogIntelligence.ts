@@ -954,6 +954,8 @@ export const HYPOALLERGENIC_BREEDS: ReadonlySet<string> = new Set([
   'Miniature Poodle',
   'Toy Poodle',
   'Portuguese Water Dog',
+  'Irish Water Spaniel',
+  'Spanish Water Dog',
   'Lagotto Romagnolo',
   'Bichon Frise',
   'Maltese',
@@ -1297,6 +1299,13 @@ const TIER2_OVERRIDES: Record<string, Partial<IntelligenceScores>> = {
   'American Bulldog': { iq: 5.8, inst: 7.2, adapt: 6.0, work: 5.7, ei: 8.2, si: 6.2 },
   Kelpie: { iq: 8.3, inst: 9.2, adapt: 8.2, work: 8.2, ei: 7.0, si: 9.0 },
   'NZ Huntaway': { iq: 7.4, inst: 9.0, adapt: 7.4, work: 8.0, ei: 7.5, si: 8.5 },
+  'Smithfield (Smithfield Collie)': { iq: 7.9, inst: 9.0, adapt: 7.8, work: 8.1, ei: 7.6, si: 8.8 },
+  'Australian Stumpy Tail Cattle Dog': { iq: 8.1, inst: 9.1, adapt: 7.8, work: 8.0, ei: 7.0, si: 8.7 },
+  'Spanish Water Dog': { iq: 7.6, inst: 8.5, adapt: 7.5, work: 7.6, ei: 8.1, si: 7.6 },
+  'Welsh Springer Spaniel': { iq: 7.0, inst: 8.2, adapt: 6.9, work: 7.0, ei: 8.4, si: 7.1 },
+  'Australian Terrier': { iq: 6.6, inst: 8.2, adapt: 7.0, work: 6.4, ei: 7.5, si: 7.2 },
+  'Tenterfield Terrier': { iq: 6.8, inst: 8.3, adapt: 7.2, work: 6.7, ei: 7.6, si: 7.4 },
+  'Miniature Fox Terrier': { iq: 6.9, inst: 8.4, adapt: 7.2, work: 6.8, ei: 7.6, si: 7.4 },
   'NZ Heading Dog': { iq: 8.6, inst: 9.3, adapt: 8.5, work: 8.4, ei: 7.8, si: 9.2 },
   Koolie: { iq: 8.2, inst: 9.1, adapt: 8.0, work: 8.0, ei: 7.2, si: 9.0 },
   Greyhound: { iq: 4.8, inst: 9.2, adapt: 5.0, work: 4.4, ei: 6.5, si: 5.5 },
@@ -1419,6 +1428,14 @@ const BEHAVIORAL_OVERRIDES: Record<
   'Show Border Collie': { dom: 4.6, prot: 3.6, soc_dog: 4.2, soc_human: 3.5, workload: 7.4, agil: 8.6 },
   'Working Border Collie': { dom: 5.8, prot: 4.2, soc_dog: 5.4, soc_human: 4.6, workload: 9.7, agil: 9.8 },
   Kelpie: { agil: 9.6 },
+  'Smithfield (Smithfield Collie)': { dom: 5.8, prot: 6.2, soc_dog: 5.4, soc_human: 4.8, workload: 8.3, agil: 8.9 },
+  'Australian Stumpy Tail Cattle Dog': { dom: 6.8, prot: 7.4, soc_dog: 6.6, soc_human: 6.2, workload: 8.8, agil: 9.1 },
+  'Irish Water Spaniel': { dom: 4.4, prot: 4.6, soc_dog: 3.8, soc_human: 3.6, workload: 7.4, agil: 8.2 },
+  'Spanish Water Dog': { dom: 5.0, prot: 6.0, soc_dog: 4.6, soc_human: 4.8, workload: 7.6, agil: 8.4 },
+  'Welsh Springer Spaniel': { dom: 3.8, prot: 3.8, soc_dog: 3.0, soc_human: 2.5, workload: 6.6, agil: 8.1 },
+  'Australian Terrier': { dom: 6.4, prot: 4.8, vocal: 7.2, workload: 6.2, agil: 7.8 },
+  'Tenterfield Terrier': { dom: 6.0, prot: 4.4, vocal: 7.0, workload: 6.5, agil: 8.4 },
+  'Miniature Fox Terrier': { dom: 5.8, prot: 4.2, vocal: 7.0, workload: 6.4, agil: 8.6 },
   'Australian Shepherd': { agil: 9.1 },
   'Show Australian Shepherd': { dom: 4.8, prot: 5.4, soc_dog: 4.4, soc_human: 4.0, workload: 7.0, agil: 8.3 },
   'Working Australian Shepherd': { dom: 6.4, prot: 6.8, soc_dog: 6.0, soc_human: 5.4, workload: 9.0, agil: 9.3 },
@@ -3595,6 +3612,51 @@ const NZD_PRICE_OVERRIDES: Record<string, { low: number; high: number; note: str
     high: 4500,
     note: 'Uncommon curly-coated retriever/truffle breed in NZ ($3,000–$4,500).',
   },
+  'Smithfield (Smithfield Collie)': {
+    low: 400,
+    high: 1200,
+    note: 'Heritage NZ/Australian working farm drover (not Dogs NZ papered); typically $400–$1,200 from rural working stock.',
+  },
+  'Australian Stumpy Tail Cattle Dog': {
+    low: 1200,
+    high: 2400,
+    note: 'Uncommon bobtail cattle line in NZ/Australia ($1,200–$2,400 depending on working/registered stock).',
+  },
+  'Irish Water Spaniel': {
+    low: 2800,
+    high: 4200,
+    note: 'Rare curly-coated water spaniel in NZ with scarce registered litters.',
+  },
+  'Spanish Water Dog': {
+    low: 3000,
+    high: 4500,
+    note: 'Scarce hypoallergenic water/herding dog in NZ; usually registered waitlists.',
+  },
+  'Welsh Springer Spaniel': {
+    low: 1800,
+    high: 3000,
+    note: 'Registered Dogs NZ Welsh Springer litters typically $1,800–$3,000.',
+  },
+  Schipperke: {
+    low: 2200,
+    high: 3600,
+    note: 'Small active Belgian spitz with limited NZ breeders ($2,200–$3,600).',
+  },
+  'Australian Terrier': {
+    low: 1500,
+    high: 2600,
+    note: 'Established Dogs NZ terrier lines generally $1,500–$2,600.',
+  },
+  'Tenterfield Terrier': {
+    low: 1200,
+    high: 2200,
+    note: 'Compact Australasian farm/companion terrier typically $1,200–$2,200.',
+  },
+  'Miniature Fox Terrier': {
+    low: 800,
+    high: 1800,
+    note: 'Widely kept NZ/Australian Mini Foxie; rural/pet pups $800–$1,800.',
+  },
 };
 
 function buildBreedNzdPrice(
@@ -3686,6 +3748,8 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
   const aliasKeys = [breedName];
   const corenAlias = BREED_TO_COREN[breedName];
   if (corenAlias) aliasKeys.push(corenAlias);
+  if (breedName === 'Smithfield (Smithfield Collie)') aliasKeys.push('Smithfield', 'Smithie');
+  if (breedName === 'Miniature Fox Terrier') aliasKeys.push('Mini Foxie');
 
   const sizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium';
   const hypoallergenic = isBreedHypoallergenic(breedName) || aliasKeys.some(isBreedHypoallergenic);

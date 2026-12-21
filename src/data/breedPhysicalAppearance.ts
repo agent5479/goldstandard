@@ -81,6 +81,12 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~20–25 kg. Medium-large bench spaniel — heavier bone, fuller feathering, and calmer square proportions.',
   'Working Springer Spaniel':
     '~16–22 kg. Lean field spaniel — shorter coat/ears, lighter frame, and built for rapid cover-quartering.',
+  'Welsh Springer Spaniel':
+    '~16–20 kg. Medium red-and-white spaniel — clean white coat with rich chestnut patches, softer feathered ears.',
+  'Irish Water Spaniel':
+    '~25–30 kg. Large curly-coated water spaniel — tight liver curls, smooth rat tail, and buoyant swim build.',
+  'Spanish Water Dog':
+    '~14–22 kg. Medium curly/corded water dog — woolly low-shedding curls and compact athletic frame.',
   'Springer Spaniel':
     '~20–25 kg. Medium spaniel — longer legs than Cocker, feathered coat, and balanced working proportions.',
   'French Brittany':
@@ -197,6 +203,10 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~9–18 kg. Small herder — same Aussie look scaled down; merle coat and compact agile build.',
   'Australian Cattle Dog (Blue Heeler)':
     '~15–22 kg. Medium compact heeler — short dense blue or red speckled coat, muscular and low-set.',
+  'Australian Stumpy Tail Cattle Dog':
+    '~16–23 kg. Square lean cattle dog — speckled blue or red coat, upright ears, and natural bobtail.',
+  'Smithfield (Smithfield Collie)':
+    '~15–25 kg. Medium shaggy working drover — rough weather-resistant black/grey/merle coat, often natural bobtail, sturdy farm frame.',
   Kelpie:
     '~14–20 kg. Medium lean worker — short coat, prick ears, and lighter frame than Huntaway; built for heat and speed.',
   Koolie:
@@ -245,6 +255,8 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~9–11 kg. Small elegant African type — short tight coat, wrinkled forehead, and tightly curled tail.',
   Keeshond:
     '~16–18 kg. Medium spitz — thick grey-and-black ruff, spectacles markings, and plush coat.',
+  Schipperke:
+    '~3–9 kg. Small compact Belgian spitz — dense black double coat, fox-like ruff, prick ears, and natural tailless/bob look.',
   'Norwegian Elkhound':
     '~20–25 kg. Medium spitz — dense grey coat, square build, and prick ears; sturdy hunting spitz.',
   'Finnish Lapphund':
@@ -303,6 +315,12 @@ export const breedPhysicalAppearance: Record<string, string> = {
     '~14–20 kg. Medium square terrier — harsh wiry coat, beard, and eyebrows; athletic build scaled up from the miniature.',
   'Miniature Schnauzer':
     '~5–9 kg. Small square terrier — same silhouette as the standard in compact form; harsh wiry coat, beard, and eyebrows.',
+  'Australian Terrier':
+    '~6–7 kg. Small low rough-coated terrier — blue-and-tan or sandy harsh coat, topknot, and sturdy ratting frame.',
+  'Tenterfield Terrier':
+    '~4–6 kg. Small compact Australasian terrier — smooth short coat (tri/white-and-tan), upright/tipped ears, and quick agile build.',
+  'Miniature Fox Terrier':
+    '~3.5–5.5 kg. Toy-small Australasian terrier — sleek smooth short coat, alert prick ears, and fine athletic proportions.',
   'Pig Dog (NZ hunting cross)':
     '~25–40 kg typically. NZ hunting cross — muscular mesomorph build; short coat; size varies by cross.',
   'Bull Arab':
