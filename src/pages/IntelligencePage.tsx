@@ -39,7 +39,10 @@ export default function IntelligencePage() {
               <h1>Breed analysis</h1>
             </div>
             <p className="intelligence-compact-lead">
-              Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin 2–4 breeds to compare or forecast a mongrel mix.
+              Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin 2–4 breeds to compare or forecast a mongrel mix.{' '}
+              <Link to="/breed-walkthrough" style={{ fontWeight: 700 }}>
+                Try the guided walkthrough →
+              </Link>
             </p>
           </div>
           <BreedIntelligenceTable />

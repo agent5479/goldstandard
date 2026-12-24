@@ -19,6 +19,7 @@ import AreaDetailPage from './pages/AreaDetailPage';
 import ProblemFinderPage from './pages/ProblemFinderPage';
 import DogBootCampPage from './pages/DogBootCampPage';
 import BreedDetailPage from './pages/BreedDetailPage';
+import BreedWalkthroughPage from './pages/BreedWalkthroughPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /** Redirect legacy .html URLs to their SPA routes, preserving the hash. */
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/guide/:moduleId" element={<GuideModulePage />} />
         <Route path="/exam" element={<ExamPage />} />
         <Route path="/intelligence" element={<IntelligencePage />} />
+        <Route path="/breed-walkthrough" element={<BreedWalkthroughPage />} />
         <Route path="/breeds/:slug" element={<BreedDetailPage />} />
         <Route path="/dog-personality" element={<DogPersonalityPage />} />
         <Route path="/breed-finder" element={<BreedFinderPage />} />
