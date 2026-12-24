@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom';
 import { guideHref } from '@shared/guideHref';
 import { breedCategories } from '../../data/breeds';
 import {
+  getAdvantages,
+  getCompanionScore,
+  getExercisePrescription,
+  getLifestyleTags,
+  getPreventionChecklist,
+} from '../../data/breedConsultation';
+import {
   AGILITY_PATTERN_META,
   findIntelligenceByBreedName,
   formatNzdFull,
@@ -722,6 +729,81 @@ function AgilityCard({ profile }: { profile: DogIntelligenceProfile }) {
   );
 }
 
+function ExercisePrescriptionCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const rx = getExercisePrescription(
+    profile.scores.workload,
+    profile.instinctScores.retrieve,
+    profile.instinctScores.chase
+  );
+  return (
+    <DetailCard title="🚶 Daily exercise prescription">
+      <p className="intelligence-breed-detail-card-score">
+        <strong>{rx.headline}</strong>{' '}
+        <span style={{ color: 'var(--light-text)', fontWeight: 500 }}>
+          (Workload {profile.scores.workload.toFixed(1)}/10)
+        </span>
+      </p>
+      <p className="intelligence-currency-tip">{rx.detail}</p>
+      {rx.spaceNote && (
+        <p className="intelligence-currency-tip" style={{ marginBottom: 0 }}>
+          <strong>Space option:</strong> {rx.spaceNote}
+        </p>
+      )}
+    </DetailCard>
+  );
+}
+
+function AdvantagesLifestyleCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const advantages = getAdvantages(profile);
+  const tags = getLifestyleTags(profile);
+  const companion = getCompanionScore(profile);
+  return (
+    <DetailCard title="✨ Advantages &amp; lifestyle fit">
+      <p className="intelligence-breed-detail-card-score">
+        Companion focus: <strong>{companion.toFixed(1)}/10</strong>
+      </p>
+      <ul className="intelligence-mongrel-signal-list" style={{ marginTop: '0.35rem' }}>
+        {advantages.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+      {tags.length > 0 && (
+        <div className="intelligence-mobile-segment-chips" style={{ marginTop: '0.5rem' }}>
+          {tags.map((tag) => (
+            <span
+              key={tag.key}
+              className="intelligence-mobile-segment-chip"
+              title={tag.reason}
+            >
+              {tag.label}
+            </span>
+          ))}
+        </div>
+      )}
+    </DetailCard>
+  );
+}
+
+function PreventionChecklistCard({ profile }: { profile: DogIntelligenceProfile }) {
+  const items = getPreventionChecklist(profile);
+  if (items.length === 0) return null;
+  return (
+    <DetailCard title="🛡️ Get on top of early">
+      <ul className="intelligence-mongrel-signal-list">
+        {items.map((item) => (
+          <li key={item.key}>
+            <strong>{item.title}</strong>{' '}
+            <span style={{ color: 'var(--light-text)', fontSize: '0.72rem' }}>
+              [{item.timing}]
+            </span>
+            : {item.action}
+          </li>
+        ))}
+      </ul>
+    </DetailCard>
+  );
+}
+
 function NzdPriceCard({ profile }: { profile: DogIntelligenceProfile }) {
   return (
     <DetailCard title="💰 Expected NZ purchase cost">
@@ -843,6 +925,12 @@ export function BreedDetailCardGrid({
       {intelligenceProfile && <TrainingCurrencyCard profile={intelligenceProfile} />}
 
       {intelligenceProfile && <RiskWatchlistCard profile={intelligenceProfile} />}
+
+      {intelligenceProfile && <ExercisePrescriptionCard profile={intelligenceProfile} />}
+
+      {intelligenceProfile && <AdvantagesLifestyleCard profile={intelligenceProfile} />}
+
+      {intelligenceProfile && <PreventionChecklistCard profile={intelligenceProfile} />}
 
       {intelligenceProfile && <NzdPriceCard profile={intelligenceProfile} />}
 

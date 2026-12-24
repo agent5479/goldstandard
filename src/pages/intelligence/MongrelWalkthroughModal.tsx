@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getExercisePrescription } from '../../data/breedConsultation';
 import { resolveTrainingLeverage } from '../../data/instinctTrainingLeverage';
 import {
   AGILITY_PATTERN_META,
@@ -62,6 +63,18 @@ export default function MongrelWalkthroughModal({
   const keyOperationalDims = (['agil', 'workload', 'soc_dog', 'soc_human', 'neuro'] as const)
     .map((key) => mixResult.ranges.find((r) => r.dimension === key))
     .filter((r): r is NonNullable<typeof r> => Boolean(r));
+
+  const projectedWorkload =
+    mixResult.ranges.find((r) => r.dimension === 'workload')?.expected ?? 5.5;
+  const projectedRetrieve = resolvedParents.reduce(
+    (s, p) => s + (p.profile?.instinctScores.retrieve ?? 4) * p.fraction,
+    0
+  );
+  const projectedChase = resolvedParents.reduce(
+    (s, p) => s + (p.profile?.instinctScores.chase ?? 4) * p.fraction,
+    0
+  );
+  const exerciseRx = getExercisePrescription(projectedWorkload, projectedRetrieve, projectedChase);
 
   const projectedNeuroRows = NEURO_PATTERN_META.map((meta) => {
     const weighted = resolvedParents.reduce(
@@ -209,6 +222,10 @@ export default function MongrelWalkthroughModal({
               <h4 className="intelligence-breed-detail-card-title">
                 💨 Agility, workload &amp; social ranges
               </h4>
+              <p className="intelligence-currency-tip" style={{ marginTop: 0 }}>
+                <strong>Daily exercise:</strong> {exerciseRx.headline} — {exerciseRx.detail}
+                {exerciseRx.spaceNote ? ` ${exerciseRx.spaceNote}` : ''}
+              </p>
               <div className="intelligence-trait-eval-grid">
                 {keyOperationalDims.map((range) => {
                   const dim = INTELLIGENCE_DIMENSIONS.find((d) => d.key === range.dimension)!;

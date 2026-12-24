@@ -3,6 +3,7 @@ import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import { BreedDetailCardGrid } from './intelligence/BreedDetailContent';
+import { getExercisePrescription } from '../data/breedConsultation';
 import {
   findIntelligenceBySlug,
   formatNzdCompact,
@@ -102,6 +103,18 @@ export default function BreedDetailPage() {
             <div className="intelligence-breed-headline-stat" title={profile.priceNzd.note}>
               <span className="intelligence-breed-headline-label">Est. NZD</span>
               <strong style={{ color: 'var(--forest)' }}>{formatNzdCompact(profile.priceNzd)}</strong>
+            </div>
+            <div className="intelligence-breed-headline-stat">
+              <span className="intelligence-breed-headline-label">Daily exercise</span>
+              <strong style={{ color: 'var(--forest)', fontSize: '0.92rem' }}>
+                {
+                  getExercisePrescription(
+                    profile.scores.workload,
+                    profile.instinctScores.retrieve,
+                    profile.instinctScores.chase
+                  ).headline
+                }
+              </strong>
             </div>
           </div>
           <div className="contact-cta-row page-hero-cta">
