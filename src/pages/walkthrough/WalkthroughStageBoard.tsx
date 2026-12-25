@@ -10,6 +10,7 @@ import { getAdvantages, getExercisePrescription } from '../../data/breedConsulta
 import { getSizeFilterIcon } from '../intelligence/IntelligenceFilterIcons';
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
 import BreedPhoto from '../../components/BreedPhoto';
+import IntelligenceBar, { getSegmentCellStyleForDimension } from '../intelligence/IntelligenceBar';
 
 const INSTINCT_HUE: Record<string, string> = Object.fromEntries(
   INSTINCT_SUBTYPE_META.map((m) => [m.key, m.hue])
@@ -65,6 +66,15 @@ export default function WalkthroughStageBoard({
   rescueSuggestion,
 }: WalkthroughStageBoardProps) {
   const [hideEliminated, setHideEliminated] = useState(false);
+  const [expandedInstinctSlugs, setExpandedInstinctSlugs] = useState<Set<string>>(() => new Set());
+  const toggleInstinctSplit = (slug: string) => {
+    setExpandedInstinctSlugs((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
 
   const survivingIds = useMemo(() => new Set(filtered.map((p) => p.slug)), [filtered]);
   const prevSurvivingRef = useRef<Set<string> | null>(null);
@@ -332,16 +342,54 @@ export default function WalkthroughStageBoard({
                   <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
                 </div>
 
-                <div className="wt-instinct-strip" title={p.instinctSegments.map((s) => `${s.label} ${Math.round(s.weight * 100)}%`).join(' · ')}>
-                  {p.instinctSegments.slice(0, 4).map((seg) => (
-                    <span
-                      key={seg.key}
-                      style={{
-                        width: `${Math.max(4, seg.weight * 100)}%`,
-                        background: INSTINCT_HUE[seg.key] ?? '#2d4a2d',
-                      }}
+                <div className="intelligence-mobile-segment-wrap">
+                  <button
+                    type="button"
+                    className="intelligence-mobile-card-primary intelligence-mobile-card-primary--tappable"
+                    style={
+                      getSegmentCellStyleForDimension(p.instinctSegments, 'inst')
+                        .backgroundColor
+                        ? {
+                            backgroundColor: getSegmentCellStyleForDimension(
+                              p.instinctSegments,
+                              'inst'
+                            ).backgroundColor as string,
+                          }
+                        : undefined
+                    }
+                    aria-expanded={expandedInstinctSlugs.has(p.slug)}
+                    onClick={() => toggleInstinctSplit(p.slug)}
+                  >
+                    <IntelligenceBar
+                      mode="segments"
+                      segments={p.instinctSegments}
+                      value={p.scores.inst}
+                      dimension="inst"
                     />
-                  ))}
+                    <span className="intelligence-mobile-segment-hint">
+                      {expandedInstinctSlugs.has(p.slug)
+                        ? 'Hide instinct split ▴'
+                        : 'Instinct diversity · tap for % ▾'}
+                    </span>
+                  </button>
+                  {expandedInstinctSlugs.has(p.slug) && (
+                    <ul
+                      className="intelligence-mobile-segment-chips"
+                      aria-label="Instinct diversity breakdown"
+                    >
+                      {p.instinctSegments.map((seg) => (
+                        <li key={String(seg.key)} className="intelligence-mobile-segment-chip">
+                          <span
+                            className="intelligence-trait-legend-swatch"
+                            style={{ backgroundColor: seg.hue }}
+                            aria-hidden="true"
+                          />
+                          <span>{seg.label}</span>
+                          <strong>{Math.round(seg.weight * 100)}%</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="wt-podium-bars" aria-label="Full trait profile">

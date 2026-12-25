@@ -85,8 +85,9 @@ const DEFAULT_STATE: WalkthroughState = {
 };
 
 /**
- * Categorical inclusions and top-30% exclusions run BEFORE all slider brackets
- * so users narrow down the realistic pool before fine-tuning numeric ranges.
+ * Preferred categorical choices & slider brackets run first (Steps 1–7);
+ * top-30% relative exclusions sit last (Step 8 neuroticism, Step 9 dog/human
+ * frictions, Step 10 risk watchouts) so users never eliminate preferred dogs early.
  */
 const STEPS = [
   {
@@ -94,24 +95,6 @@ const STEPS = [
     title: 'Size & coat',
     icon: '🐾',
     prompt: 'What size dog fits your home — and do you need a low-shedding coat?',
-  },
-  {
-    id: 'risks',
-    title: 'Risk watchouts',
-    icon: '⚠️',
-    prompt: 'Trim any household or field risk patterns you want less of.',
-  },
-  {
-    id: 'social_patterns',
-    title: 'Social behaviour',
-    icon: '🤝',
-    prompt: 'Trim dog-to-dog or visitor friction patterns you want to avoid.',
-  },
-  {
-    id: 'stress_patterns',
-    title: 'Stress patterns',
-    icon: '🫧',
-    prompt: 'Trim specific stress or neuroticism patterns you want less of.',
   },
   {
     id: 'instinct',
@@ -129,13 +112,7 @@ const STEPS = [
     id: 'workload',
     title: 'Exercise & workload',
     icon: '🥾',
-    prompt: 'Now set your daily exercise bracket (4 = 1 walk/day, 8 = 2 walks/day).',
-  },
-  {
-    id: 'temperament',
-    title: 'Temperament sliders',
-    icon: '🔊',
-    prompt: 'Dial in your upper limits for friction, barking, and sensitivity.',
+    prompt: 'Set your daily exercise bracket (4 = 1 walk/day, 8 = 2 walks/day).',
   },
   {
     id: 'ability',
@@ -148,6 +125,30 @@ const STEPS = [
     title: 'NZD budget',
     icon: '💰',
     prompt: 'What expected NZD purchase range suits your budget?',
+  },
+  {
+    id: 'temperament',
+    title: 'Temperament sliders',
+    icon: '🔊',
+    prompt: 'Dial in your upper limits for friction, barking, and sensitivity.',
+  },
+  {
+    id: 'stress_patterns',
+    title: 'Neuroticism & stress',
+    icon: '🫧',
+    prompt: 'Trim specific neuroticism or stress patterns you want less of.',
+  },
+  {
+    id: 'social_patterns',
+    title: 'Dog & human frictions',
+    icon: '🤝',
+    prompt: 'Trim dog-to-dog or visitor friction patterns you want to avoid.',
+  },
+  {
+    id: 'risks',
+    title: 'Risk watchouts',
+    icon: '⚠️',
+    prompt: 'Trim any household or field risk patterns you want less of.',
   },
 ] as const;
 
@@ -299,9 +300,27 @@ function filterWalkthrough(
     return true;
   });
 
-  // Phase 2: Relative top-30% behaviour & temperament exclusions on the remaining pool
-  for (const r of s.excludedRisks) {
-    pool = excludeTopPercent(pool, (p) => p.riskScores[r] ?? 0);
+  // Phase 2: Slider brackets (narrow to preferred lifestyle before relative trims)
+  pool = pool.filter((p) => {
+    if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
+    if (p.scores.soc_dog > s.maxDogFriction) return false;
+    if (p.scores.soc_human > s.maxHumanFriction) return false;
+    if (p.scores.vocal > s.maxVocal) return false;
+    if (p.scores.neuro > s.maxNeuro) return false;
+    if (p.instinctScores.companion < s.companionMin) return false;
+    if (p.scores.agil < s.agilityMin) return false;
+    if (p.scores.iq < s.iqMin) return false;
+    if (p.scores.work < s.workMin) return false;
+    if (p.scores.adapt < s.learnMin) return false;
+    if (p.scores.dom > s.maxDom) return false;
+    if (p.scores.prot > s.maxProt) return false;
+    if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
+    return true;
+  });
+
+  // Phase 3: Relative top-30% trims in step order (8 neuroticism → 9 social frictions → 10 risks)
+  for (const pat of s.excludedNeuroPatterns) {
+    pool = excludeTopPercent(pool, (p) => p.neuroScores[pat] ?? 0);
   }
   for (const pat of s.excludedDogPatterns) {
     pool = excludeTopPercent(pool, (p) => p.socialScores[pat] ?? 0);
@@ -309,29 +328,11 @@ function filterWalkthrough(
   for (const pat of s.excludedHumanPatterns) {
     pool = excludeTopPercent(pool, (p) => p.humanSocialScores[pat] ?? 0);
   }
-  for (const pat of s.excludedNeuroPatterns) {
-    pool = excludeTopPercent(pool, (p) => p.neuroScores[pat] ?? 0);
+  for (const r of s.excludedRisks) {
+    pool = excludeTopPercent(pool, (p) => p.riskScores[r] ?? 0);
   }
 
-  // Phase 3: Slider brackets
-  return pool
-    .filter((p) => {
-      if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
-      if (p.scores.soc_dog > s.maxDogFriction) return false;
-      if (p.scores.soc_human > s.maxHumanFriction) return false;
-      if (p.scores.vocal > s.maxVocal) return false;
-      if (p.scores.neuro > s.maxNeuro) return false;
-      if (p.instinctScores.companion < s.companionMin) return false;
-      if (p.scores.agil < s.agilityMin) return false;
-      if (p.scores.iq < s.iqMin) return false;
-      if (p.scores.work < s.workMin) return false;
-      if (p.scores.adapt < s.learnMin) return false;
-      if (p.scores.dom > s.maxDom) return false;
-      if (p.scores.prot > s.maxProt) return false;
-      if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
-      return true;
-    })
-    .sort((a, b) => a.rank - b.rank);
+  return pool.sort((a, b) => a.rank - b.rank);
 }
 
 export default function BreedWalkthroughPage() {
