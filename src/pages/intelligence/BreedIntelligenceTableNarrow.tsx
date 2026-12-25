@@ -209,7 +209,7 @@ function renderNarrowCard(
           const val = profile.scores[dim.key];
           return (
             <div key={dim.key} className="intelligence-mobile-mini-row">
-              <span className="intelligence-mobile-mini-label">{dim.shortLabel}</span>
+              <span className="intelligence-mobile-mini-label">{dim.label}</span>
               <span className="intelligence-mobile-mini-track" aria-hidden="true">
                 <span
                   className="intelligence-mobile-mini-fill"
@@ -274,14 +274,12 @@ export default function BreedIntelligenceTableNarrow({
   const totalCount = allMatches.length;
   const isGated = totalCount > MOBILE_CARD_GATE_LIMIT && !showAllOverride;
 
-  // Pick top 4 dimensions with the widest spread across the remaining filtered breeds
+  // Show top 8 dimensions with the widest spread across remaining filtered breeds
   const diffDimensions = useMemo(() => {
-    if (allMatches.length <= 1) {
-      return INTELLIGENCE_DIMENSIONS.filter((d) =>
-        ['iq', 'workload', 'agil', 'soc_dog'].includes(d.key)
-      );
-    }
     const candidateDims = INTELLIGENCE_DIMENSIONS.filter((d) => d.key !== activeDimension);
+    if (allMatches.length <= 1) {
+      return candidateDims.slice(0, 8);
+    }
     return candidateDims
       .map((dim) => {
         const vals = allMatches.map((p) => p.scores[dim.key]);
@@ -289,7 +287,7 @@ export default function BreedIntelligenceTableNarrow({
         return { dim, spread };
       })
       .sort((a, b) => b.spread - a.spread)
-      .slice(0, 4)
+      .slice(0, 8)
       .map((entry) => entry.dim);
   }, [allMatches, activeDimension]);
 

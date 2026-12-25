@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   formatNzdCompact,
   INSTINCT_SUBTYPE_META,
+  INTELLIGENCE_DIMENSIONS,
   type DogIntelligenceProfile,
 } from '../../data/dogIntelligence';
 import { getAdvantages, getExercisePrescription } from '../../data/breedConsultation';
@@ -42,6 +43,18 @@ interface WalkthroughStageBoardProps {
   onResetAll: () => void;
   rescueSuggestion: RescueSuggestion | null;
 }
+
+const PODIUM_BAR_DIMS = [
+  'iq',
+  'work',
+  'adapt',
+  'agil',
+  'workload',
+  'soc_dog',
+  'soc_human',
+  'vocal',
+  'neuro',
+] as const;
 
 export default function WalkthroughStageBoard({
   allProfiles,
@@ -114,7 +127,6 @@ export default function WalkthroughStageBoard({
             <span> / {allProfiles.length} breeds matching</span>
           </div>
         </div>
-        <span className="wt-stage-auto-badge">Auto-morphing view</span>
       </div>
 
       {ticker && (
@@ -229,24 +241,33 @@ export default function WalkthroughStageBoard({
                     <span>{formatNzdCompact(p.priceNzd)}</span>
                   </div>
                 </div>
-                <div className="wt-mini-bars" aria-label={`Work ${p.scores.work.toFixed(1)}, Load ${p.scores.workload.toFixed(1)}, Companion ${p.instinctScores.companion.toFixed(1)}`}>
-                  <span className="wt-mini-bar" title={`Work ${p.scores.work.toFixed(1)}/10`}>
-                    <i style={{ width: `${p.scores.work * 10}%`, background: '#2d4a2d' }} />
-                  </span>
-                  <span className="wt-mini-bar" title={`Load ${p.scores.workload.toFixed(1)}/10`}>
-                    <i style={{ width: `${p.scores.workload * 10}%`, background: '#b8862d' }} />
-                  </span>
-                  <span
-                    className="wt-mini-bar"
-                    title={`Companion ${p.instinctScores.companion.toFixed(1)}/10`}
-                  >
-                    <i
-                      style={{
-                        width: `${p.instinctScores.companion * 10}%`,
-                        background: '#c26d8a',
-                      }}
-                    />
-                  </span>
+                <div className="wt-mini-bars wt-mini-bars--labeled">
+                  <div className="wt-mini-bar-row">
+                    <span className="wt-mini-lbl">Work</span>
+                    <span className="wt-mini-bar">
+                      <i style={{ width: `${p.scores.work * 10}%`, background: '#2d4a2d' }} />
+                    </span>
+                    <span className="wt-mini-val">{p.scores.work.toFixed(1)}</span>
+                  </div>
+                  <div className="wt-mini-bar-row">
+                    <span className="wt-mini-lbl">Load</span>
+                    <span className="wt-mini-bar">
+                      <i style={{ width: `${p.scores.workload * 10}%`, background: '#b8862d' }} />
+                    </span>
+                    <span className="wt-mini-val">{p.scores.workload.toFixed(1)}</span>
+                  </div>
+                  <div className="wt-mini-bar-row">
+                    <span className="wt-mini-lbl">Comp</span>
+                    <span className="wt-mini-bar">
+                      <i
+                        style={{
+                          width: `${p.instinctScores.companion * 10}%`,
+                          background: '#c26d8a',
+                        }}
+                      />
+                    </span>
+                    <span className="wt-mini-val">{p.instinctScores.companion.toFixed(1)}</span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -321,6 +342,36 @@ export default function WalkthroughStageBoard({
                       }}
                     />
                   ))}
+                </div>
+
+                <div className="wt-podium-bars" aria-label="Full trait profile">
+                  {PODIUM_BAR_DIMS.map((key) => {
+                    const meta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === key)!;
+                    const val = p.scores[key];
+                    return (
+                      <div key={key} className="wt-podium-bar-row">
+                        <span className="wt-podium-bar-label">{meta.label}</span>
+                        <span className="wt-podium-bar-track" aria-hidden="true">
+                          <i style={{ width: `${val * 10}%`, background: meta.color }} />
+                        </span>
+                        <span className="wt-podium-bar-val">{val.toFixed(1)}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="wt-podium-bar-row">
+                    <span className="wt-podium-bar-label">Companion focus</span>
+                    <span className="wt-podium-bar-track" aria-hidden="true">
+                      <i
+                        style={{
+                          width: `${p.instinctScores.companion * 10}%`,
+                          background: '#c26d8a',
+                        }}
+                      />
+                    </span>
+                    <span className="wt-podium-bar-val">
+                      {p.instinctScores.companion.toFixed(1)}
+                    </span>
+                  </div>
                 </div>
 
                 <ul className="wt-podium-adv">
