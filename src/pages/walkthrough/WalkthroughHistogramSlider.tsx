@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 export interface SliderPreset {
   label: string;
@@ -36,8 +36,15 @@ interface SingleProps extends CommonProps {
 
 export type WalkthroughHistogramSliderProps = RangeProps | SingleProps;
 
+function snapToStep(raw: number, min: number, max: number, step: number): number {
+  const clamped = Math.max(min, Math.min(max, raw));
+  const steps = Math.round((clamped - min) / step);
+  return Math.max(min, Math.min(max, +(min + steps * step).toFixed(4)));
+}
+
 export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSliderProps) {
   const { values, min, max, step, formatLabel, ariaLabel, bins = 16, presets } = props;
+  const trackRef = useRef<HTMLDivElement>(null);
   const span = Math.max(0.001, max - min);
 
   const effectiveLow = props.mode === 'range' ? props.lowValue : props.mode === 'min' ? props.value : min;
@@ -62,6 +69,25 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
   const leftPct = Math.max(0, Math.min(100, ((effectiveLow - min) / span) * 100));
   const widthPct = Math.max(0, Math.min(100 - leftPct, ((effectiveHigh - effectiveLow) / span) * 100));
   const lowOnTop = props.mode === 'range' && props.lowValue >= max - span * 0.1;
+
+  const handleTrackClick = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const snapped = snapToStep(min + ratio * span, min, max, step);
+    if (props.mode === 'range') {
+      const distLow = Math.abs(snapped - props.lowValue);
+      const distHigh = Math.abs(snapped - props.highValue);
+      if (distLow <= distHigh) {
+        props.onLowChange(Math.min(snapped, props.highValue));
+      } else {
+        props.onHighChange(Math.max(snapped, props.lowValue));
+      }
+    } else {
+      props.onChange(snapped);
+    }
+  };
 
   return (
     <div className="wt-hist-slider" aria-label={ariaLabel}>
@@ -100,7 +126,11 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
         })}
       </div>
 
-      <div className="wt-dual-slider-track">
+      <div
+        ref={trackRef}
+        className="wt-dual-slider-track"
+        onPointerDown={handleTrackClick}
+      >
         <div
           className="wt-dual-slider-fill"
           style={{ left: `${leftPct}%`, width: `${widthPct}%` }}

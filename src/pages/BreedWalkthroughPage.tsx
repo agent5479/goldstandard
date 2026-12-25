@@ -33,24 +33,24 @@ import WalkthroughStageBoard, { type RescueSuggestion } from './walkthrough/Walk
 interface WalkthroughState {
   sizes: SizeClass[];
   hypoallergenicOnly: boolean;
+  excludedRisks: RiskFactor[];
+  excludedDogPatterns: SocialPattern[];
+  excludedHumanPatterns: HumanSocialPattern[];
+  excludedNeuroPatterns: NeuroPattern[];
+  includedInstincts: InstinctSubtype[];
+  agilityStyles: AgilityPattern[];
+  preferredCurrencies: TrainingCurrency[];
   workloadMin: number;
   workloadMax: number;
   maxDogFriction: number;
   maxHumanFriction: number;
-  excludedDogPatterns: SocialPattern[];
-  excludedHumanPatterns: HumanSocialPattern[];
-  excludedRisks: RiskFactor[];
   maxVocal: number;
   maxNeuro: number;
-  excludedNeuroPatterns: NeuroPattern[];
-  includedInstincts: InstinctSubtype[];
   companionMin: number;
   agilityMin: number;
-  agilityStyles: AgilityPattern[];
   iqMin: number;
   workMin: number;
   learnMin: number;
-  preferredCurrencies: TrainingCurrency[];
   maxDom: number;
   maxProt: number;
   nzdMin: number;
@@ -60,30 +60,34 @@ interface WalkthroughState {
 const DEFAULT_STATE: WalkthroughState = {
   sizes: [],
   hypoallergenicOnly: false,
+  excludedRisks: [],
+  excludedDogPatterns: [],
+  excludedHumanPatterns: [],
+  excludedNeuroPatterns: [],
+  includedInstincts: [],
+  agilityStyles: [],
+  preferredCurrencies: [],
   workloadMin: 1,
   workloadMax: 10,
   maxDogFriction: 10,
   maxHumanFriction: 10,
-  excludedDogPatterns: [],
-  excludedHumanPatterns: [],
-  excludedRisks: [],
   maxVocal: 10,
   maxNeuro: 10,
-  excludedNeuroPatterns: [],
-  includedInstincts: [],
   companionMin: 1,
   agilityMin: 1,
-  agilityStyles: [],
   iqMin: 1,
   workMin: 1,
   learnMin: 1,
-  preferredCurrencies: [],
   maxDom: 10,
   maxProt: 10,
   nzdMin: 0,
   nzdMax: 7500,
 };
 
+/**
+ * Categorical inclusions and top-30% exclusions run BEFORE all slider brackets
+ * so users narrow down the realistic pool before fine-tuning numeric ranges.
+ */
 const STEPS = [
   {
     id: 'size',
@@ -92,52 +96,52 @@ const STEPS = [
     prompt: 'What size dog fits your home — and do you need a low-shedding coat?',
   },
   {
-    id: 'workload',
-    title: 'Exercise & workload',
-    icon: '🥾',
-    prompt: 'Set your daily exercise capacity (4 = 1 walk/day, 8 = 2 walks/day).',
-  },
-  {
-    id: 'social',
-    title: 'Social tolerance',
-    icon: '🤝',
-    prompt: 'Set maximum friction with dogs & visitors/kids — or exclude specific patterns.',
-  },
-  {
     id: 'risks',
     title: 'Risk watchouts',
     icon: '⚠️',
-    prompt: 'Hide any high-risk household or field tendencies (6.5+ / 10).',
+    prompt: 'Trim any household or field risk patterns you want less of.',
   },
   {
-    id: 'noise',
-    title: 'Noise & stress',
-    icon: '🔊',
-    prompt: 'Set limits for barking/vocal output and stress patterns you want to avoid.',
+    id: 'social_patterns',
+    title: 'Social behaviour',
+    icon: '🤝',
+    prompt: 'Trim dog-to-dog or visitor friction patterns you want to avoid.',
+  },
+  {
+    id: 'stress_patterns',
+    title: 'Stress patterns',
+    icon: '🫧',
+    prompt: 'Trim specific stress or neuroticism patterns you want less of.',
   },
   {
     id: 'instinct',
-    title: 'Instinct & companion',
+    title: 'Instinct preferences',
     icon: '❤️',
-    prompt: 'How companion-focused should your dog be — and which instincts do you want?',
+    prompt: 'Which natural instincts do you want present in your dog?',
   },
   {
-    id: 'agility',
-    title: 'Agility & movement',
+    id: 'style',
+    title: 'Movement & rewards',
     icon: '⚡',
-    prompt: 'Set minimum physical agility & coordination or pick specific movement styles.',
+    prompt: 'Pick preferred movement styles and the training rewards that fit you.',
   },
   {
-    id: 'training',
-    title: 'Trainability & reward',
+    id: 'workload',
+    title: 'Exercise & workload',
+    icon: '🥾',
+    prompt: 'Now set your daily exercise bracket (4 = 1 walk/day, 8 = 2 walks/day).',
+  },
+  {
+    id: 'temperament',
+    title: 'Temperament sliders',
+    icon: '🔊',
+    prompt: 'Dial in your upper limits for friction, barking, and sensitivity.',
+  },
+  {
+    id: 'ability',
+    title: 'Companion & ability',
     icon: '🎯',
-    prompt: 'Set learning/obedience minimums and your preferred training currency.',
-  },
-  {
-    id: 'authority',
-    title: 'Dominance & guarding',
-    icon: '🛡️',
-    prompt: 'Set upper limits for assertiveness (dominance) and guarding/protectiveness.',
+    prompt: 'Fine-tune companion focus, trainability, agility, and guarding limits.',
   },
   {
     id: 'nzd',
@@ -175,28 +179,31 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
   switch (stepId) {
     case 'size':
       return { ...s, sizes: [], hypoallergenicOnly: false };
-    case 'workload':
-      return { ...s, workloadMin: 1, workloadMax: 10 };
-    case 'social':
-      return {
-        ...s,
-        maxDogFriction: 10,
-        maxHumanFriction: 10,
-        excludedDogPatterns: [],
-        excludedHumanPatterns: [],
-      };
     case 'risks':
       return { ...s, excludedRisks: [] };
-    case 'noise':
-      return { ...s, maxVocal: 10, maxNeuro: 10, excludedNeuroPatterns: [] };
+    case 'social_patterns':
+      return { ...s, excludedDogPatterns: [], excludedHumanPatterns: [] };
+    case 'stress_patterns':
+      return { ...s, excludedNeuroPatterns: [] };
     case 'instinct':
-      return { ...s, companionMin: 1, includedInstincts: [] };
-    case 'agility':
-      return { ...s, agilityMin: 1, agilityStyles: [] };
-    case 'training':
-      return { ...s, iqMin: 1, workMin: 1, learnMin: 1, preferredCurrencies: [] };
-    case 'authority':
-      return { ...s, maxDom: 10, maxProt: 10 };
+      return { ...s, includedInstincts: [] };
+    case 'style':
+      return { ...s, agilityStyles: [], preferredCurrencies: [] };
+    case 'workload':
+      return { ...s, workloadMin: 1, workloadMax: 10 };
+    case 'temperament':
+      return { ...s, maxDogFriction: 10, maxHumanFriction: 10, maxVocal: 10, maxNeuro: 10 };
+    case 'ability':
+      return {
+        ...s,
+        companionMin: 1,
+        agilityMin: 1,
+        iqMin: 1,
+        workMin: 1,
+        learnMin: 1,
+        maxDom: 10,
+        maxProt: 10,
+      };
     case 'nzd':
       return { ...s, nzdMin: 0, nzdMax: 7500 };
   }
@@ -206,29 +213,32 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   switch (stepId) {
     case 'size':
       return s.sizes.length > 0 || s.hypoallergenicOnly;
-    case 'workload':
-      return s.workloadMin > 1 || s.workloadMax < 10;
-    case 'social':
-      return (
-        s.maxDogFriction < 10 ||
-        s.maxHumanFriction < 10 ||
-        s.excludedDogPatterns.length > 0 ||
-        s.excludedHumanPatterns.length > 0
-      );
     case 'risks':
       return s.excludedRisks.length > 0;
-    case 'noise':
-      return s.maxVocal < 10 || s.maxNeuro < 10 || s.excludedNeuroPatterns.length > 0;
+    case 'social_patterns':
+      return s.excludedDogPatterns.length > 0 || s.excludedHumanPatterns.length > 0;
+    case 'stress_patterns':
+      return s.excludedNeuroPatterns.length > 0;
     case 'instinct':
-      return s.companionMin > 1 || s.includedInstincts.length > 0;
-    case 'agility':
-      return s.agilityMin > 1 || s.agilityStyles.length > 0;
-    case 'training':
+      return s.includedInstincts.length > 0;
+    case 'style':
+      return s.agilityStyles.length > 0 || s.preferredCurrencies.length > 0;
+    case 'workload':
+      return s.workloadMin > 1 || s.workloadMax < 10;
+    case 'temperament':
       return (
-        s.iqMin > 1 || s.workMin > 1 || s.learnMin > 1 || s.preferredCurrencies.length > 0
+        s.maxDogFriction < 10 || s.maxHumanFriction < 10 || s.maxVocal < 10 || s.maxNeuro < 10
       );
-    case 'authority':
-      return s.maxDom < 10 || s.maxProt < 10;
+    case 'ability':
+      return (
+        s.companionMin > 1 ||
+        s.agilityMin > 1 ||
+        s.iqMin > 1 ||
+        s.workMin > 1 ||
+        s.learnMin > 1 ||
+        s.maxDom < 10 ||
+        s.maxProt < 10
+      );
     case 'nzd':
       return s.nzdMin > 0 || s.nzdMax < 7500;
   }
@@ -238,74 +248,90 @@ function toggleArrayItem<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
-function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boolean {
-  if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
-  if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
-  if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
-  if (p.scores.soc_dog > s.maxDogFriction) return false;
-  if (p.scores.soc_human > s.maxHumanFriction) return false;
-  for (const pat of s.excludedDogPatterns) {
-    if (
-      p.socialSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
-      (p.socialScores[pat] ?? 0) >= 6.5
-    ) {
-      return false;
+/**
+ * Excludes the top 30% most intense dogs still remaining on the list for a given trait.
+ * Keeps at least 3 candidates intact so sequential exclusions don't wipe the list to zero.
+ */
+function excludeTopPercent(
+  pool: DogIntelligenceProfile[],
+  getScore: (p: DogIntelligenceProfile) => number,
+  ratio = 0.3
+): DogIntelligenceProfile[] {
+  if (pool.length <= 3) return pool;
+  const dropCount = Math.max(1, Math.floor(pool.length * ratio));
+  const ranked = [...pool].sort((a, b) => getScore(b) - getScore(a) || b.rank - a.rank);
+  const dropped = new Set(ranked.slice(0, dropCount).map((p) => p.slug));
+  return pool.filter((p) => !dropped.has(p.slug));
+}
+
+function filterWalkthrough(
+  profiles: DogIntelligenceProfile[],
+  s: WalkthroughState
+): DogIntelligenceProfile[] {
+  // Phase 1: Categorical inclusions
+  let pool = profiles.filter((p) => {
+    if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
+    if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
+    if (s.includedInstincts.length > 0) {
+      const hasAll = s.includedInstincts.every(
+        (inst) =>
+          p.instinctSegments.some((seg) => seg.key === inst && seg.weight >= 0.08) ||
+          (p.instinctScores[inst] ?? 0) >= 7
+      );
+      if (!hasAll) return false;
     }
+    if (s.agilityStyles.length > 0) {
+      const hasAll = s.agilityStyles.every(
+        (style) =>
+          p.agilitySegments.some((seg) => seg.key === style && seg.weight >= 0.08) ||
+          (p.agilityScores[style] ?? 0) >= 6.8
+      );
+      if (!hasAll) return false;
+    }
+    if (s.preferredCurrencies.length > 0) {
+      const matchesCurr = s.preferredCurrencies.some(
+        (curr) =>
+          p.currencySegments.some((seg) => seg.key === curr && seg.weight >= 0.22) ||
+          (p.currencyScores[curr] ?? 0) >= 7.5
+      );
+      if (!matchesCurr) return false;
+    }
+    return true;
+  });
+
+  // Phase 2: Relative top-30% behaviour & temperament exclusions on the remaining pool
+  for (const r of s.excludedRisks) {
+    pool = excludeTopPercent(pool, (p) => p.riskScores[r] ?? 0);
+  }
+  for (const pat of s.excludedDogPatterns) {
+    pool = excludeTopPercent(pool, (p) => p.socialScores[pat] ?? 0);
   }
   for (const pat of s.excludedHumanPatterns) {
-    if (
-      p.humanSocialSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
-      (p.humanSocialScores[pat] ?? 0) >= 6.5
-    ) {
-      return false;
-    }
+    pool = excludeTopPercent(pool, (p) => p.humanSocialScores[pat] ?? 0);
   }
-  for (const r of s.excludedRisks) {
-    if ((p.riskScores[r] ?? 0) >= 6.5) return false;
-  }
-  if (p.scores.vocal > s.maxVocal) return false;
-  if (p.scores.neuro > s.maxNeuro) return false;
   for (const pat of s.excludedNeuroPatterns) {
-    if (
-      p.neuroSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
-      (p.neuroScores[pat] ?? 0) >= 6.5
-    ) {
-      return false;
-    }
+    pool = excludeTopPercent(pool, (p) => p.neuroScores[pat] ?? 0);
   }
-  if (p.instinctScores.companion < s.companionMin) return false;
-  if (s.includedInstincts.length > 0) {
-    const hasAll = s.includedInstincts.every(
-      (inst) =>
-        p.instinctSegments.some((seg) => seg.key === inst && seg.weight >= 0.08) ||
-        (p.instinctScores[inst] ?? 0) >= 7
-    );
-    if (!hasAll) return false;
-  }
-  if (p.scores.agil < s.agilityMin) return false;
-  if (s.agilityStyles.length > 0) {
-    const hasAll = s.agilityStyles.every(
-      (style) =>
-        p.agilitySegments.some((seg) => seg.key === style && seg.weight >= 0.08) ||
-        (p.agilityScores[style] ?? 0) >= 6.8
-    );
-    if (!hasAll) return false;
-  }
-  if (p.scores.iq < s.iqMin) return false;
-  if (p.scores.work < s.workMin) return false;
-  if (p.scores.adapt < s.learnMin) return false;
-  if (s.preferredCurrencies.length > 0) {
-    const matchesCurr = s.preferredCurrencies.some(
-      (curr) =>
-        p.currencySegments.some((seg) => seg.key === curr && seg.weight >= 0.22) ||
-        (p.currencyScores[curr] ?? 0) >= 7.5
-    );
-    if (!matchesCurr) return false;
-  }
-  if (p.scores.dom > s.maxDom) return false;
-  if (p.scores.prot > s.maxProt) return false;
-  if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
-  return true;
+
+  // Phase 3: Slider brackets
+  return pool
+    .filter((p) => {
+      if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
+      if (p.scores.soc_dog > s.maxDogFriction) return false;
+      if (p.scores.soc_human > s.maxHumanFriction) return false;
+      if (p.scores.vocal > s.maxVocal) return false;
+      if (p.scores.neuro > s.maxNeuro) return false;
+      if (p.instinctScores.companion < s.companionMin) return false;
+      if (p.scores.agil < s.agilityMin) return false;
+      if (p.scores.iq < s.iqMin) return false;
+      if (p.scores.work < s.workMin) return false;
+      if (p.scores.adapt < s.learnMin) return false;
+      if (p.scores.dom > s.maxDom) return false;
+      if (p.scores.prot > s.maxProt) return false;
+      if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
+      return true;
+    })
+    .sort((a, b) => a.rank - b.rank);
 }
 
 export default function BreedWalkthroughPage() {
@@ -330,28 +356,21 @@ export default function BreedWalkthroughPage() {
   };
 
   const totalCount = dogIntelligenceProfiles.length;
-  const filtered = useMemo(
-    () =>
-      dogIntelligenceProfiles
-        .filter((p) => matchesWalkthrough(p, state))
-        .sort((a, b) => a.rank - b.rank),
-    [state]
-  );
+  const filtered = useMemo(() => filterWalkthrough(dogIntelligenceProfiles, state), [state]);
 
   // Pool of breeds matching everything EXCEPT the currently active step (for live histograms).
   const currentStep = STEPS[stepIdx];
-  const stepPool = useMemo(() => {
-    const relaxed = resetStepState(currentStep.id, state);
-    return dogIntelligenceProfiles.filter((p) => matchesWalkthrough(p, relaxed));
-  }, [currentStep.id, state]);
+  const stepPool = useMemo(
+    () => filterWalkthrough(dogIntelligenceProfiles, resetStepState(currentStep.id, state)),
+    [currentStep.id, state]
+  );
 
   const rescueSuggestion: RescueSuggestion | null = useMemo(() => {
     if (filtered.length > 0) return null;
     let best: { stepId: StepId; stepTitle: string; restoredCount: number } | null = null;
     for (const s of STEPS) {
       if (!hasSelectionOnStep(s.id, state)) continue;
-      const relaxed = resetStepState(s.id, state);
-      const count = dogIntelligenceProfiles.filter((p) => matchesWalkthrough(p, relaxed)).length;
+      const count = filterWalkthrough(dogIntelligenceProfiles, resetStepState(s.id, state)).length;
       if (count > 0 && (!best || count > best.restoredCount)) {
         best = { stepId: s.id, stepTitle: s.title, restoredCount: count };
       }
@@ -404,7 +423,7 @@ export default function BreedWalkthroughPage() {
     <>
       <Seo
         title="Guided Breed Walkthrough | Gold Standard Dog Training"
-        description="Step through one question at a time with live histogram sliders while watching all 192 NZ breeds narrow from a visual crowd into your shortlist podium."
+        description="Start with categorical preferences and top-30% behaviour trims, then fine-tune with live histogram sliders while watching all 192 NZ breeds narrow into your shortlist."
         path="/breed-walkthrough"
         bodyClass="page-breed-walkthrough"
       />
@@ -527,50 +546,48 @@ export default function BreedWalkthroughPage() {
                   </div>
                 )}
 
-                {currentStep.id === 'workload' && (
-                  <WalkthroughHistogramSlider
-                    mode="range"
-                    values={workloadPool}
-                    min={1}
-                    max={10}
-                    step={0.5}
-                    lowValue={state.workloadMin}
-                    highValue={state.workloadMax}
-                    onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
-                    onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
-                    formatLabel={(v) => `${v.toFixed(1)}/10`}
-                    ariaLabel="Daily exercise & workload range"
-                    presets={WORKLOAD_PRESETS}
-                  />
+                {currentStep.id === 'risks' && (
+                  <div className="wt-stack">
+                    <p className="wt-slider-hint" style={{ marginTop: 0 }}>
+                      Each selected risk hides only the <strong>top 30% most intense</strong> dogs
+                      still on your list (keeps at least 3 matches).
+                    </p>
+                    <div className="wt-archetype-grid">
+                      {RISK_FACTOR_META.map((meta) => {
+                        const ex = state.excludedRisks.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`wt-arch-card${ex ? ' is-excluded' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                excludedRisks: toggleArrayItem(p.excludedRisks, meta.key),
+                              }))
+                            }
+                          >
+                            <div className="wt-arch-head">
+                              {getSpecialistFilterIcon(`risk:${meta.key}`)}
+                              <strong>{meta.label}</strong>
+                              <span className="wt-arch-state">{ex ? 'Top 30% cut' : 'Keep'}</span>
+                            </div>
+                            <p className="wt-arch-desc">{meta.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
-                {currentStep.id === 'social' && (
+                {currentStep.id === 'social_patterns' && (
                   <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="max"
-                      values={dogFrictionPool}
-                      min={2}
-                      max={10}
-                      step={0.5}
-                      value={state.maxDogFriction}
-                      onChange={(v) => setState((p) => ({ ...p, maxDogFriction: v }))}
-                      labelPrefix="Max dog-to-dog friction"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Max dog-to-dog friction"
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="max"
-                      values={humanFrictionPool}
-                      min={2}
-                      max={10}
-                      step={0.5}
-                      value={state.maxHumanFriction}
-                      onChange={(v) => setState((p) => ({ ...p, maxHumanFriction: v }))}
-                      labelPrefix="Max human/visitor friction"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Max human/visitor friction"
-                    />
-                    <p className="wt-group-label">Exclude specific dog-social patterns</p>
+                    <p className="wt-slider-hint" style={{ marginTop: 0 }}>
+                      Each selected pattern trims only the <strong>top 30% most intense</strong>{' '}
+                      dogs still on your list — e.g. trimming barging removes the 30% heaviest
+                      bargers remaining.
+                    </p>
+                    <p className="wt-group-label">Trim dog-to-dog friction patterns</p>
                     <div className="wt-pill-row">
                       {SOCIAL_PATTERN_META.map((meta) => {
                         const ex = state.excludedDogPatterns.includes(meta.key);
@@ -590,14 +607,13 @@ export default function BreedWalkthroughPage() {
                             }
                             title={meta.description}
                           >
-                            {getSpecialistFilterIcon(`soc_dog:${meta.key}`)}{' '}
-                            {ex ? '✕ ' : ''}
+                            {getSpecialistFilterIcon(`soc_dog:${meta.key}`)} {ex ? '✕ ' : ''}
                             {meta.label}
                           </button>
                         );
                       })}
                     </div>
-                    <p className="wt-group-label">Exclude specific human-social patterns</p>
+                    <p className="wt-group-label">Trim human / visitor friction patterns</p>
                     <div className="wt-pill-row">
                       {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
                         const ex = state.excludedHumanPatterns.includes(meta.key);
@@ -617,8 +633,7 @@ export default function BreedWalkthroughPage() {
                             }
                             title={meta.description}
                           >
-                            {getSpecialistFilterIcon(`soc_human:${meta.key}`)}{' '}
-                            {ex ? '✕ ' : ''}
+                            {getSpecialistFilterIcon(`soc_human:${meta.key}`)} {ex ? '✕ ' : ''}
                             {meta.label}
                           </button>
                         );
@@ -627,61 +642,12 @@ export default function BreedWalkthroughPage() {
                   </div>
                 )}
 
-                {currentStep.id === 'risks' && (
-                  <div className="wt-archetype-grid">
-                    {RISK_FACTOR_META.map((meta) => {
-                      const ex = state.excludedRisks.includes(meta.key);
-                      return (
-                        <button
-                          key={meta.key}
-                          type="button"
-                          className={`wt-arch-card${ex ? ' is-excluded' : ''}`}
-                          onClick={() =>
-                            setState((p) => ({
-                              ...p,
-                              excludedRisks: toggleArrayItem(p.excludedRisks, meta.key),
-                            }))
-                          }
-                        >
-                          <div className="wt-arch-head">
-                            {getSpecialistFilterIcon(`risk:${meta.key}`)}
-                            <strong>{meta.label}</strong>
-                            <span className="wt-arch-state">{ex ? 'Hidden ✕' : 'Allowed'}</span>
-                          </div>
-                          <p className="wt-arch-desc">{meta.description}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {currentStep.id === 'noise' && (
+                {currentStep.id === 'stress_patterns' && (
                   <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="max"
-                      values={vocalPool}
-                      min={2.5}
-                      max={10}
-                      step={0.5}
-                      value={state.maxVocal}
-                      onChange={(v) => setState((p) => ({ ...p, maxVocal: v }))}
-                      labelPrefix="Max barking / vocal output"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Max barking / vocal output"
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="max"
-                      values={neuroPool}
-                      min={2.5}
-                      max={10}
-                      step={0.5}
-                      value={state.maxNeuro}
-                      onChange={(v) => setState((p) => ({ ...p, maxNeuro: v }))}
-                      labelPrefix="Max neuroticism / sensitivity"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Max neuroticism / sensitivity"
-                    />
-                    <p className="wt-group-label">Exclude stress / neuroticism patterns</p>
+                    <p className="wt-slider-hint" style={{ marginTop: 0 }}>
+                      Each selected stress pattern trims only the{' '}
+                      <strong>top 30% most prone</strong> dogs still on your list.
+                    </p>
                     <div className="wt-pill-row">
                       {NEURO_PATTERN_META.map((meta) => {
                         const ex = state.excludedNeuroPatterns.includes(meta.key);
@@ -701,8 +667,7 @@ export default function BreedWalkthroughPage() {
                             }
                             title={meta.description}
                           >
-                            {getSpecialistFilterIcon(`neuro:${meta.key}`)}{' '}
-                            {ex ? '✕ ' : ''}
+                            {getSpecialistFilterIcon(`neuro:${meta.key}`)} {ex ? '✕ ' : ''}
                             {meta.label}
                           </button>
                         );
@@ -713,18 +678,6 @@ export default function BreedWalkthroughPage() {
 
                 {currentStep.id === 'instinct' && (
                   <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="min"
-                      values={companionPool}
-                      min={1}
-                      max={9.5}
-                      step={0.5}
-                      value={state.companionMin}
-                      onChange={(v) => setState((p) => ({ ...p, companionMin: v }))}
-                      labelPrefix="Minimum companion focus"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Minimum companion focus"
-                    />
                     <p className="wt-group-label">
                       Preferred instincts (must include all selected)
                     </p>
@@ -757,20 +710,8 @@ export default function BreedWalkthroughPage() {
                   </div>
                 )}
 
-                {currentStep.id === 'agility' && (
+                {currentStep.id === 'style' && (
                   <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="min"
-                      values={agilityPool}
-                      min={1}
-                      max={9.5}
-                      step={0.5}
-                      value={state.agilityMin}
-                      onChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
-                      labelPrefix="Minimum agility & coordination"
-                      formatLabel={(v) => `${v.toFixed(1)}/10`}
-                      ariaLabel="Minimum agility & coordination"
-                    />
                     <p className="wt-group-label">Movement styles (must include all selected)</p>
                     <div className="wt-archetype-grid">
                       {AGILITY_PATTERN_META.map((meta) => {
@@ -797,11 +738,130 @@ export default function BreedWalkthroughPage() {
                         );
                       })}
                     </div>
+                    <p className="wt-group-label">Preferred training currency</p>
+                    <div className="wt-pill-row">
+                      {TRAINING_CURRENCY_META.map((meta) => {
+                        const active = state.preferredCurrencies.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${active ? ' is-active' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                preferredCurrencies: toggleArrayItem(
+                                  p.preferredCurrencies,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`currency:${meta.key}`)} {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
-                {currentStep.id === 'training' && (
+                {currentStep.id === 'workload' && (
+                  <WalkthroughHistogramSlider
+                    mode="range"
+                    values={workloadPool}
+                    min={1}
+                    max={10}
+                    step={0.5}
+                    lowValue={state.workloadMin}
+                    highValue={state.workloadMax}
+                    onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
+                    onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
+                    formatLabel={(v) => `${v.toFixed(1)}/10`}
+                    ariaLabel="Daily exercise & workload range"
+                    presets={WORKLOAD_PRESETS}
+                  />
+                )}
+
+                {currentStep.id === 'temperament' && (
                   <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={dogFrictionPool}
+                      min={2}
+                      max={10}
+                      step={0.5}
+                      value={state.maxDogFriction}
+                      onChange={(v) => setState((p) => ({ ...p, maxDogFriction: v }))}
+                      labelPrefix="Max dog-to-dog friction"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max dog-to-dog friction"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={humanFrictionPool}
+                      min={2}
+                      max={10}
+                      step={0.5}
+                      value={state.maxHumanFriction}
+                      onChange={(v) => setState((p) => ({ ...p, maxHumanFriction: v }))}
+                      labelPrefix="Max human/visitor friction"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max human/visitor friction"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={vocalPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxVocal}
+                      onChange={(v) => setState((p) => ({ ...p, maxVocal: v }))}
+                      labelPrefix="Max barking / vocal output"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max barking / vocal output"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={neuroPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxNeuro}
+                      onChange={(v) => setState((p) => ({ ...p, maxNeuro: v }))}
+                      labelPrefix="Max neuroticism / sensitivity"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max neuroticism / sensitivity"
+                    />
+                  </div>
+                )}
+
+                {currentStep.id === 'ability' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={companionPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.companionMin}
+                      onChange={(v) => setState((p) => ({ ...p, companionMin: v }))}
+                      labelPrefix="Minimum companion focus"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum companion focus"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={agilityPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.agilityMin}
+                      onChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
+                      labelPrefix="Minimum agility & coordination"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum agility & coordination"
+                    />
                     <WalkthroughHistogramSlider
                       mode="min"
                       values={iqPool}
@@ -838,36 +898,6 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}/10`}
                       ariaLabel="Minimum Self-learning"
                     />
-                    <p className="wt-group-label">Preferred training currency</p>
-                    <div className="wt-pill-row">
-                      {TRAINING_CURRENCY_META.map((meta) => {
-                        const active = state.preferredCurrencies.includes(meta.key);
-                        return (
-                          <button
-                            key={meta.key}
-                            type="button"
-                            className={`intelligence-fit-pill${active ? ' is-active' : ''}`}
-                            onClick={() =>
-                              setState((p) => ({
-                                ...p,
-                                preferredCurrencies: toggleArrayItem(
-                                  p.preferredCurrencies,
-                                  meta.key
-                                ),
-                              }))
-                            }
-                            title={meta.description}
-                          >
-                            {getSpecialistFilterIcon(`currency:${meta.key}`)} {meta.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'authority' && (
-                  <div className="wt-stack">
                     <WalkthroughHistogramSlider
                       mode="max"
                       values={domPool}
