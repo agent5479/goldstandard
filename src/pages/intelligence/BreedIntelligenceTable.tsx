@@ -472,7 +472,20 @@ export default function BreedIntelligenceTable() {
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [sortDir, setSortDir] = useState<1 | -1>(1);
-  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  const [pinned, setPinned] = useState<Set<string>>(() => {
+    const rawPin = searchParams.get('pin');
+    if (!rawPin) return new Set();
+    const wanted = new Set(
+      rawPin
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    const matched = dogIntelligenceProfiles
+      .filter((p) => wanted.has(p.slug))
+      .map((p) => p.breed);
+    return new Set(matched);
+  });
   const [isMongrelMode, setIsMongrelMode] = useState(false);
   const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
   const [excludedFilters, setExcludedFilters] = useState<Set<TableFilterKey>>(() => new Set());

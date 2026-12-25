@@ -6,7 +6,6 @@ import SiteFooter from '../components/SiteFooter';
 import {
   AGILITY_PATTERN_META,
   dogIntelligenceProfiles,
-  formatNzdCompact,
   HUMAN_SOCIAL_PATTERN_META,
   INSTINCT_SUBTYPE_META,
   NEURO_PATTERN_META,
@@ -23,7 +22,13 @@ import {
   type TrainingCurrency,
 } from '../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../data/breedSizeGrades';
-import { getExercisePrescription } from '../data/breedConsultation';
+import {
+  getInstinctFilterIcon,
+  getSizeFilterIcon,
+  getSpecialistFilterIcon,
+} from './intelligence/IntelligenceFilterIcons';
+import WalkthroughHistogramSlider from './walkthrough/WalkthroughHistogramSlider';
+import WalkthroughStageBoard, { type RescueSuggestion } from './walkthrough/WalkthroughStageBoard';
 
 interface WalkthroughState {
   sizes: SizeClass[];
@@ -83,56 +88,119 @@ const STEPS = [
   {
     id: 'size',
     title: 'Size & coat',
+    icon: '🐾',
     prompt: 'What size dog fits your home — and do you need a low-shedding coat?',
   },
   {
     id: 'workload',
     title: 'Exercise & workload',
-    prompt: 'Slide to set your daily exercise range (4 = 1 walk/day, 8 = 2 walks/day).',
+    icon: '🥾',
+    prompt: 'Set your daily exercise capacity (4 = 1 walk/day, 8 = 2 walks/day).',
   },
   {
     id: 'social',
     title: 'Social tolerance',
+    icon: '🤝',
     prompt: 'Set maximum friction with dogs & visitors/kids — or exclude specific patterns.',
   },
   {
     id: 'risks',
     title: 'Risk watchouts',
+    icon: '⚠️',
     prompt: 'Hide any high-risk household or field tendencies (6.5+ / 10).',
   },
   {
     id: 'noise',
     title: 'Noise & stress',
+    icon: '🔊',
     prompt: 'Set limits for barking/vocal output and stress patterns you want to avoid.',
   },
   {
     id: 'instinct',
     title: 'Instinct & companion',
+    icon: '❤️',
     prompt: 'How companion-focused should your dog be — and which instincts do you want?',
   },
   {
     id: 'agility',
     title: 'Agility & movement',
+    icon: '⚡',
     prompt: 'Set minimum physical agility & coordination or pick specific movement styles.',
   },
   {
     id: 'training',
     title: 'Trainability & reward',
+    icon: '🎯',
     prompt: 'Set learning/obedience minimums and your preferred training currency.',
   },
   {
     id: 'authority',
     title: 'Dominance & guarding',
+    icon: '🛡️',
     prompt: 'Set upper limits for assertiveness (dominance) and guarding/protectiveness.',
   },
   {
     id: 'nzd',
-    title: 'NZD purchase budget',
-    prompt: 'What expected NZD purchase range suits your budget? (Papered, cleared lines sit higher.)',
+    title: 'NZD budget',
+    icon: '💰',
+    prompt: 'What expected NZD purchase range suits your budget?',
   },
 ] as const;
 
 type StepId = (typeof STEPS)[number]['id'];
+
+const WEIGHT_BAND_LABEL: Record<SizeClass, string> = {
+  toy: '1–5 kg',
+  small: '4–12 kg',
+  medium: '10–25 kg',
+  large: '25–45 kg',
+  giant: '45–80+ kg',
+};
+
+const WORKLOAD_PRESETS = [
+  { label: 'Garden & sniff', sublabel: '1.0–4.0', low: 1, high: 4 },
+  { label: '1 walk a day', sublabel: '4.0–5.5', low: 4, high: 5.5 },
+  { label: '1 long walk', sublabel: '5.5–7.0', low: 5.5, high: 7 },
+  { label: '2 walks / job', sublabel: '7.0–10', low: 7, high: 10 },
+];
+
+const BUDGET_PRESETS = [
+  { label: 'Under $2k', sublabel: 'Working / common', low: 0, high: 2000 },
+  { label: '$1.5k–$3.5k', sublabel: 'Typical NZ range', low: 1500, high: 3500 },
+  { label: '$3k–$5.5k', sublabel: 'Papered / rare', low: 3000, high: 5500 },
+  { label: 'Any budget', sublabel: '$0–$7.5k', low: 0, high: 7500 },
+];
+
+function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
+  switch (stepId) {
+    case 'size':
+      return { ...s, sizes: [], hypoallergenicOnly: false };
+    case 'workload':
+      return { ...s, workloadMin: 1, workloadMax: 10 };
+    case 'social':
+      return {
+        ...s,
+        maxDogFriction: 10,
+        maxHumanFriction: 10,
+        excludedDogPatterns: [],
+        excludedHumanPatterns: [],
+      };
+    case 'risks':
+      return { ...s, excludedRisks: [] };
+    case 'noise':
+      return { ...s, maxVocal: 10, maxNeuro: 10, excludedNeuroPatterns: [] };
+    case 'instinct':
+      return { ...s, companionMin: 1, includedInstincts: [] };
+    case 'agility':
+      return { ...s, agilityMin: 1, agilityStyles: [] };
+    case 'training':
+      return { ...s, iqMin: 1, workMin: 1, learnMin: 1, preferredCurrencies: [] };
+    case 'authority':
+      return { ...s, maxDom: 10, maxProt: 10 };
+    case 'nzd':
+      return { ...s, nzdMin: 0, nzdMax: 7500 };
+  }
+}
 
 function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   switch (stepId) {
@@ -156,7 +224,9 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
     case 'agility':
       return s.agilityMin > 1 || s.agilityStyles.length > 0;
     case 'training':
-      return s.iqMin > 1 || s.workMin > 1 || s.learnMin > 1 || s.preferredCurrencies.length > 0;
+      return (
+        s.iqMin > 1 || s.workMin > 1 || s.learnMin > 1 || s.preferredCurrencies.length > 0
+      );
     case 'authority':
       return s.maxDom < 10 || s.maxProt < 10;
     case 'nzd':
@@ -164,82 +234,8 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   }
 }
 
-function toggleArrayItem<T>(arr: T[], item: T): T[] {
-  return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
-}
-
-function computeFontSizePx(count: number, total: number): number {
-  if (count <= 0) return 14;
-  if (count <= 5) return 15.5;
-  if (count <= 12) return 13.5;
-  if (count <= 25) return 11;
-  if (count <= 45) return 8.2;
-  if (count <= 80) return 5.5;
-  if (count <= 125) return 3.6;
-  const ratio = Math.min(1, count / Math.max(1, total));
-  return +(1.5 + (1 - ratio) * 1.4).toFixed(2);
-}
-
-function DualRangeSlider({
-  min,
-  max,
-  step,
-  lowValue,
-  highValue,
-  onLowChange,
-  onHighChange,
-  formatLabel,
-  ariaLabel,
-}: {
-  min: number;
-  max: number;
-  step: number;
-  lowValue: number;
-  highValue: number;
-  onLowChange: (v: number) => void;
-  onHighChange: (v: number) => void;
-  formatLabel: (v: number) => string;
-  ariaLabel: string;
-}) {
-  const span = Math.max(0.001, max - min);
-  const leftPct = ((lowValue - min) / span) * 100;
-  const widthPct = Math.max(0, ((highValue - lowValue) / span) * 100);
-  const lowOnTop = lowValue >= max - span * 0.1;
-
-  return (
-    <div className="wt-dual-slider" aria-label={ariaLabel}>
-      <div className="wt-dual-slider-labels">
-        <span>{formatLabel(lowValue)}</span>
-        <span>{formatLabel(highValue)}</span>
-      </div>
-      <div className="wt-dual-slider-track">
-        <div
-          className="wt-dual-slider-fill"
-          style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-        />
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={lowValue}
-          style={{ zIndex: lowOnTop ? 4 : 2 }}
-          onChange={(e) => onLowChange(Math.min(Number(e.target.value), highValue))}
-          aria-label={`${ariaLabel} minimum`}
-        />
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={highValue}
-          style={{ zIndex: lowOnTop ? 2 : 3 }}
-          onChange={(e) => onHighChange(Math.max(Number(e.target.value), lowValue))}
-          aria-label={`${ariaLabel} maximum`}
-        />
-      </div>
-    </div>
-  );
+function toggleArrayItem<T>(list: T[], item: T): T[] {
+  return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
 function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boolean {
@@ -264,8 +260,8 @@ function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boo
       return false;
     }
   }
-  for (const risk of s.excludedRisks) {
-    if ((p.riskScores[risk] ?? 0) >= 6.5) return false;
+  for (const r of s.excludedRisks) {
+    if ((p.riskScores[r] ?? 0) >= 6.5) return false;
   }
   if (p.scores.vocal > s.maxVocal) return false;
   if (p.scores.neuro > s.maxNeuro) return false;
@@ -316,12 +312,21 @@ export default function BreedWalkthroughPage() {
   const [stepIdx, setStepIdx] = useState(0);
   const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward');
   const [state, setState] = useState<WalkthroughState>(DEFAULT_STATE);
+  const [pinnedSlugs, setPinnedSlugs] = useState<string[]>([]);
 
   const goToStep = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, nextIdx));
     if (clamped === stepIdx) return;
     setStepDir(clamped > stepIdx ? 'forward' : 'back');
     setStepIdx(clamped);
+  };
+
+  const togglePin = (slug: string) => {
+    setPinnedSlugs((prev) => {
+      if (prev.includes(slug)) return prev.filter((x) => x !== slug);
+      if (prev.length >= 4) return prev;
+      return [...prev, slug];
+    });
   };
 
   const totalCount = dogIntelligenceProfiles.length;
@@ -333,571 +338,642 @@ export default function BreedWalkthroughPage() {
     [state]
   );
 
-  const fontSizePx = computeFontSizePx(filtered.length, totalCount);
-  const isDetailed = filtered.length <= 20;
-  const isReadable = filtered.length <= 45;
-  const step = STEPS[stepIdx];
-  const stepHasSelection = hasSelectionOnStep(step.id, state);
-  const isLastStep = stepIdx === STEPS.length - 1;
-  const activeStepCount = STEPS.filter((s) => hasSelectionOnStep(s.id, state)).length;
+  // Pool of breeds matching everything EXCEPT the currently active step (for live histograms).
+  const currentStep = STEPS[stepIdx];
+  const stepPool = useMemo(() => {
+    const relaxed = resetStepState(currentStep.id, state);
+    return dogIntelligenceProfiles.filter((p) => matchesWalkthrough(p, relaxed));
+  }, [currentStep.id, state]);
 
-  const workloadLowRx = getExercisePrescription(state.workloadMin, 0, 0).headline;
-  const workloadHighRx = getExercisePrescription(state.workloadMax, 0, 0).headline;
+  const rescueSuggestion: RescueSuggestion | null = useMemo(() => {
+    if (filtered.length > 0) return null;
+    let best: { stepId: StepId; stepTitle: string; restoredCount: number } | null = null;
+    for (const s of STEPS) {
+      if (!hasSelectionOnStep(s.id, state)) continue;
+      const relaxed = resetStepState(s.id, state);
+      const count = dogIntelligenceProfiles.filter((p) => matchesWalkthrough(p, relaxed)).length;
+      if (count > 0 && (!best || count > best.restoredCount)) {
+        best = { stepId: s.id, stepTitle: s.title, restoredCount: count };
+      }
+    }
+    if (!best) return null;
+    return {
+      ...best,
+      onRelax: () => {
+        setState((prev) => resetStepState(best!.stepId, prev));
+        const idx = STEPS.findIndex((x) => x.id === best!.stepId);
+        if (idx >= 0) goToStep(idx);
+      },
+    };
+  }, [filtered.length, state]);
+
+  const stepHasSelection = hasSelectionOnStep(currentStep.id, state);
+  const isLastStep = stepIdx === STEPS.length - 1;
+  const activeSteps = STEPS.filter((s) => hasSelectionOnStep(s.id, state));
+
+  const handoffHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (filtered.length < totalCount) {
+      params.set('walkthrough', filtered.map((p) => p.slug).join(','));
+    }
+    if (pinnedSlugs.length > 0) {
+      params.set('pin', pinnedSlugs.join(','));
+    }
+    const qs = params.toString();
+    return qs ? `/intelligence?${qs}` : '/intelligence';
+  }, [filtered, totalCount, pinnedSlugs]);
+
+  const workloadPool = useMemo(() => stepPool.map((p) => p.scores.workload), [stepPool]);
+  const dogFrictionPool = useMemo(() => stepPool.map((p) => p.scores.soc_dog), [stepPool]);
+  const humanFrictionPool = useMemo(() => stepPool.map((p) => p.scores.soc_human), [stepPool]);
+  const vocalPool = useMemo(() => stepPool.map((p) => p.scores.vocal), [stepPool]);
+  const neuroPool = useMemo(() => stepPool.map((p) => p.scores.neuro), [stepPool]);
+  const companionPool = useMemo(() => stepPool.map((p) => p.instinctScores.companion), [stepPool]);
+  const agilityPool = useMemo(() => stepPool.map((p) => p.scores.agil), [stepPool]);
+  const iqPool = useMemo(() => stepPool.map((p) => p.scores.iq), [stepPool]);
+  const workPool = useMemo(() => stepPool.map((p) => p.scores.work), [stepPool]);
+  const learnPool = useMemo(() => stepPool.map((p) => p.scores.adapt), [stepPool]);
+  const domPool = useMemo(() => stepPool.map((p) => p.scores.dom), [stepPool]);
+  const protPool = useMemo(() => stepPool.map((p) => p.scores.prot), [stepPool]);
+  const nzdPool = useMemo(
+    () => stepPool.map((p) => Math.round((p.priceNzd.low + p.priceNzd.high) / 2)),
+    [stepPool]
+  );
 
   return (
     <>
       <Seo
         title="Guided Breed Walkthrough | Gold Standard Dog Training"
-        description="Step through one question at a time with live range sliders while watching the full NZ breed table narrow and zoom into your best matches."
+        description="Step through one question at a time with live histogram sliders while watching all 192 NZ breeds narrow from a visual crowd into your shortlist podium."
         path="/breed-walkthrough"
         bodyClass="page-breed-walkthrough"
       />
       <SiteHeader pageTitle="Breed walkthrough" />
 
-      <main className="section-inner wt-shell">
+      <main className="section-inner wt-shell wt-shell--wide">
         <div className="wt-top-bar">
-          <Link to="/intelligence" className="wt-back-link">
+          <Link to={handoffHref} className="wt-back-link">
             ← Full Breed Analysis table
           </Link>
           <span className="wt-count-badge">
             <strong key={filtered.length} className="wt-count-num">
               {filtered.length}
             </strong>{' '}
-            / {totalCount} breeds · {activeStepCount} filter
-            {activeStepCount === 1 ? '' : 's'} active · {fontSizePx.toFixed(1)}px zoom
+            / {totalCount} breeds · {activeSteps.length} filter
+            {activeSteps.length === 1 ? '' : 's'} active
+            {pinnedSlugs.length > 0 ? ` · ${pinnedSlugs.length} pinned` : ''}
           </span>
         </div>
 
-        <section className="wt-card" aria-label={`Step ${stepIdx + 1} of ${STEPS.length}`}>
-          <div className="wt-progress-wrap">
-            <div className="wt-progress" role="tablist" aria-label="Walkthrough steps">
-              {STEPS.map((s, i) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === stepIdx}
-                  className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${hasSelectionOnStep(s.id, state) ? ' is-done' : ''}`}
-                  onClick={() => goToStep(i)}
-                  title={s.title}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-            <div className="wt-progress-bar" aria-hidden="true">
-              <div
-                className="wt-progress-fill"
-                style={{ width: `${((stepIdx + 1) / STEPS.length) * 100}%` }}
-              />
-            </div>
-          </div>
-
-          <div key={step.id} className={`wt-step-body wt-enter-${stepDir}`}>
-            <p className="section-label">
-              Step {stepIdx + 1} of {STEPS.length} · {step.title}
-            </p>
-            <h1 className="wt-question">{step.prompt}</h1>
-
-            <div className="wt-control-area">
-            {step.id === 'size' && (
-              <div className="wt-pill-row">
-                {SIZE_CLASS_META.map((meta) => (
+        <div className="wt-stage-grid">
+          <section className="wt-card wt-studio" aria-label={`Step ${stepIdx + 1} of ${STEPS.length}`}>
+            <div className="wt-progress-wrap">
+              <div className="wt-progress" role="tablist" aria-label="Walkthrough steps">
+                {STEPS.map((s, i) => (
                   <button
-                    key={meta.key}
+                    key={s.id}
                     type="button"
-                    className={`intelligence-fit-pill${state.sizes.includes(meta.key) ? ' is-active' : ''}`}
-                    onClick={() =>
-                      setState((prev) => ({
-                        ...prev,
-                        sizes: toggleArrayItem(prev.sizes, meta.key),
-                      }))
-                    }
+                    role="tab"
+                    aria-selected={i === stepIdx}
+                    className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${hasSelectionOnStep(s.id, state) ? ' is-done' : ''}`}
+                    onClick={() => goToStep(i)}
+                    title={s.title}
                   >
-                    {meta.label}
+                    {i + 1}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  className={`intelligence-fit-pill${state.hypoallergenicOnly ? ' is-active' : ''}`}
-                  onClick={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      hypoallergenicOnly: !prev.hypoallergenicOnly,
-                    }))
-                  }
-                >
-                  ✨ Hypoallergenic only
-                </button>
               </div>
-            )}
-
-            {step.id === 'workload' && (
-              <div>
-                <DualRangeSlider
-                  min={1}
-                  max={10}
-                  step={0.5}
-                  lowValue={state.workloadMin}
-                  highValue={state.workloadMax}
-                  onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
-                  onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
-                  formatLabel={(v) => `${v.toFixed(1)}/10`}
-                  ariaLabel="Daily workload range"
+              <div className="wt-progress-bar" aria-hidden="true">
+                <div
+                  className="wt-progress-fill"
+                  style={{ width: `${((stepIdx + 1) / STEPS.length) * 100}%` }}
                 />
-                <p className="wt-slider-hint">
-                  From <strong>{workloadLowRx}</strong> up to <strong>{workloadHighRx}</strong>
-                </p>
+              </div>
+            </div>
+
+            {activeSteps.length > 0 && (
+              <div className="wt-active-chips" aria-label="Active filters">
+                {activeSteps.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="wt-active-chip"
+                    onClick={() => setState((prev) => resetStepState(s.id, prev))}
+                    title={`Clear ${s.title}`}
+                  >
+                    <span>
+                      {s.icon} {s.title}
+                    </span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
               </div>
             )}
 
-            {step.id === 'social' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Max dog-social friction: <strong>{state.maxDogFriction.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1.5}
+            <div key={currentStep.id} className={`wt-step-body wt-enter-${stepDir}`}>
+              <p className="section-label">
+                {currentStep.icon} Step {stepIdx + 1} of {STEPS.length} · {currentStep.title}
+              </p>
+              <h1 className="wt-question">{currentStep.prompt}</h1>
+
+              <div className="wt-control-area">
+                {currentStep.id === 'size' && (
+                  <div className="wt-stack">
+                    <div className="wt-silhouette-grid">
+                      {SIZE_CLASS_META.map((meta) => {
+                        const active = state.sizes.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`wt-sil-card${active ? ' is-active' : ''}`}
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                sizes: toggleArrayItem(prev.sizes, meta.key),
+                              }))
+                            }
+                          >
+                            <span className="wt-sil-icon">
+                              {getSizeFilterIcon(meta.key, active ? '#2d4a2d' : meta.hue)}
+                            </span>
+                            <strong className="wt-sil-label">{meta.label}</strong>
+                            <span className="wt-sil-weight">{WEIGHT_BAND_LABEL[meta.key]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      className={`wt-toggle-card${state.hypoallergenicOnly ? ' is-active' : ''}`}
+                      onClick={() =>
+                        setState((prev) => ({
+                          ...prev,
+                          hypoallergenicOnly: !prev.hypoallergenicOnly,
+                        }))
+                      }
+                    >
+                      <span className="wt-toggle-card-icon" aria-hidden="true">
+                        ✨
+                      </span>
+                      <span className="wt-toggle-card-copy">
+                        <strong>Low-shedding / Hypoallergenic only</strong>
+                        <span>Keep only lower-shedding coats suitable for sensitive homes</span>
+                      </span>
+                      <span className="wt-toggle-card-check" aria-hidden="true">
+                        {state.hypoallergenicOnly ? '✓' : '+'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {currentStep.id === 'workload' && (
+                  <WalkthroughHistogramSlider
+                    mode="range"
+                    values={workloadPool}
+                    min={1}
                     max={10}
                     step={0.5}
-                    value={state.maxDogFriction}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, maxDogFriction: Number(e.target.value) }))
-                    }
+                    lowValue={state.workloadMin}
+                    highValue={state.workloadMax}
+                    onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
+                    onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
+                    formatLabel={(v) => `${v.toFixed(1)}/10`}
+                    ariaLabel="Daily exercise & workload range"
+                    presets={WORKLOAD_PRESETS}
                   />
-                </label>
-                <div className="wt-pill-row">
-                  {SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_tolerance').map((meta) => {
-                    const ex = state.excludedDogPatterns.includes(meta.key);
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
-                        onClick={() =>
-                          setState((p) => ({
-                            ...p,
-                            excludedDogPatterns: toggleArrayItem(p.excludedDogPatterns, meta.key),
-                          }))
-                        }
-                      >
-                        {ex ? '✕ ' : ''}Dog: {meta.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <label className="wt-single-slider">
-                  <span>
-                    Max human-social friction:{' '}
-                    <strong>{state.maxHumanFriction.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1.5}
-                    max={10}
-                    step={0.5}
-                    value={state.maxHumanFriction}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, maxHumanFriction: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <div className="wt-pill-row">
-                  {HUMAN_SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_handler_openness').map(
-                    (meta) => {
-                      const ex = state.excludedHumanPatterns.includes(meta.key);
+                )}
+
+                {currentStep.id === 'social' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={dogFrictionPool}
+                      min={2}
+                      max={10}
+                      step={0.5}
+                      value={state.maxDogFriction}
+                      onChange={(v) => setState((p) => ({ ...p, maxDogFriction: v }))}
+                      labelPrefix="Max dog-to-dog friction"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max dog-to-dog friction"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={humanFrictionPool}
+                      min={2}
+                      max={10}
+                      step={0.5}
+                      value={state.maxHumanFriction}
+                      onChange={(v) => setState((p) => ({ ...p, maxHumanFriction: v }))}
+                      labelPrefix="Max human/visitor friction"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max human/visitor friction"
+                    />
+                    <p className="wt-group-label">Exclude specific dog-social patterns</p>
+                    <div className="wt-pill-row">
+                      {SOCIAL_PATTERN_META.map((meta) => {
+                        const ex = state.excludedDogPatterns.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                excludedDogPatterns: toggleArrayItem(
+                                  p.excludedDogPatterns,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`soc_dog:${meta.key}`)}{' '}
+                            {ex ? '✕ ' : ''}
+                            {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="wt-group-label">Exclude specific human-social patterns</p>
+                    <div className="wt-pill-row">
+                      {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
+                        const ex = state.excludedHumanPatterns.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                excludedHumanPatterns: toggleArrayItem(
+                                  p.excludedHumanPatterns,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`soc_human:${meta.key}`)}{' '}
+                            {ex ? '✕ ' : ''}
+                            {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {currentStep.id === 'risks' && (
+                  <div className="wt-archetype-grid">
+                    {RISK_FACTOR_META.map((meta) => {
+                      const ex = state.excludedRisks.includes(meta.key);
                       return (
                         <button
                           key={meta.key}
                           type="button"
-                          className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                          className={`wt-arch-card${ex ? ' is-excluded' : ''}`}
                           onClick={() =>
                             setState((p) => ({
                               ...p,
-                              excludedHumanPatterns: toggleArrayItem(
-                                p.excludedHumanPatterns,
-                                meta.key
-                              ),
+                              excludedRisks: toggleArrayItem(p.excludedRisks, meta.key),
                             }))
                           }
                         >
-                          {ex ? '✕ ' : ''}Human: {meta.label}
+                          <div className="wt-arch-head">
+                            {getSpecialistFilterIcon(`risk:${meta.key}`)}
+                            <strong>{meta.label}</strong>
+                            <span className="wt-arch-state">{ex ? 'Hidden ✕' : 'Allowed'}</span>
+                          </div>
+                          <p className="wt-arch-desc">{meta.description}</p>
                         </button>
                       );
-                    }
-                  )}
-                </div>
-              </div>
-            )}
+                    })}
+                  </div>
+                )}
 
-            {step.id === 'risks' && (
-              <div className="wt-pill-row">
-                {RISK_FACTOR_META.map((meta) => {
-                  const isExcluded = state.excludedRisks.includes(meta.key);
-                  return (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-fit-pill${isExcluded ? ' is-excluded-pill' : ''}`}
-                      onClick={() =>
-                        setState((p) => ({
-                          ...p,
-                          excludedRisks: toggleArrayItem(p.excludedRisks, meta.key),
-                        }))
-                      }
-                      title={meta.description}
-                    >
-                      {isExcluded ? '✕ ' : ''}Hide {meta.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                {currentStep.id === 'noise' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={vocalPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxVocal}
+                      onChange={(v) => setState((p) => ({ ...p, maxVocal: v }))}
+                      labelPrefix="Max barking / vocal output"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max barking / vocal output"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={neuroPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxNeuro}
+                      onChange={(v) => setState((p) => ({ ...p, maxNeuro: v }))}
+                      labelPrefix="Max neuroticism / sensitivity"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max neuroticism / sensitivity"
+                    />
+                    <p className="wt-group-label">Exclude stress / neuroticism patterns</p>
+                    <div className="wt-pill-row">
+                      {NEURO_PATTERN_META.map((meta) => {
+                        const ex = state.excludedNeuroPatterns.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                excludedNeuroPatterns: toggleArrayItem(
+                                  p.excludedNeuroPatterns,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`neuro:${meta.key}`)}{' '}
+                            {ex ? '✕ ' : ''}
+                            {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-            {step.id === 'noise' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Max vocal / barking: <strong>{state.maxVocal.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={2}
-                    max={10}
-                    step={0.5}
-                    value={state.maxVocal}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, maxVocal: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <label className="wt-single-slider">
-                  <span>
-                    Max neuroticism / stress: <strong>{state.maxNeuro.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={2.5}
-                    max={10}
-                    step={0.5}
-                    value={state.maxNeuro}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, maxNeuro: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <div className="wt-pill-row">
-                  {NEURO_PATTERN_META.map((meta) => {
-                    const ex = state.excludedNeuroPatterns.includes(meta.key);
-                    return (
-                      <button
-                        key={meta.key}
-                        type="button"
-                        className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
-                        onClick={() =>
-                          setState((p) => ({
-                            ...p,
-                            excludedNeuroPatterns: toggleArrayItem(
-                              p.excludedNeuroPatterns,
-                              meta.key
-                            ),
-                          }))
-                        }
-                        title={meta.description}
-                      >
-                        {ex ? '✕ ' : ''}Hide {meta.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                {currentStep.id === 'instinct' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={companionPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.companionMin}
+                      onChange={(v) => setState((p) => ({ ...p, companionMin: v }))}
+                      labelPrefix="Minimum companion focus"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum companion focus"
+                    />
+                    <p className="wt-group-label">
+                      Preferred instincts (must include all selected)
+                    </p>
+                    <div className="wt-archetype-grid">
+                      {INSTINCT_SUBTYPE_META.map((meta) => {
+                        const active = state.includedInstincts.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`wt-arch-card${active ? ' is-active' : ''}`}
+                            style={{ '--arch-hue': meta.hue } as React.CSSProperties}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                includedInstincts: toggleArrayItem(p.includedInstincts, meta.key),
+                              }))
+                            }
+                          >
+                            <div className="wt-arch-head">
+                              {getInstinctFilterIcon(meta.key, active ? '#2d4a2d' : meta.hue)}
+                              <strong>{meta.label}</strong>
+                              <span className="wt-arch-state">{active ? '✓' : '+'}</span>
+                            </div>
+                            <p className="wt-arch-desc">{meta.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-            {step.id === 'instinct' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum companion focus: <strong>{state.companionMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.companionMin}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, companionMin: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <p className="wt-group-label">Preferred instincts (must include all selected)</p>
-                <div className="wt-pill-row">
-                  {INSTINCT_SUBTYPE_META.map((meta) => (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-fit-pill${state.includedInstincts.includes(meta.key) ? ' is-active' : ''}`}
-                      onClick={() =>
-                        setState((p) => ({
-                          ...p,
-                          includedInstincts: toggleArrayItem(p.includedInstincts, meta.key),
-                        }))
-                      }
-                      title={meta.description}
-                    >
-                      {meta.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                {currentStep.id === 'agility' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={agilityPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.agilityMin}
+                      onChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
+                      labelPrefix="Minimum agility & coordination"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum agility & coordination"
+                    />
+                    <p className="wt-group-label">Movement styles (must include all selected)</p>
+                    <div className="wt-archetype-grid">
+                      {AGILITY_PATTERN_META.map((meta) => {
+                        const active = state.agilityStyles.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`wt-arch-card${active ? ' is-active' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                agilityStyles: toggleArrayItem(p.agilityStyles, meta.key),
+                              }))
+                            }
+                          >
+                            <div className="wt-arch-head">
+                              {getSpecialistFilterIcon(`agil:${meta.key}`)}
+                              <strong>{meta.label}</strong>
+                              <span className="wt-arch-state">{active ? '✓' : '+'}</span>
+                            </div>
+                            <p className="wt-arch-desc">{meta.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-            {step.id === 'agility' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum agility &amp; coordination:{' '}
-                    <strong>{state.agilityMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.agilityMin}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, agilityMin: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <div className="wt-pill-row">
-                  {AGILITY_PATTERN_META.map((meta) => (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-fit-pill${state.agilityStyles.includes(meta.key) ? ' is-active' : ''}`}
-                      onClick={() =>
-                        setState((p) => ({
-                          ...p,
-                          agilityStyles: toggleArrayItem(p.agilityStyles, meta.key),
-                        }))
-                      }
-                      title={meta.description}
-                    >
-                      {meta.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                {currentStep.id === 'training' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={iqPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.iqMin}
+                      onChange={(v) => setState((p) => ({ ...p, iqMin: v }))}
+                      labelPrefix="Minimum Overall IQ"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum Overall IQ"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={workPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.workMin}
+                      onChange={(v) => setState((p) => ({ ...p, workMin: v }))}
+                      labelPrefix="Minimum Working & obedience"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum Working & obedience"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="min"
+                      values={learnPool}
+                      min={1}
+                      max={9.5}
+                      step={0.5}
+                      value={state.learnMin}
+                      onChange={(v) => setState((p) => ({ ...p, learnMin: v }))}
+                      labelPrefix="Minimum Self-learning"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Minimum Self-learning"
+                    />
+                    <p className="wt-group-label">Preferred training currency</p>
+                    <div className="wt-pill-row">
+                      {TRAINING_CURRENCY_META.map((meta) => {
+                        const active = state.preferredCurrencies.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${active ? ' is-active' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                preferredCurrencies: toggleArrayItem(
+                                  p.preferredCurrencies,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`currency:${meta.key}`)} {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-            {step.id === 'training' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum Overall IQ: <strong>{state.iqMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.iqMin}
-                    onChange={(e) => setState((p) => ({ ...p, iqMin: Number(e.target.value) }))}
-                  />
-                </label>
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum Working &amp; obedience: <strong>{state.workMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.workMin}
-                    onChange={(e) => setState((p) => ({ ...p, workMin: Number(e.target.value) }))}
-                  />
-                </label>
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum Self-learning: <strong>{state.learnMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.learnMin}
-                    onChange={(e) => setState((p) => ({ ...p, learnMin: Number(e.target.value) }))}
-                  />
-                </label>
-                <div className="wt-pill-row">
-                  {TRAINING_CURRENCY_META.map((meta) => (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-fit-pill${state.preferredCurrencies.includes(meta.key) ? ' is-active' : ''}`}
-                      onClick={() =>
-                        setState((p) => ({
-                          ...p,
-                          preferredCurrencies: toggleArrayItem(p.preferredCurrencies, meta.key),
-                        }))
-                      }
-                      title={meta.description}
-                    >
-                      {meta.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                {currentStep.id === 'authority' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={domPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxDom}
+                      onChange={(v) => setState((p) => ({ ...p, maxDom: v }))}
+                      labelPrefix="Max dominance / assertiveness"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max dominance"
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="max"
+                      values={protPool}
+                      min={2.5}
+                      max={10}
+                      step={0.5}
+                      value={state.maxProt}
+                      onChange={(v) => setState((p) => ({ ...p, maxProt: v }))}
+                      labelPrefix="Max protectiveness / guarding"
+                      formatLabel={(v) => `${v.toFixed(1)}/10`}
+                      ariaLabel="Max protectiveness"
+                    />
+                  </div>
+                )}
 
-            {step.id === 'authority' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Max dominance: <strong>{state.maxDom.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={2.5}
-                    max={10}
-                    step={0.5}
-                    value={state.maxDom}
-                    onChange={(e) => setState((p) => ({ ...p, maxDom: Number(e.target.value) }))}
-                  />
-                </label>
-                <label className="wt-single-slider">
-                  <span>
-                    Max protectiveness: <strong>{state.maxProt.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={2.5}
-                    max={10}
-                    step={0.5}
-                    value={state.maxProt}
-                    onChange={(e) => setState((p) => ({ ...p, maxProt: Number(e.target.value) }))}
-                  />
-                </label>
+                {currentStep.id === 'nzd' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={nzdPool}
+                      min={0}
+                      max={7500}
+                      step={250}
+                      lowValue={state.nzdMin}
+                      highValue={state.nzdMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, nzdMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, nzdMax: v }))}
+                      formatLabel={(v) => `$${v.toLocaleString('en-NZ')}`}
+                      ariaLabel="NZD purchase budget"
+                      presets={BUDGET_PRESETS}
+                    />
+                    <p className="wt-slider-hint">
+                      NZ prices largely reflect Dogs NZ paper status (clean, low-inbreeding lines)
+                      and genetic clearances.
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
 
-            {step.id === 'nzd' && (
-              <div>
-                <DualRangeSlider
-                  min={0}
-                  max={7500}
-                  step={250}
-                  lowValue={state.nzdMin}
-                  highValue={state.nzdMax}
-                  onLowChange={(v) => setState((p) => ({ ...p, nzdMin: v }))}
-                  onHighChange={(v) => setState((p) => ({ ...p, nzdMax: v }))}
-                  formatLabel={(v) => `$${v.toLocaleString('en-NZ')}`}
-                  ariaLabel="NZD purchase budget"
-                />
-                <p className="wt-slider-hint">
-                  NZ prices largely reflect Dogs NZ paper status (clean, low-inbreeding lines) and
-                  genetic clearances.
-                </p>
-              </div>
-            )}
-          </div>
-          </div>
-
-          <div className="wt-nav-row">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={stepIdx === 0}
-              onClick={() => goToStep(stepIdx - 1)}
-            >
-              ← Back
-            </button>
-            <button
-              type="button"
-              className="intelligence-clear-btn"
-              onClick={() => setState(DEFAULT_STATE)}
-            >
-              Reset all
-            </button>
-            {isLastStep ? (
-              <Link
-                to={
-                  filtered.length < totalCount
-                    ? `/intelligence?walkthrough=${encodeURIComponent(filtered.map((p) => p.slug).join(','))}`
-                    : '/intelligence'
-                }
-                className={`btn btn-primary${filtered.length > 0 && filtered.length <= 12 ? ' wt-cta-ready' : ''}`}
-              >
-                Keep results selected and open the full table
-              </Link>
-            ) : (
+            <div className="wt-nav-row">
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={() => goToStep(stepIdx + 1)}
+                className="btn btn-secondary"
+                disabled={stepIdx === 0}
+                onClick={() => goToStep(stepIdx - 1)}
               >
-                {stepHasSelection ? 'Next →' : 'Skip / Next →'}
+                ← Back
               </button>
-            )}
-          </div>
-        </section>
+              <button
+                type="button"
+                className="intelligence-clear-btn"
+                onClick={() => {
+                  setState(DEFAULT_STATE);
+                  setPinnedSlugs([]);
+                }}
+              >
+                Reset all
+              </button>
+              {isLastStep ? (
+                <Link
+                  to={handoffHref}
+                  className={`btn btn-primary${filtered.length > 0 && filtered.length <= 12 ? ' wt-cta-ready' : ''}`}
+                >
+                  Keep results selected and open the full table
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => goToStep(stepIdx + 1)}
+                >
+                  {stepHasSelection ? 'Next →' : 'Skip / Next →'}
+                </button>
+              )}
+            </div>
+          </section>
 
-        <section
-          className="wt-live-wrap"
-          aria-label={`Live breed list: ${filtered.length} matching breeds`}
-        >
-          {filtered.length === 0 ? (
-            <p className="wt-empty">
-              No breeds match every constraint — loosen a slider or click <strong>Reset all</strong>.
-            </p>
-          ) : (
-            <table
-              className={`wt-live-table${isDetailed ? ' is-detailed' : ''}${isReadable ? ' is-readable' : ''}`}
-              style={{ fontSize: `${fontSizePx}px` }}
-            >
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Breed</th>
-                  <th>IQ</th>
-                  <th>Work</th>
-                  <th>Agil</th>
-                  <th>Load</th>
-                  {isDetailed && <th>Exercise</th>}
-                  <th>NZD</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((p) => {
-                  const rx = getExercisePrescription(
-                    p.scores.workload,
-                    p.instinctScores.retrieve,
-                    p.instinctScores.chase
-                  );
-                  return (
-                    <tr key={p.breed}>
-                      <td className="wt-num">{p.rank}</td>
-                      <td className="wt-breed">
-                        <Link to={`/breeds/${p.slug}`}>{p.breed}</Link>
-                      </td>
-                      <td className="wt-num">{p.scores.iq.toFixed(1)}</td>
-                      <td className="wt-num">{p.scores.work.toFixed(1)}</td>
-                      <td className="wt-num">{p.scores.agil.toFixed(1)}</td>
-                      <td className="wt-num">{p.scores.workload.toFixed(1)}</td>
-                      {isDetailed && <td className="wt-exercise">{rx.headline}</td>}
-                      <td className="wt-num">{formatNzdCompact(p.priceNzd)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </section>
+          <WalkthroughStageBoard
+            allProfiles={dogIntelligenceProfiles}
+            filtered={filtered}
+            pinnedSlugs={pinnedSlugs}
+            onTogglePin={togglePin}
+            onResetAll={() => {
+              setState(DEFAULT_STATE);
+              setPinnedSlugs([]);
+            }}
+            rescueSuggestion={rescueSuggestion}
+          />
+        </div>
+
+        <a href="#wt-stage" className="wt-mobile-float-pill">
+          🐾 <strong>{filtered.length}</strong> matches ↓
+        </a>
       </main>
 
       <SiteFooter />
