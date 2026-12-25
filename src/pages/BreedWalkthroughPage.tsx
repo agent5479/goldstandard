@@ -203,7 +203,8 @@ function DualRangeSlider({
 }) {
   const span = Math.max(0.001, max - min);
   const leftPct = ((lowValue - min) / span) * 100;
-  const widthPct = ((highValue - min) / span) * 100;
+  const widthPct = Math.max(0, ((highValue - lowValue) / span) * 100);
+  const lowOnTop = lowValue >= max - span * 0.1;
 
   return (
     <div className="wt-dual-slider" aria-label={ariaLabel}>
@@ -222,6 +223,7 @@ function DualRangeSlider({
           max={max}
           step={step}
           value={lowValue}
+          style={{ zIndex: lowOnTop ? 4 : 2 }}
           onChange={(e) => onLowChange(Math.min(Number(e.target.value), highValue))}
           aria-label={`${ariaLabel} minimum`}
         />
@@ -231,6 +233,7 @@ function DualRangeSlider({
           max={max}
           step={step}
           value={highValue}
+          style={{ zIndex: lowOnTop ? 2 : 3 }}
           onChange={(e) => onHighChange(Math.max(Number(e.target.value), lowValue))}
           aria-label={`${ariaLabel} maximum`}
         />
