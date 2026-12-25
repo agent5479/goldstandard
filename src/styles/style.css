@@ -6904,25 +6904,27 @@ body.page-intelligence {
 /* ── Reimagined Field-Guide Walkthrough Stage ── */
 
 .wt-shell--wide {
-  max-width: 1320px;
+  max-width: 1440px;
+  padding-top: 0.55rem;
+  padding-bottom: 1.5rem;
 }
 
 .wt-stage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.15rem;
+  gap: 0.75rem;
   align-items: start;
 }
 
 @media (min-width: 980px) {
   .wt-stage-grid {
-    grid-template-columns: minmax(380px, 43%) minmax(0, 57%);
-    gap: 1.35rem;
+    grid-template-columns: minmax(340px, 37%) minmax(0, 63%);
+    gap: 0.85rem;
   }
 
   .wt-studio {
     position: sticky;
-    top: 5.2rem;
+    top: 4.5rem;
     margin-bottom: 0;
   }
 }
@@ -7285,10 +7287,10 @@ body.page-intelligence {
 
 /* Right-hand morphing stage board */
 .wt-stage-board {
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(45, 74, 45, 0.22);
   background: var(--surface);
-  padding: 0.9rem 1rem 1rem;
+  padding: 0.55rem;
   box-shadow: 0 4px 20px rgba(45, 74, 45, 0.05);
 }
 
@@ -7412,10 +7414,10 @@ body.page-intelligence {
 }
 
 .wt-stage-scroll {
-  max-height: min(62vh, 560px);
+  max-height: calc(100vh - 8.2rem);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 0.35rem;
+  padding-right: 0.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(45, 74, 45, 0.35) transparent;
 }

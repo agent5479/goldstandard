@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   formatNzdCompact,
@@ -77,35 +77,6 @@ export default function WalkthroughStageBoard({
   };
 
   const survivingIds = useMemo(() => new Set(filtered.map((p) => p.slug)), [filtered]);
-  const prevSurvivingRef = useRef<Set<string> | null>(null);
-  const [ticker, setTicker] = useState<{
-    delta: number;
-    sampleNames: string[];
-    tickId: number;
-  } | null>(null);
-
-  useEffect(() => {
-    const prev = prevSurvivingRef.current;
-    prevSurvivingRef.current = survivingIds;
-    if (!prev) return;
-
-    const removed: DogIntelligenceProfile[] = [];
-    const added: DogIntelligenceProfile[] = [];
-    for (const p of allProfiles) {
-      const wasIn = prev.has(p.slug);
-      const isIn = survivingIds.has(p.slug);
-      if (wasIn && !isIn) removed.push(p);
-      else if (!wasIn && isIn) added.push(p);
-    }
-    const delta = added.length - removed.length;
-    if (delta === 0) return;
-    const sampleSource = delta < 0 ? removed : added;
-    setTicker((old) => ({
-      delta,
-      sampleNames: sampleSource.slice(0, 3).map((p) => p.breed),
-      tickId: (old?.tickId ?? 0) + 1,
-    }));
-  }, [survivingIds, allProfiles]);
 
   const sortedAll = useMemo(
     () => [...allProfiles].sort((a, b) => a.rank - b.rank),
@@ -114,12 +85,6 @@ export default function WalkthroughStageBoard({
 
   const stage: 'crowd' | 'contenders' | 'podium' =
     filtered.length <= 12 ? 'podium' : filtered.length <= 45 ? 'contenders' : 'crowd';
-  const stageLabel =
-    stage === 'podium'
-      ? 'Shortlist Podium'
-      : stage === 'contenders'
-        ? 'Emerging Contenders'
-        : 'Field Mosaic';
 
   return (
     <section
@@ -127,36 +92,6 @@ export default function WalkthroughStageBoard({
       className="wt-stage-board"
       aria-label={`Live breed field: ${filtered.length} matching breeds`}
     >
-      <div className="wt-stage-head">
-        <div className="wt-stage-title-group">
-          <span className="wt-stage-eyebrow">{stageLabel}</span>
-          <div className="wt-stage-counter">
-            <strong key={filtered.length} className="wt-count-num">
-              {filtered.length}
-            </strong>
-            <span> / {allProfiles.length} breeds matching</span>
-          </div>
-        </div>
-      </div>
-
-      {ticker && (
-        <div
-          key={ticker.tickId}
-          className={`wt-ticker${ticker.delta < 0 ? ' is-narrowed' : ' is-widened'}`}
-          role="status"
-        >
-          <strong>
-            {ticker.delta < 0 ? `${ticker.delta}` : `+${ticker.delta}`} breed
-            {Math.abs(ticker.delta) === 1 ? '' : 's'}
-          </strong>
-          <span>
-            {ticker.delta < 0 ? 'stepped back' : 'rejoined'}
-            {ticker.sampleNames.length > 0 ? ` — ${ticker.sampleNames.join(', ')}` : ''}
-            {Math.abs(ticker.delta) > ticker.sampleNames.length ? '…' : ''}
-          </span>
-        </div>
-      )}
-
       {filtered.length === 0 ? (
         <div className="wt-rescue-card">
           <h3>No breeds match every constraint</h3>
