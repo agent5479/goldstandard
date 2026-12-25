@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AGIL_HUE,
   dogIntelligenceProfiles,
@@ -451,6 +452,23 @@ function matchesSearch(profile: DogIntelligenceProfile, query: string): boolean 
 
 export default function BreedIntelligenceTable() {
   const isNarrow = useMediaQuery(INTELLIGENCE_NARROW_QUERY);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const walkthroughSlugs = useMemo(() => {
+    const raw = searchParams.get('walkthrough');
+    if (!raw) return null;
+    const set = new Set(
+      raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    return set.size > 0 ? set : null;
+  }, [searchParams]);
+  const clearWalkthroughFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('walkthrough');
+    setSearchParams(next, { replace: true });
+  };
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [sortDir, setSortDir] = useState<1 | -1>(1);
@@ -638,10 +656,12 @@ export default function BreedIntelligenceTable() {
 
   const filteredByBadges = useMemo(
     () =>
-      dogIntelligenceProfiles.filter((p) =>
-        matchesTableFilters(p, activeFilters, excludedFilters, dimensionChipOverride)
+      dogIntelligenceProfiles.filter(
+        (p) =>
+          (!walkthroughSlugs || walkthroughSlugs.has(p.slug)) &&
+          matchesTableFilters(p, activeFilters, excludedFilters, dimensionChipOverride)
       ),
-    [activeFilters, excludedFilters, dimensionChipOverride]
+    [walkthroughSlugs, activeFilters, excludedFilters, dimensionChipOverride]
   );
 
   const rankMap = useMemo(() => {
@@ -860,6 +880,22 @@ export default function BreedIntelligenceTable() {
         />
 
         <TraitColumnLegend dimension={activeLegendDimension} />
+
+        {walkthroughSlugs && (
+          <div className="intelligence-walkthrough-banner" role="status">
+            <span>
+              Keeping <strong>{walkthroughSlugs.size}</strong> breed
+              {walkthroughSlugs.size === 1 ? '' : 's'} selected from your guided walkthrough.
+            </span>
+            <button
+              type="button"
+              className="intelligence-clear-btn"
+              onClick={clearWalkthroughFilter}
+            >
+              Show all breeds
+            </button>
+          </div>
+        )}
 
         <div className="intelligence-controls">
           <input

@@ -804,8 +804,15 @@ export default function BreedWalkthroughPage() {
               Reset all
             </button>
             {isLastStep ? (
-              <Link to="/intelligence" className="btn btn-primary">
-                Open full table →
+              <Link
+                to={
+                  filtered.length < totalCount
+                    ? `/intelligence?walkthrough=${encodeURIComponent(filtered.map((p) => p.slug).join(','))}`
+                    : '/intelligence'
+                }
+                className="btn btn-primary"
+              >
+                Keep results selected and open the full table
               </Link>
             ) : (
               <button
