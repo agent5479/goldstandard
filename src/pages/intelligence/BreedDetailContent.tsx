@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { guideHref } from '@shared/guideHref';
+import BreedPhoto from '../../components/BreedPhoto';
 import { breedCategories } from '../../data/breeds';
 import {
   getAdvantages,
@@ -976,5 +977,30 @@ export default function BreedDetailContent({
   breedName,
   breedKeys = [],
 }: BreedDetailContentProps) {
-  return <BreedDetailCardGrid breedName={breedName} breedKeys={breedKeys} />;
+  const profile = resolveIntelligenceProfile(breedName, breedKeys);
+  return (
+    <div className="intelligence-breed-detail-wrap">
+      {profile && (
+        <div className="intelligence-breed-detail-photo-row">
+          <BreedPhoto
+            slug={profile.slug}
+            breed={profile.breed}
+            sizeClass={profile.sizeClass}
+            className="intelligence-breed-detail-photo"
+            showCredit
+          />
+          <div className="intelligence-breed-detail-photo-meta">
+            <span className="intelligence-breed-detail-photo-kicker">
+              #{profile.rank} · {profile.sizeClass} breed
+              {profile.hypoallergenic ? ' · ✨ Hypoallergenic coat' : ''}
+            </span>
+            <Link to={`/breeds/${profile.slug}`} className="btn btn-secondary intelligence-detail-page-btn">
+              Open full {profile.breed} guide →
+            </Link>
+          </div>
+        </div>
+      )}
+      <BreedDetailCardGrid breedName={breedName} breedKeys={breedKeys} />
+    </div>
+  );
 }
