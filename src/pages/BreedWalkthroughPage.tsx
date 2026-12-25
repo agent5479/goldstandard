@@ -7,10 +7,20 @@ import {
   AGILITY_PATTERN_META,
   dogIntelligenceProfiles,
   formatNzdCompact,
+  HUMAN_SOCIAL_PATTERN_META,
+  INSTINCT_SUBTYPE_META,
+  NEURO_PATTERN_META,
   RISK_FACTOR_META,
+  SOCIAL_PATTERN_META,
+  TRAINING_CURRENCY_META,
   type AgilityPattern,
   type DogIntelligenceProfile,
+  type HumanSocialPattern,
+  type InstinctSubtype,
+  type NeuroPattern,
   type RiskFactor,
+  type SocialPattern,
+  type TrainingCurrency,
 } from '../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../data/breedSizeGrades';
 import { getExercisePrescription } from '../data/breedConsultation';
@@ -20,15 +30,26 @@ interface WalkthroughState {
   hypoallergenicOnly: boolean;
   workloadMin: number;
   workloadMax: number;
-  nzdMin: number;
-  nzdMax: number;
-  companionMin: number;
-  agilityStyles: AgilityPattern[];
   maxDogFriction: number;
   maxHumanFriction: number;
+  excludedDogPatterns: SocialPattern[];
+  excludedHumanPatterns: HumanSocialPattern[];
+  excludedRisks: RiskFactor[];
   maxVocal: number;
   maxNeuro: number;
-  excludedRisks: RiskFactor[];
+  excludedNeuroPatterns: NeuroPattern[];
+  includedInstincts: InstinctSubtype[];
+  companionMin: number;
+  agilityMin: number;
+  agilityStyles: AgilityPattern[];
+  iqMin: number;
+  workMin: number;
+  learnMin: number;
+  preferredCurrencies: TrainingCurrency[];
+  maxDom: number;
+  maxProt: number;
+  nzdMin: number;
+  nzdMax: number;
 }
 
 const DEFAULT_STATE: WalkthroughState = {
@@ -36,26 +57,116 @@ const DEFAULT_STATE: WalkthroughState = {
   hypoallergenicOnly: false,
   workloadMin: 1,
   workloadMax: 10,
-  nzdMin: 0,
-  nzdMax: 7500,
-  companionMin: 1,
-  agilityStyles: [],
   maxDogFriction: 10,
   maxHumanFriction: 10,
+  excludedDogPatterns: [],
+  excludedHumanPatterns: [],
+  excludedRisks: [],
   maxVocal: 10,
   maxNeuro: 10,
-  excludedRisks: [],
+  excludedNeuroPatterns: [],
+  includedInstincts: [],
+  companionMin: 1,
+  agilityMin: 1,
+  agilityStyles: [],
+  iqMin: 1,
+  workMin: 1,
+  learnMin: 1,
+  preferredCurrencies: [],
+  maxDom: 10,
+  maxProt: 10,
+  nzdMin: 0,
+  nzdMax: 7500,
 };
 
 const STEPS = [
-  { id: 'size', title: 'Size & coat', prompt: 'What size dog fits your home — and do you need a low-shedding coat?' },
-  { id: 'workload', title: 'Daily workload & walks', prompt: 'Slide to set your daily exercise range (4 = 1 walk/day, 8 = 2 walks/day).' },
-  { id: 'nzd', title: 'NZD purchase budget', prompt: 'What purchase cost range in New Zealand dollars are you considering?' },
-  { id: 'companion', title: 'Companion & agility', prompt: 'How people-focused should your dog be — and do you need a specific movement style?' },
-  { id: 'social', title: 'Social tolerance', prompt: 'Set the maximum friction you are comfortable managing with dogs and visitors/kids.' },
-  { id: 'noise', title: 'Noise & stress tolerance', prompt: 'Set upper limits for barking/vocal output and baseline stress sensitivity.' },
-  { id: 'risks', title: 'Risk watchouts to avoid', prompt: 'Block any high-risk household or field tendencies (6.5+ / 10).' },
+  {
+    id: 'size',
+    title: 'Size & coat',
+    prompt: 'What size dog fits your home — and do you need a low-shedding coat?',
+  },
+  {
+    id: 'workload',
+    title: 'Exercise & workload',
+    prompt: 'Slide to set your daily exercise range (4 = 1 walk/day, 8 = 2 walks/day).',
+  },
+  {
+    id: 'social',
+    title: 'Social tolerance',
+    prompt: 'Set maximum friction with dogs & visitors/kids — or exclude specific patterns.',
+  },
+  {
+    id: 'risks',
+    title: 'Risk watchouts',
+    prompt: 'Hide any high-risk household or field tendencies (6.5+ / 10).',
+  },
+  {
+    id: 'noise',
+    title: 'Noise & stress',
+    prompt: 'Set limits for barking/vocal output and stress patterns you want to avoid.',
+  },
+  {
+    id: 'instinct',
+    title: 'Instinct & companion',
+    prompt: 'How companion-focused should your dog be — and which instincts do you want?',
+  },
+  {
+    id: 'agility',
+    title: 'Agility & movement',
+    prompt: 'Set minimum physical agility & coordination or pick specific movement styles.',
+  },
+  {
+    id: 'training',
+    title: 'Trainability & reward',
+    prompt: 'Set learning/obedience minimums and your preferred training currency.',
+  },
+  {
+    id: 'authority',
+    title: 'Dominance & guarding',
+    prompt: 'Set upper limits for assertiveness (dominance) and guarding/protectiveness.',
+  },
+  {
+    id: 'nzd',
+    title: 'NZD purchase budget',
+    prompt: 'What expected NZD purchase range suits your budget? (Papered, cleared lines sit higher.)',
+  },
 ] as const;
+
+type StepId = (typeof STEPS)[number]['id'];
+
+function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
+  switch (stepId) {
+    case 'size':
+      return s.sizes.length > 0 || s.hypoallergenicOnly;
+    case 'workload':
+      return s.workloadMin > 1 || s.workloadMax < 10;
+    case 'social':
+      return (
+        s.maxDogFriction < 10 ||
+        s.maxHumanFriction < 10 ||
+        s.excludedDogPatterns.length > 0 ||
+        s.excludedHumanPatterns.length > 0
+      );
+    case 'risks':
+      return s.excludedRisks.length > 0;
+    case 'noise':
+      return s.maxVocal < 10 || s.maxNeuro < 10 || s.excludedNeuroPatterns.length > 0;
+    case 'instinct':
+      return s.companionMin > 1 || s.includedInstincts.length > 0;
+    case 'agility':
+      return s.agilityMin > 1 || s.agilityStyles.length > 0;
+    case 'training':
+      return s.iqMin > 1 || s.workMin > 1 || s.learnMin > 1 || s.preferredCurrencies.length > 0;
+    case 'authority':
+      return s.maxDom < 10 || s.maxProt < 10;
+    case 'nzd':
+      return s.nzdMin > 0 || s.nzdMax < 7500;
+  }
+}
+
+function toggleArrayItem<T>(arr: T[], item: T): T[] {
+  return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
+}
 
 function computeFontSizePx(count: number, total: number): number {
   if (count <= 0) return 14;
@@ -132,8 +243,47 @@ function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boo
   if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
   if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
   if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
-  if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
+  if (p.scores.soc_dog > s.maxDogFriction) return false;
+  if (p.scores.soc_human > s.maxHumanFriction) return false;
+  for (const pat of s.excludedDogPatterns) {
+    if (
+      p.socialSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
+      (p.socialScores[pat] ?? 0) >= 6.5
+    ) {
+      return false;
+    }
+  }
+  for (const pat of s.excludedHumanPatterns) {
+    if (
+      p.humanSocialSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
+      (p.humanSocialScores[pat] ?? 0) >= 6.5
+    ) {
+      return false;
+    }
+  }
+  for (const risk of s.excludedRisks) {
+    if ((p.riskScores[risk] ?? 0) >= 6.5) return false;
+  }
+  if (p.scores.vocal > s.maxVocal) return false;
+  if (p.scores.neuro > s.maxNeuro) return false;
+  for (const pat of s.excludedNeuroPatterns) {
+    if (
+      p.neuroSegments.some((seg) => seg.key === pat && seg.weight >= 0.08) ||
+      (p.neuroScores[pat] ?? 0) >= 6.5
+    ) {
+      return false;
+    }
+  }
   if (p.instinctScores.companion < s.companionMin) return false;
+  if (s.includedInstincts.length > 0) {
+    const hasAll = s.includedInstincts.every(
+      (inst) =>
+        p.instinctSegments.some((seg) => seg.key === inst && seg.weight >= 0.08) ||
+        (p.instinctScores[inst] ?? 0) >= 7
+    );
+    if (!hasAll) return false;
+  }
+  if (p.scores.agil < s.agilityMin) return false;
   if (s.agilityStyles.length > 0) {
     const hasAll = s.agilityStyles.every(
       (style) =>
@@ -142,13 +292,20 @@ function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boo
     );
     if (!hasAll) return false;
   }
-  if (p.scores.soc_dog > s.maxDogFriction) return false;
-  if (p.scores.soc_human > s.maxHumanFriction) return false;
-  if (p.scores.vocal > s.maxVocal) return false;
-  if (p.scores.neuro > s.maxNeuro) return false;
-  for (const risk of s.excludedRisks) {
-    if ((p.riskScores[risk] ?? 0) >= 6.5) return false;
+  if (p.scores.iq < s.iqMin) return false;
+  if (p.scores.work < s.workMin) return false;
+  if (p.scores.adapt < s.learnMin) return false;
+  if (s.preferredCurrencies.length > 0) {
+    const matchesCurr = s.preferredCurrencies.some(
+      (curr) =>
+        p.currencySegments.some((seg) => seg.key === curr && seg.weight >= 0.22) ||
+        (p.currencyScores[curr] ?? 0) >= 7.5
+    );
+    if (!matchesCurr) return false;
   }
+  if (p.scores.dom > s.maxDom) return false;
+  if (p.scores.prot > s.maxProt) return false;
+  if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
   return true;
 }
 
@@ -169,30 +326,9 @@ export default function BreedWalkthroughPage() {
   const isDetailed = filtered.length <= 20;
   const isReadable = filtered.length <= 45;
   const step = STEPS[stepIdx];
-
-  const toggleSize = (size: SizeClass) =>
-    setState((prev) => ({
-      ...prev,
-      sizes: prev.sizes.includes(size)
-        ? prev.sizes.filter((s) => s !== size)
-        : [...prev.sizes, size],
-    }));
-
-  const toggleAgility = (style: AgilityPattern) =>
-    setState((prev) => ({
-      ...prev,
-      agilityStyles: prev.agilityStyles.includes(style)
-        ? prev.agilityStyles.filter((s) => s !== style)
-        : [...prev.agilityStyles, style],
-    }));
-
-  const toggleExcludedRisk = (risk: RiskFactor) =>
-    setState((prev) => ({
-      ...prev,
-      excludedRisks: prev.excludedRisks.includes(risk)
-        ? prev.excludedRisks.filter((r) => r !== risk)
-        : [...prev.excludedRisks, risk],
-    }));
+  const stepHasSelection = hasSelectionOnStep(step.id, state);
+  const isLastStep = stepIdx === STEPS.length - 1;
+  const activeStepCount = STEPS.filter((s) => hasSelectionOnStep(s.id, state)).length;
 
   const workloadLowRx = getExercisePrescription(state.workloadMin, 0, 0).headline;
   const workloadHighRx = getExercisePrescription(state.workloadMax, 0, 0).headline;
@@ -213,7 +349,8 @@ export default function BreedWalkthroughPage() {
             ← Full Breed Analysis table
           </Link>
           <span className="wt-count-badge">
-            <strong>{filtered.length}</strong> / {totalCount} breeds · {fontSizePx.toFixed(1)}px zoom
+            <strong>{filtered.length}</strong> / {totalCount} breeds · {activeStepCount} filter
+            {activeStepCount === 1 ? '' : 's'} active · {fontSizePx.toFixed(1)}px zoom
           </span>
         </div>
 
@@ -225,7 +362,7 @@ export default function BreedWalkthroughPage() {
                 type="button"
                 role="tab"
                 aria-selected={i === stepIdx}
-                className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${i < stepIdx ? ' is-done' : ''}`}
+                className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${hasSelectionOnStep(s.id, state) ? ' is-done' : ''}`}
                 onClick={() => setStepIdx(i)}
                 title={s.title}
               >
@@ -247,7 +384,12 @@ export default function BreedWalkthroughPage() {
                     key={meta.key}
                     type="button"
                     className={`intelligence-fit-pill${state.sizes.includes(meta.key) ? ' is-active' : ''}`}
-                    onClick={() => toggleSize(meta.key)}
+                    onClick={() =>
+                      setState((prev) => ({
+                        ...prev,
+                        sizes: toggleArrayItem(prev.sizes, meta.key),
+                      }))
+                    }
                   >
                     {meta.label}
                   </button>
@@ -256,7 +398,10 @@ export default function BreedWalkthroughPage() {
                   type="button"
                   className={`intelligence-fit-pill${state.hypoallergenicOnly ? ' is-active' : ''}`}
                   onClick={() =>
-                    setState((prev) => ({ ...prev, hypoallergenicOnly: !prev.hypoallergenicOnly }))
+                    setState((prev) => ({
+                      ...prev,
+                      hypoallergenicOnly: !prev.hypoallergenicOnly,
+                    }))
                   }
                 >
                   ✨ Hypoallergenic only
@@ -283,52 +428,6 @@ export default function BreedWalkthroughPage() {
               </div>
             )}
 
-            {step.id === 'nzd' && (
-              <DualRangeSlider
-                min={0}
-                max={7500}
-                step={250}
-                lowValue={state.nzdMin}
-                highValue={state.nzdMax}
-                onLowChange={(v) => setState((p) => ({ ...p, nzdMin: v }))}
-                onHighChange={(v) => setState((p) => ({ ...p, nzdMax: v }))}
-                formatLabel={(v) => `$${v.toLocaleString('en-NZ')}`}
-                ariaLabel="NZD purchase budget"
-              />
-            )}
-
-            {step.id === 'companion' && (
-              <div className="wt-stack">
-                <label className="wt-single-slider">
-                  <span>
-                    Minimum companion focus: <strong>{state.companionMin.toFixed(1)}/10</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={9.5}
-                    step={0.5}
-                    value={state.companionMin}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, companionMin: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <div className="wt-pill-row">
-                  {AGILITY_PATTERN_META.map((meta) => (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className={`intelligence-fit-pill${state.agilityStyles.includes(meta.key) ? ' is-active' : ''}`}
-                      onClick={() => toggleAgility(meta.key)}
-                    >
-                      {meta.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {step.id === 'social' && (
               <div className="wt-stack">
                 <label className="wt-single-slider">
@@ -346,9 +445,30 @@ export default function BreedWalkthroughPage() {
                     }
                   />
                 </label>
+                <div className="wt-pill-row">
+                  {SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_tolerance').map((meta) => {
+                    const ex = state.excludedDogPatterns.includes(meta.key);
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                        onClick={() =>
+                          setState((p) => ({
+                            ...p,
+                            excludedDogPatterns: toggleArrayItem(p.excludedDogPatterns, meta.key),
+                          }))
+                        }
+                      >
+                        {ex ? '✕ ' : ''}Dog: {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <label className="wt-single-slider">
                   <span>
-                    Max human-social friction: <strong>{state.maxHumanFriction.toFixed(1)}/10</strong>
+                    Max human-social friction:{' '}
+                    <strong>{state.maxHumanFriction.toFixed(1)}/10</strong>
                   </span>
                   <input
                     type="range"
@@ -361,6 +481,55 @@ export default function BreedWalkthroughPage() {
                     }
                   />
                 </label>
+                <div className="wt-pill-row">
+                  {HUMAN_SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_handler_openness').map(
+                    (meta) => {
+                      const ex = state.excludedHumanPatterns.includes(meta.key);
+                      return (
+                        <button
+                          key={meta.key}
+                          type="button"
+                          className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                          onClick={() =>
+                            setState((p) => ({
+                              ...p,
+                              excludedHumanPatterns: toggleArrayItem(
+                                p.excludedHumanPatterns,
+                                meta.key
+                              ),
+                            }))
+                          }
+                        >
+                          {ex ? '✕ ' : ''}Human: {meta.label}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+
+            {step.id === 'risks' && (
+              <div className="wt-pill-row">
+                {RISK_FACTOR_META.map((meta) => {
+                  const isExcluded = state.excludedRisks.includes(meta.key);
+                  return (
+                    <button
+                      key={meta.key}
+                      type="button"
+                      className={`intelligence-fit-pill${isExcluded ? ' is-excluded-pill' : ''}`}
+                      onClick={() =>
+                        setState((p) => ({
+                          ...p,
+                          excludedRisks: toggleArrayItem(p.excludedRisks, meta.key),
+                        }))
+                      }
+                      title={meta.description}
+                    >
+                      {isExcluded ? '✕ ' : ''}Hide {meta.label}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -396,24 +565,220 @@ export default function BreedWalkthroughPage() {
                     }
                   />
                 </label>
+                <div className="wt-pill-row">
+                  {NEURO_PATTERN_META.map((meta) => {
+                    const ex = state.excludedNeuroPatterns.includes(meta.key);
+                    return (
+                      <button
+                        key={meta.key}
+                        type="button"
+                        className={`intelligence-fit-pill${ex ? ' is-excluded-pill' : ''}`}
+                        onClick={() =>
+                          setState((p) => ({
+                            ...p,
+                            excludedNeuroPatterns: toggleArrayItem(
+                              p.excludedNeuroPatterns,
+                              meta.key
+                            ),
+                          }))
+                        }
+                        title={meta.description}
+                      >
+                        {ex ? '✕ ' : ''}Hide {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
-            {step.id === 'risks' && (
-              <div className="wt-pill-row">
-                {RISK_FACTOR_META.map((meta) => {
-                  const isExcluded = state.excludedRisks.includes(meta.key);
-                  return (
+            {step.id === 'instinct' && (
+              <div className="wt-stack">
+                <label className="wt-single-slider">
+                  <span>
+                    Minimum companion focus: <strong>{state.companionMin.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={9.5}
+                    step={0.5}
+                    value={state.companionMin}
+                    onChange={(e) =>
+                      setState((p) => ({ ...p, companionMin: Number(e.target.value) }))
+                    }
+                  />
+                </label>
+                <div className="wt-pill-row">
+                  {INSTINCT_SUBTYPE_META.map((meta) => (
                     <button
                       key={meta.key}
                       type="button"
-                      className={`intelligence-fit-pill${isExcluded ? ' is-excluded-pill' : ''}`}
-                      onClick={() => toggleExcludedRisk(meta.key)}
+                      className={`intelligence-fit-pill${state.includedInstincts.includes(meta.key) ? ' is-active' : ''}`}
+                      onClick={() =>
+                        setState((p) => ({
+                          ...p,
+                          includedInstincts: toggleArrayItem(p.includedInstincts, meta.key),
+                        }))
+                      }
+                      title={meta.description}
                     >
-                      {isExcluded ? '✕ ' : ''}Hide {meta.label}
+                      {meta.label}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step.id === 'agility' && (
+              <div className="wt-stack">
+                <label className="wt-single-slider">
+                  <span>
+                    Minimum agility &amp; coordination:{' '}
+                    <strong>{state.agilityMin.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={9.5}
+                    step={0.5}
+                    value={state.agilityMin}
+                    onChange={(e) =>
+                      setState((p) => ({ ...p, agilityMin: Number(e.target.value) }))
+                    }
+                  />
+                </label>
+                <div className="wt-pill-row">
+                  {AGILITY_PATTERN_META.map((meta) => (
+                    <button
+                      key={meta.key}
+                      type="button"
+                      className={`intelligence-fit-pill${state.agilityStyles.includes(meta.key) ? ' is-active' : ''}`}
+                      onClick={() =>
+                        setState((p) => ({
+                          ...p,
+                          agilityStyles: toggleArrayItem(p.agilityStyles, meta.key),
+                        }))
+                      }
+                      title={meta.description}
+                    >
+                      {meta.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step.id === 'training' && (
+              <div className="wt-stack">
+                <label className="wt-single-slider">
+                  <span>
+                    Minimum Overall IQ: <strong>{state.iqMin.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={9.5}
+                    step={0.5}
+                    value={state.iqMin}
+                    onChange={(e) => setState((p) => ({ ...p, iqMin: Number(e.target.value) }))}
+                  />
+                </label>
+                <label className="wt-single-slider">
+                  <span>
+                    Minimum Working &amp; obedience: <strong>{state.workMin.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={9.5}
+                    step={0.5}
+                    value={state.workMin}
+                    onChange={(e) => setState((p) => ({ ...p, workMin: Number(e.target.value) }))}
+                  />
+                </label>
+                <label className="wt-single-slider">
+                  <span>
+                    Minimum Self-learning: <strong>{state.learnMin.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={9.5}
+                    step={0.5}
+                    value={state.learnMin}
+                    onChange={(e) => setState((p) => ({ ...p, learnMin: Number(e.target.value) }))}
+                  />
+                </label>
+                <div className="wt-pill-row">
+                  {TRAINING_CURRENCY_META.map((meta) => (
+                    <button
+                      key={meta.key}
+                      type="button"
+                      className={`intelligence-fit-pill${state.preferredCurrencies.includes(meta.key) ? ' is-active' : ''}`}
+                      onClick={() =>
+                        setState((p) => ({
+                          ...p,
+                          preferredCurrencies: toggleArrayItem(p.preferredCurrencies, meta.key),
+                        }))
+                      }
+                      title={meta.description}
+                    >
+                      {meta.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step.id === 'authority' && (
+              <div className="wt-stack">
+                <label className="wt-single-slider">
+                  <span>
+                    Max dominance: <strong>{state.maxDom.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={2.5}
+                    max={10}
+                    step={0.5}
+                    value={state.maxDom}
+                    onChange={(e) => setState((p) => ({ ...p, maxDom: Number(e.target.value) }))}
+                  />
+                </label>
+                <label className="wt-single-slider">
+                  <span>
+                    Max protectiveness: <strong>{state.maxProt.toFixed(1)}/10</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={2.5}
+                    max={10}
+                    step={0.5}
+                    value={state.maxProt}
+                    onChange={(e) => setState((p) => ({ ...p, maxProt: Number(e.target.value) }))}
+                  />
+                </label>
+              </div>
+            )}
+
+            {step.id === 'nzd' && (
+              <div>
+                <DualRangeSlider
+                  min={0}
+                  max={7500}
+                  step={250}
+                  lowValue={state.nzdMin}
+                  highValue={state.nzdMax}
+                  onLowChange={(v) => setState((p) => ({ ...p, nzdMin: v }))}
+                  onHighChange={(v) => setState((p) => ({ ...p, nzdMax: v }))}
+                  formatLabel={(v) => `$${v.toLocaleString('en-NZ')}`}
+                  ariaLabel="NZD purchase budget"
+                />
+                <p className="wt-slider-hint">
+                  NZ prices largely reflect Dogs NZ paper status (clean, low-inbreeding lines) and
+                  genetic clearances.
+                </p>
               </div>
             )}
           </div>
@@ -434,14 +799,19 @@ export default function BreedWalkthroughPage() {
             >
               Reset all
             </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={stepIdx === STEPS.length - 1}
-              onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}
-            >
-              Next →
-            </button>
+            {isLastStep ? (
+              <Link to="/intelligence" className="btn btn-primary">
+                Open full table →
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}
+              >
+                {stepHasSelection ? 'Next →' : 'Skip / Next →'}
+              </button>
+            )}
           </div>
         </section>
 
