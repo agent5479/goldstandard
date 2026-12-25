@@ -53,8 +53,6 @@ interface WalkthroughState {
   learnMin: number;
   maxDom: number;
   maxProt: number;
-  nzdMin: number;
-  nzdMax: number;
 }
 
 const DEFAULT_STATE: WalkthroughState = {
@@ -80,8 +78,6 @@ const DEFAULT_STATE: WalkthroughState = {
   learnMin: 1,
   maxDom: 10,
   maxProt: 10,
-  nzdMin: 0,
-  nzdMax: 7500,
 };
 
 /**
@@ -119,12 +115,6 @@ const STEPS = [
     title: 'Companion & ability',
     icon: '🎯',
     prompt: 'Fine-tune companion focus, trainability, agility, and guarding limits.',
-  },
-  {
-    id: 'nzd',
-    title: 'NZD budget',
-    icon: '💰',
-    prompt: 'What expected NZD purchase range suits your budget?',
   },
   {
     id: 'temperament',
@@ -169,13 +159,6 @@ const WORKLOAD_PRESETS = [
   { label: '2 walks / job', sublabel: '7.0–10', low: 7, high: 10 },
 ];
 
-const BUDGET_PRESETS = [
-  { label: 'Under $2k', sublabel: 'Working / common', low: 0, high: 2000 },
-  { label: '$1.5k–$3.5k', sublabel: 'Typical NZ range', low: 1500, high: 3500 },
-  { label: '$3k–$5.5k', sublabel: 'Papered / rare', low: 3000, high: 5500 },
-  { label: 'Any budget', sublabel: '$0–$7.5k', low: 0, high: 7500 },
-];
-
 function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
   switch (stepId) {
     case 'size':
@@ -205,8 +188,6 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
         maxDom: 10,
         maxProt: 10,
       };
-    case 'nzd':
-      return { ...s, nzdMin: 0, nzdMax: 7500 };
   }
 }
 
@@ -240,8 +221,6 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
         s.maxDom < 10 ||
         s.maxProt < 10
       );
-    case 'nzd':
-      return s.nzdMin > 0 || s.nzdMax < 7500;
   }
 }
 
@@ -314,7 +293,6 @@ function filterWalkthrough(
     if (p.scores.adapt < s.learnMin) return false;
     if (p.scores.dom > s.maxDom) return false;
     if (p.scores.prot > s.maxProt) return false;
-    if (p.priceNzd.high < s.nzdMin || p.priceNzd.low > s.nzdMax) return false;
     return true;
   });
 
@@ -415,10 +393,6 @@ export default function BreedWalkthroughPage() {
   const learnPool = useMemo(() => stepPool.map((p) => p.scores.adapt), [stepPool]);
   const domPool = useMemo(() => stepPool.map((p) => p.scores.dom), [stepPool]);
   const protPool = useMemo(() => stepPool.map((p) => p.scores.prot), [stepPool]);
-  const nzdPool = useMemo(
-    () => stepPool.map((p) => Math.round((p.priceNzd.low + p.priceNzd.high) / 2)),
-    [stepPool]
-  );
 
   return (
     <>
@@ -925,29 +899,6 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}/10`}
                       ariaLabel="Max protectiveness"
                     />
-                  </div>
-                )}
-
-                {currentStep.id === 'nzd' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={nzdPool}
-                      min={0}
-                      max={7500}
-                      step={250}
-                      lowValue={state.nzdMin}
-                      highValue={state.nzdMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, nzdMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, nzdMax: v }))}
-                      formatLabel={(v) => `$${v.toLocaleString('en-NZ')}`}
-                      ariaLabel="NZD purchase budget"
-                      presets={BUDGET_PRESETS}
-                    />
-                    <p className="wt-slider-hint">
-                      NZ prices largely reflect Dogs NZ paper status (clean, low-inbreeding lines)
-                      and genetic clearances.
-                    </p>
                   </div>
                 )}
               </div>
