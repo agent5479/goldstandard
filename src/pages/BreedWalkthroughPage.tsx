@@ -612,6 +612,7 @@ export default function BreedWalkthroughPage() {
                     }
                   />
                 </label>
+                <p className="wt-group-label">Preferred instincts (must include all selected)</p>
                 <div className="wt-pill-row">
                   {INSTINCT_SUBTYPE_META.map((meta) => (
                     <button
