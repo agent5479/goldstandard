@@ -314,7 +314,15 @@ function matchesWalkthrough(p: DogIntelligenceProfile, s: WalkthroughState): boo
 
 export default function BreedWalkthroughPage() {
   const [stepIdx, setStepIdx] = useState(0);
+  const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward');
   const [state, setState] = useState<WalkthroughState>(DEFAULT_STATE);
+
+  const goToStep = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(STEPS.length - 1, nextIdx));
+    if (clamped === stepIdx) return;
+    setStepDir(clamped > stepIdx ? 'forward' : 'back');
+    setStepIdx(clamped);
+  };
 
   const totalCount = dogIntelligenceProfiles.length;
   const filtered = useMemo(
@@ -352,34 +360,46 @@ export default function BreedWalkthroughPage() {
             ← Full Breed Analysis table
           </Link>
           <span className="wt-count-badge">
-            <strong>{filtered.length}</strong> / {totalCount} breeds · {activeStepCount} filter
+            <strong key={filtered.length} className="wt-count-num">
+              {filtered.length}
+            </strong>{' '}
+            / {totalCount} breeds · {activeStepCount} filter
             {activeStepCount === 1 ? '' : 's'} active · {fontSizePx.toFixed(1)}px zoom
           </span>
         </div>
 
         <section className="wt-card" aria-label={`Step ${stepIdx + 1} of ${STEPS.length}`}>
-          <div className="wt-progress" role="tablist" aria-label="Walkthrough steps">
-            {STEPS.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={i === stepIdx}
-                className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${hasSelectionOnStep(s.id, state) ? ' is-done' : ''}`}
-                onClick={() => setStepIdx(i)}
-                title={s.title}
-              >
-                {i + 1}
-              </button>
-            ))}
+          <div className="wt-progress-wrap">
+            <div className="wt-progress" role="tablist" aria-label="Walkthrough steps">
+              {STEPS.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === stepIdx}
+                  className={`wt-step-dot${i === stepIdx ? ' is-active' : ''}${hasSelectionOnStep(s.id, state) ? ' is-done' : ''}`}
+                  onClick={() => goToStep(i)}
+                  title={s.title}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <div className="wt-progress-bar" aria-hidden="true">
+              <div
+                className="wt-progress-fill"
+                style={{ width: `${((stepIdx + 1) / STEPS.length) * 100}%` }}
+              />
+            </div>
           </div>
 
-          <p className="section-label">
-            Step {stepIdx + 1} of {STEPS.length} · {step.title}
-          </p>
-          <h1 className="wt-question">{step.prompt}</h1>
+          <div key={step.id} className={`wt-step-body wt-enter-${stepDir}`}>
+            <p className="section-label">
+              Step {stepIdx + 1} of {STEPS.length} · {step.title}
+            </p>
+            <h1 className="wt-question">{step.prompt}</h1>
 
-          <div className="wt-control-area">
+            <div className="wt-control-area">
             {step.id === 'size' && (
               <div className="wt-pill-row">
                 {SIZE_CLASS_META.map((meta) => (
@@ -786,13 +806,14 @@ export default function BreedWalkthroughPage() {
               </div>
             )}
           </div>
+          </div>
 
           <div className="wt-nav-row">
             <button
               type="button"
               className="btn btn-secondary"
               disabled={stepIdx === 0}
-              onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+              onClick={() => goToStep(stepIdx - 1)}
             >
               ← Back
             </button>
@@ -810,7 +831,7 @@ export default function BreedWalkthroughPage() {
                     ? `/intelligence?walkthrough=${encodeURIComponent(filtered.map((p) => p.slug).join(','))}`
                     : '/intelligence'
                 }
-                className="btn btn-primary"
+                className={`btn btn-primary${filtered.length > 0 && filtered.length <= 12 ? ' wt-cta-ready' : ''}`}
               >
                 Keep results selected and open the full table
               </Link>
@@ -818,7 +839,7 @@ export default function BreedWalkthroughPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}
+                onClick={() => goToStep(stepIdx + 1)}
               >
                 {stepHasSelection ? 'Next →' : 'Skip / Next →'}
               </button>
