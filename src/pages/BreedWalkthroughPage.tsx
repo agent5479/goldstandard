@@ -571,7 +571,9 @@ export default function BreedWalkthroughPage() {
                             <div className="wt-arch-head">
                               {getSpecialistFilterIcon(`risk:${meta.key}`)}
                               <strong>{meta.label}</strong>
-                              <span className="wt-arch-state">{ex ? 'Top 30% cut' : 'Keep'}</span>
+                              <span className="wt-arch-state">
+                                {ex ? 'Top 30% cut' : 'Acceptable risk'}
+                              </span>
                             </div>
                             <p className="wt-arch-desc">{meta.description}</p>
                           </button>
