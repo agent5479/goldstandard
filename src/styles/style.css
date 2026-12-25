@@ -7400,6 +7400,49 @@ body.page-intelligence {
   gap: 4px;
 }
 
+.wt-stage-auto-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.08);
+  border: 1px solid rgba(45, 74, 45, 0.16);
+  color: var(--forest);
+  white-space: nowrap;
+}
+
+.wt-stage-scroll {
+  max-height: min(62vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(45, 74, 45, 0.35) transparent;
+}
+
+.wt-stage-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.wt-stage-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wt-stage-scroll::-webkit-scrollbar-thumb {
+  background: rgba(45, 74, 45, 0.32);
+  border-radius: 999px;
+}
+
+.wt-stage-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 74, 45, 0.52);
+}
+
+@media (max-width: 979px) {
+  .wt-stage-scroll {
+    max-height: 54vh;
+  }
+}
+
 .wt-crowd-tile {
   display: inline-flex;
   align-items: center;

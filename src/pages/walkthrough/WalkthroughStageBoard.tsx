@@ -26,18 +26,6 @@ function primaryInstinctLabel(p: DogIntelligenceProfile): string {
   return p.instinctSegments[0]?.label || 'Balanced';
 }
 
-function computeFontSizePx(count: number, total: number): number {
-  if (count <= 0) return 14;
-  if (count <= 5) return 15.5;
-  if (count <= 12) return 13.5;
-  if (count <= 25) return 11;
-  if (count <= 45) return 8.2;
-  if (count <= 80) return 5.5;
-  if (count <= 125) return 3.6;
-  const ratio = Math.min(1, count / Math.max(1, total));
-  return +(1.5 + (1 - ratio) * 1.4).toFixed(2);
-}
-
 export interface RescueSuggestion {
   stepId: string;
   stepTitle: string;
@@ -62,7 +50,6 @@ export default function WalkthroughStageBoard({
   onResetAll,
   rescueSuggestion,
 }: WalkthroughStageBoardProps) {
-  const [viewMode, setViewMode] = useState<'auto' | 'table'>('auto');
   const [hideEliminated, setHideEliminated] = useState(false);
 
   const survivingIds = useMemo(() => new Set(filtered.map((p) => p.slug)), [filtered]);
@@ -110,10 +97,6 @@ export default function WalkthroughStageBoard({
         ? 'Emerging Contenders'
         : 'Field Mosaic';
 
-  const fontSizePx = computeFontSizePx(filtered.length, allProfiles.length);
-  const isDetailedTable = filtered.length <= 20;
-  const isReadableTable = filtered.length <= 45;
-
   return (
     <section
       id="wt-stage"
@@ -122,9 +105,7 @@ export default function WalkthroughStageBoard({
     >
       <div className="wt-stage-head">
         <div className="wt-stage-title-group">
-          <span className="wt-stage-eyebrow">
-            {viewMode === 'table' ? 'Zooming Table' : stageLabel}
-          </span>
+          <span className="wt-stage-eyebrow">{stageLabel}</span>
           <div className="wt-stage-counter">
             <strong key={filtered.length} className="wt-count-num">
               {filtered.length}
@@ -132,23 +113,7 @@ export default function WalkthroughStageBoard({
             <span> / {allProfiles.length} breeds matching</span>
           </div>
         </div>
-
-        <div className="wt-stage-mode-toggle" role="group" aria-label="Results view mode">
-          <button
-            type="button"
-            className={`wt-mode-btn${viewMode === 'auto' ? ' is-active' : ''}`}
-            onClick={() => setViewMode('auto')}
-          >
-            Auto Morph
-          </button>
-          <button
-            type="button"
-            className={`wt-mode-btn${viewMode === 'table' ? ' is-active' : ''}`}
-            onClick={() => setViewMode('table')}
-          >
-            Zooming Table
-          </button>
-        </div>
+        <span className="wt-stage-auto-badge">Auto-morphing view</span>
       </div>
 
       {ticker && (
@@ -187,49 +152,6 @@ export default function WalkthroughStageBoard({
             </button>
           </div>
         </div>
-      ) : viewMode === 'table' ? (
-        <div className="wt-live-wrap">
-          <table
-            className={`wt-live-table${isDetailedTable ? ' is-detailed' : ''}${isReadableTable ? ' is-readable' : ''}`}
-            style={{ fontSize: `${fontSizePx}px` }}
-          >
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Breed</th>
-                <th>IQ</th>
-                <th>Work</th>
-                <th>Agil</th>
-                <th>Load</th>
-                {isDetailedTable && <th>Exercise</th>}
-                <th>NZD</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((p) => {
-                const rx = getExercisePrescription(
-                  p.scores.workload,
-                  p.instinctScores.retrieve,
-                  p.instinctScores.chase
-                );
-                return (
-                  <tr key={p.breed}>
-                    <td className="wt-num">{p.rank}</td>
-                    <td className="wt-breed">
-                      <Link to={`/breeds/${p.slug}`}>{p.breed}</Link>
-                    </td>
-                    <td className="wt-num">{p.scores.iq.toFixed(1)}</td>
-                    <td className="wt-num">{p.scores.work.toFixed(1)}</td>
-                    <td className="wt-num">{p.scores.agil.toFixed(1)}</td>
-                    <td className="wt-num">{p.scores.workload.toFixed(1)}</td>
-                    {isDetailedTable && <td className="wt-exercise">{rx.headline}</td>}
-                    <td className="wt-num">{formatNzdCompact(p.priceNzd)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
       ) : stage === 'crowd' ? (
         <div className="wt-crowd-wrap">
           <div className="wt-crowd-toolbar">
@@ -245,7 +167,8 @@ export default function WalkthroughStageBoard({
               Hide eliminated
             </label>
           </div>
-          <div className="wt-crowd-mosaic">
+          <div className="wt-stage-scroll">
+            <div className="wt-crowd-mosaic">
             {(hideEliminated ? filtered : sortedAll).map((p) => {
               const alive = survivingIds.has(p.slug);
               const hue = primaryInstinctHue(p);
@@ -266,10 +189,12 @@ export default function WalkthroughStageBoard({
                 </Link>
               );
             })}
+            </div>
           </div>
         </div>
       ) : stage === 'contenders' ? (
-        <div className="wt-contender-list">
+        <div className="wt-stage-scroll">
+          <div className="wt-contender-list">
           {filtered.map((p) => {
             const hue = primaryInstinctHue(p);
             const rx = getExercisePrescription(
@@ -328,9 +253,11 @@ export default function WalkthroughStageBoard({
               </div>
             );
           })}
+          </div>
         </div>
       ) : (
-        <div className="wt-podium-grid">
+        <div className="wt-stage-scroll">
+          <div className="wt-podium-grid">
           {filtered.map((p) => {
             const rx = getExercisePrescription(
               p.scores.workload,
@@ -389,6 +316,7 @@ export default function WalkthroughStageBoard({
               </article>
             );
           })}
+          </div>
         </div>
       )}
     </section>
