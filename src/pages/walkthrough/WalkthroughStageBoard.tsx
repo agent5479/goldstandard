@@ -8,6 +8,7 @@ import {
 import { getAdvantages, getExercisePrescription } from '../../data/breedConsultation';
 import { getSizeFilterIcon } from '../intelligence/IntelligenceFilterIcons';
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
+import BreedPhoto from '../../components/BreedPhoto';
 
 const INSTINCT_HUE: Record<string, string> = Object.fromEntries(
   INSTINCT_SUBTYPE_META.map((m) => [m.key, m.hue])
@@ -204,16 +205,22 @@ export default function WalkthroughStageBoard({
             );
             const pinned = pinnedSlugs.includes(p.slug);
             return (
-              <div key={p.slug} className={`wt-contender-row${pinned ? ' is-pinned' : ''}`}>
+              <div key={p.slug} className={`wt-contender-row wt-contender-row--photo${pinned ? ' is-pinned' : ''}`}>
                 <span className="wt-contender-rank">#{p.rank}</span>
-                <span
-                  className="wt-contender-dot"
-                  style={{ background: hue }}
-                  title={`Primary instinct: ${primaryInstinctLabel(p)}`}
-                  aria-hidden="true"
+                <BreedPhoto
+                  slug={p.slug}
+                  breed={p.breed}
+                  sizeClass={p.sizeClass}
+                  className="wt-contender-thumb"
                 />
                 <div className="wt-contender-main">
                   <Link to={`/breeds/${p.slug}`} className="wt-contender-name">
+                    <span
+                      className="wt-contender-dot-inline"
+                      style={{ background: hue }}
+                      title={`Primary instinct: ${primaryInstinctLabel(p)}`}
+                      aria-hidden="true"
+                    />
                     {p.breed}
                   </Link>
                   <div className="wt-contender-sub">
@@ -268,6 +275,14 @@ export default function WalkthroughStageBoard({
             const pinned = pinnedSlugs.includes(p.slug);
             return (
               <article key={p.slug} className={`wt-podium-card${pinned ? ' is-pinned' : ''}`}>
+                <Link to={`/breeds/${p.slug}`} className="wt-podium-photo-link">
+                  <BreedPhoto
+                    slug={p.slug}
+                    breed={p.breed}
+                    sizeClass={p.sizeClass}
+                    className="wt-podium-photo"
+                  />
+                </Link>
                 <div className="wt-podium-top">
                   <span className="wt-podium-rank">#{p.rank}</span>
                   <div className="wt-podium-sil">

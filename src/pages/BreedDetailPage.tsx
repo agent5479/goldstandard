@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
+import BreedPhoto from '../components/BreedPhoto';
 import { BreedDetailCardGrid } from './intelligence/BreedDetailContent';
 import { getExercisePrescription } from '../data/breedConsultation';
 import {
@@ -78,58 +79,70 @@ export default function BreedDetailPage() {
       <SiteHeader pageTitle={profile.breed} />
 
       <section className="page-hero">
-        <div className="page-hero-inner">
-          <p className="section-label">
-            <Link to="/intelligence">Breed analysis</Link>
-            {' · '}
-            {profile.sizeClass} breed
-            {profile.hypoallergenic ? ' · ✨ Hypoallergenic coat' : ''} ·{' '}
-            <span className="intelligence-provenance-badge">
-              {profile.provenance.iq === 'coren-based' ? 'Coren-based IQ' : 'Expert estimate'}
-            </span>
-          </p>
-          <h1>{profile.breed}</h1>
-          <p className="page-hero-lead">
-            Temperament estimates, instinct composition, training currency, and household/field
-            risk watchouts. Useful for comparison — not a fixed label for any individual dog.
-          </p>
-          <div className="intelligence-breed-headline-grid">
-            {headlineDims.map((item) => (
-              <div key={item.key} className="intelligence-breed-headline-stat">
-                <span className="intelligence-breed-headline-label">{item.label}</span>
-                <strong style={{ color: item.color }}>{item.value.toFixed(1)}/10</strong>
+        <div className="page-hero-inner breed-detail-hero-grid">
+          <div className="breed-detail-hero-copy">
+            <p className="section-label">
+              <Link to="/intelligence">Breed analysis</Link>
+              {' · '}
+              {profile.sizeClass} breed
+              {profile.hypoallergenic ? ' · ✨ Hypoallergenic coat' : ''} ·{' '}
+              <span className="intelligence-provenance-badge">
+                {profile.provenance.iq === 'coren-based' ? 'Coren-based IQ' : 'Expert estimate'}
+              </span>
+            </p>
+            <h1>{profile.breed}</h1>
+            <p className="page-hero-lead">
+              Temperament estimates, instinct composition, training currency, and household/field
+              risk watchouts. Useful for comparison — not a fixed label for any individual dog.
+            </p>
+            <div className="intelligence-breed-headline-grid">
+              {headlineDims.map((item) => (
+                <div key={item.key} className="intelligence-breed-headline-stat">
+                  <span className="intelligence-breed-headline-label">{item.label}</span>
+                  <strong style={{ color: item.color }}>{item.value.toFixed(1)}/10</strong>
+                </div>
+              ))}
+              <div className="intelligence-breed-headline-stat" title={profile.priceNzd.note}>
+                <span className="intelligence-breed-headline-label">Est. NZD</span>
+                <strong style={{ color: 'var(--forest)' }}>{formatNzdCompact(profile.priceNzd)}</strong>
               </div>
-            ))}
-            <div className="intelligence-breed-headline-stat" title={profile.priceNzd.note}>
-              <span className="intelligence-breed-headline-label">Est. NZD</span>
-              <strong style={{ color: 'var(--forest)' }}>{formatNzdCompact(profile.priceNzd)}</strong>
+              <div className="intelligence-breed-headline-stat">
+                <span className="intelligence-breed-headline-label">Daily exercise</span>
+                <strong style={{ color: 'var(--forest)', fontSize: '0.92rem' }}>
+                  {
+                    getExercisePrescription(
+                      profile.scores.workload,
+                      profile.instinctScores.retrieve,
+                      profile.instinctScores.chase
+                    ).headline
+                  }
+                </strong>
+              </div>
             </div>
-            <div className="intelligence-breed-headline-stat">
-              <span className="intelligence-breed-headline-label">Daily exercise</span>
-              <strong style={{ color: 'var(--forest)', fontSize: '0.92rem' }}>
-                {
-                  getExercisePrescription(
-                    profile.scores.workload,
-                    profile.instinctScores.retrieve,
-                    profile.instinctScores.chase
-                  ).headline
-                }
-              </strong>
+            <div className="contact-cta-row page-hero-cta">
+              <Link
+                to={`/book?breed=${encodeURIComponent(profile.breed)}`}
+                className="btn btn-primary"
+              >
+                Book training / prep
+              </Link>
+              <Link to="/intelligence" className="btn btn-secondary">
+                Compare in full table
+              </Link>
+              <Link to="/exam" className="btn btn-secondary">
+                Take owner exam
+              </Link>
             </div>
           </div>
-          <div className="contact-cta-row page-hero-cta">
-            <Link
-              to={`/book?breed=${encodeURIComponent(profile.breed)}`}
-              className="btn btn-primary"
-            >
-              Book training / prep
-            </Link>
-            <Link to="/intelligence" className="btn btn-secondary">
-              Compare in full table
-            </Link>
-            <Link to="/exam" className="btn btn-secondary">
-              Take owner exam
-            </Link>
+          <div className="breed-detail-hero-media">
+            <BreedPhoto
+              slug={profile.slug}
+              breed={profile.breed}
+              sizeClass={profile.sizeClass}
+              className="breed-detail-hero-photo"
+              showCredit
+              priority
+            />
           </div>
         </div>
       </section>
