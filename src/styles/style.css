@@ -7832,7 +7832,7 @@ body.page-intelligence {
 
 .wt-mini-bar-row {
   display: grid;
-  grid-template-columns: 30px 1fr 22px;
+  grid-template-columns: 46px 1fr 22px;
   align-items: center;
   gap: 4px;
 }
@@ -8137,11 +8137,11 @@ body.page-intelligence {
 .wt-modal-card {
   position: relative;
   z-index: 1;
-  width: min(760px, 100%);
-  max-height: min(90vh, 860px);
+  width: min(740px, 100%);
+  max-height: min(94vh, 760px);
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid rgba(45, 74, 45, 0.25);
   background: var(--surface);
   box-shadow: 0 24px 64px rgba(10, 20, 10, 0.36);
@@ -8152,15 +8152,15 @@ body.page-intelligence {
 .wt-modal-top {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.7rem 0.95rem;
+  gap: 0.45rem;
+  padding: 0.42rem 0.72rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface-soft);
 }
 
 .wt-modal-kicker {
   flex: 1;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--light-text);
   text-transform: capitalize;
@@ -8170,10 +8170,10 @@ body.page-intelligence {
   border: 0;
   background: rgba(45, 74, 45, 0.08);
   color: var(--forest);
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -8184,16 +8184,16 @@ body.page-intelligence {
 
 .wt-modal-scroll {
   overflow-y: auto;
-  padding: 0.95rem 1.05rem;
+  padding: 0.6rem 0.78rem 0.72rem;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.52rem;
 }
 
 .wt-modal-hero {
   display: grid;
-  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
-  gap: 1rem;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: start;
 }
 
@@ -8204,60 +8204,63 @@ body.page-intelligence {
 }
 
 .wt-modal-photo {
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
 }
 
 .wt-modal-photo .breed-photo {
-  border-radius: 10px;
+  border-radius: 9px;
 }
 
 .wt-modal-hero-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.34rem;
 }
 
 .wt-modal-hero-copy h2 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.22rem;
+  line-height: 1.15;
   color: var(--forest);
 }
 
 .wt-modal-rx-detail {
   margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.4;
+  font-size: 0.76rem;
+  line-height: 1.32;
   color: var(--light-text);
 }
 
 .wt-modal-instinct {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 .wt-modal-bars {
-  gap: 4px;
-  padding: 0.65rem 0.78rem;
+  gap: 2px;
+  padding: 0.44rem 0.6rem;
 }
 
 .wt-modal-bars .wt-podium-bar-row {
-  grid-template-columns: minmax(110px, 148px) 1fr 28px;
+  grid-template-columns: minmax(112px, 142px) 1fr 26px;
 }
 
 .wt-modal-bars .wt-podium-bar-label,
 .wt-modal-bars .wt-podium-bar-val {
-  font-size: 0.72rem;
+  font-size: 0.67rem;
+  line-height: 1.1;
 }
 
 .wt-modal-bars .wt-podium-bar-track {
-  height: 7px;
+  height: 5px;
 }
 
 .wt-modal-adv {
-  font-size: 0.82rem;
+  font-size: 0.74rem;
+  line-height: 1.28;
 }
 
 .wt-modal-footer {

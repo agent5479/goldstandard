@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   formatNzdCompact,
   INSTINCT_SUBTYPE_META,
@@ -330,7 +329,7 @@ export default function WalkthroughStageBoard({
                     <span className="wt-mini-val">{p.scores.work.toFixed(1)}</span>
                   </div>
                   <div className="wt-mini-bar-row">
-                    <span className="wt-mini-lbl">Load</span>
+                    <span className="wt-mini-lbl">Workload</span>
                     <span className="wt-mini-bar">
                       <i style={{ width: `${p.scores.workload * 10}%`, background: '#b8862d' }} />
                     </span>
@@ -487,7 +486,7 @@ export default function WalkthroughStageBoard({
                     <div className="wt-podium-meta">
                       <span className="wt-podium-pill">{rx.headline}</span>
                       <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
-                      <span className="wt-podium-pill">Load {p.scores.workload.toFixed(1)}</span>
+                      <span className="wt-podium-pill">Workload {p.scores.workload.toFixed(1)}</span>
                     </div>
                     <p className="wt-modal-rx-detail">{rx.detail}</p>
                     <button
@@ -513,19 +512,6 @@ export default function WalkthroughStageBoard({
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="wt-modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setSelectedBreed(null)}
-                >
-                  Back to walkthrough
-                </button>
-                <Link to={`/breeds/${p.slug}`} className="btn btn-primary">
-                  Open full breed guide →
-                </Link>
               </div>
             </div>
           </div>
