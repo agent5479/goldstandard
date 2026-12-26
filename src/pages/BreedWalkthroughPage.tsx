@@ -621,7 +621,7 @@ export default function BreedWalkthroughPage() {
                     </p>
                     <p className="wt-group-label">Trim dog-to-dog friction patterns</p>
                     <div className="wt-pill-row">
-                      {SOCIAL_PATTERN_META.map((meta) => {
+                      {SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_tolerance').map((meta) => {
                         const ex = state.excludedDogPatterns.includes(meta.key);
                         return (
                           <button
@@ -647,7 +647,9 @@ export default function BreedWalkthroughPage() {
                     </div>
                     <p className="wt-group-label">Trim human / visitor friction patterns</p>
                     <div className="wt-pill-row">
-                      {HUMAN_SOCIAL_PATTERN_META.map((meta) => {
+                      {HUMAN_SOCIAL_PATTERN_META.filter(
+                        (m) => m.key !== 'soft_handler_openness'
+                      ).map((meta) => {
                         const ex = state.excludedHumanPatterns.includes(meta.key);
                         return (
                           <button
