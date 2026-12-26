@@ -31,7 +31,6 @@ const DIM_COLOR = Object.fromEntries(
 import { SIZE_CLASS_META, type SizeClass } from '../data/breedSizeGrades';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
 import {
-  getInstinctFilterIcon,
   getSizeFilterIcon,
   getSpecialistFilterIcon,
 } from './intelligence/IntelligenceFilterIcons';
@@ -77,6 +76,7 @@ interface WalkthroughState {
   maxHumanPattern: Partial<Record<HumanSocialPattern, number>>;
   maxRiskPattern: Partial<Record<RiskFactor, number>>;
   agilityStyleRange: Partial<Record<AgilityPattern, [number, number]>>;
+  instinctRange: Partial<Record<InstinctSubtype, [number, number]>>;
 }
 
 const DEFAULT_STATE: WalkthroughState = {
@@ -118,6 +118,7 @@ const DEFAULT_STATE: WalkthroughState = {
   maxHumanPattern: {},
   maxRiskPattern: {},
   agilityStyleRange: {},
+  instinctRange: {},
 };
 
 /**
@@ -226,7 +227,7 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
         maxNeuroPattern: {},
       };
     case 'instinct':
-      return { ...s, includedInstincts: [] };
+      return { ...s, includedInstincts: [], instinctRange: {} };
     case 'style':
       return { ...s, agilityStyles: [], agilityStyleRange: {} };
     case 'workload':
@@ -291,7 +292,7 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
         hasSubCap(s.maxNeuroPattern)
       );
     case 'instinct':
-      return s.includedInstincts.length > 0;
+      return s.includedInstincts.length > 0 || hasRangeFilter(s.instinctRange);
     case 'style':
       return s.agilityStyles.length > 0 || hasRangeFilter(s.agilityStyleRange);
     case 'workload':
@@ -414,6 +415,13 @@ function filterWalkthrough(
       const [lo, hi] = range;
       if (lo <= 1 && hi >= 10) continue;
       const val = p.agilityScores[k as AgilityPattern] ?? 0;
+      if (val < lo || val > hi) return false;
+    }
+    for (const [k, range] of Object.entries(s.instinctRange)) {
+      if (!range) continue;
+      const [lo, hi] = range;
+      if (lo <= 1 && hi >= 10) continue;
+      const val = p.instinctScores[k as InstinctSubtype] ?? 0;
       if (val < lo || val > hi) return false;
     }
     return true;
@@ -884,35 +892,46 @@ export default function BreedWalkthroughPage() {
 
                 {currentStep.id === 'instinct' && (
                   <div className="wt-stack">
-                    <p className="wt-group-label">
-                      Preferred instincts (must include all selected)
-                    </p>
-                    <div className="wt-archetype-grid">
-                      {INSTINCT_SUBTYPE_META.map((meta) => {
-                        const active = state.includedInstincts.includes(meta.key);
-                        return (
-                          <button
-                            key={meta.key}
-                            type="button"
-                            className={`wt-arch-card${active ? ' is-active' : ''}`}
-                            style={{ '--arch-hue': meta.hue } as React.CSSProperties}
-                            onClick={() =>
-                              setState((p) => ({
-                                ...p,
-                                includedInstincts: toggleArrayItem(p.includedInstincts, meta.key),
-                              }))
-                            }
-                          >
-                            <div className="wt-arch-head">
-                              {getInstinctFilterIcon(meta.key, active ? '#2d4a2d' : meta.hue)}
-                              <strong>{meta.label}</strong>
-                              <span className="wt-arch-state">{active ? '✓' : '+'}</span>
-                            </div>
-                            <p className="wt-arch-desc">{meta.description}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {INSTINCT_SUBTYPE_META.map((meta) => {
+                      const [lo, hi] = state.instinctRange[meta.key] ?? [1, 10];
+                      return (
+                        <WalkthroughHistogramSlider
+                          key={meta.key}
+                          compact
+                          mode="range"
+                          bins={14}
+                          values={stepPool.map((p) => p.instinctScores[meta.key] ?? 0)}
+                          min={1}
+                          max={10}
+                          step={0.5}
+                          lowValue={lo}
+                          highValue={hi}
+                          onLowChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              instinctRange: {
+                                ...p.instinctRange,
+                                [meta.key]: [v, hi],
+                              },
+                            }))
+                          }
+                          onHighChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              instinctRange: {
+                                ...p.instinctRange,
+                                [meta.key]: [lo, v],
+                              },
+                            }))
+                          }
+                          labelPrefix={meta.label}
+                          formatLabel={(v) => `${v.toFixed(1)}`}
+                          ariaLabel={`${meta.label} range`}
+                          accentColor={meta.hue}
+                          description={meta.description}
+                        />
+                      );
+                    })}
                   </div>
                 )}
 
