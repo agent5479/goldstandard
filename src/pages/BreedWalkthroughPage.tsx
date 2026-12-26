@@ -967,7 +967,9 @@ export default function BreedWalkthroughPage() {
 
                 {currentStep.id === 'instinct' && (
                   <div className="wt-stack">
-                    {INSTINCT_SUBTYPE_META.map((meta) => {
+                    {INSTINCT_SUBTYPE_META.filter(
+                      (meta) => meta.key !== 'guard' && meta.key !== 'companion'
+                    ).map((meta) => {
                       const [lo, hi] = state.instinctRange[meta.key] ?? [1, 10];
                       return (
                         <WalkthroughHistogramSlider
@@ -1118,7 +1120,7 @@ export default function BreedWalkthroughPage() {
                       labelPrefix="Protectiveness / guarding"
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Protectiveness range"
-                      accentColor={DIM_COLOR.prot}
+                      accentColor="#D97272"
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
@@ -1183,7 +1185,7 @@ export default function BreedWalkthroughPage() {
                       labelPrefix="Companion focus"
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Companion focus range"
-                      accentColor="#c26d8a"
+                      accentColor="#E88AA8"
                     />
                   </div>
                 )}
