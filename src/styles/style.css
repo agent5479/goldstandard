@@ -8015,6 +8015,192 @@ body.page-intelligence {
   }
 }
 
+/* ── Walkthrough Breed Popout Overlay ── */
+
+.wt-link-reset {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.wt-podium-name-btn {
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.wt-podium-name-btn:hover {
+  text-decoration: underline;
+}
+
+.wt-crowd-toolbar {
+  justify-content: flex-end;
+}
+
+.wt-crowd-tile {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.wt-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.wt-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(18, 28, 18, 0.58);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.wt-modal-card {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  max-height: min(90vh, 860px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(45, 74, 45, 0.25);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(10, 20, 10, 0.36);
+  overflow: hidden;
+  animation: wt-row-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wt-modal-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.95rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.wt-modal-kicker {
+  flex: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--light-text);
+  text-transform: capitalize;
+}
+
+.wt-modal-close {
+  border: 0;
+  background: rgba(45, 74, 45, 0.08);
+  color: var(--forest);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wt-modal-close:hover {
+  background: rgba(45, 74, 45, 0.16);
+}
+
+.wt-modal-scroll {
+  overflow-y: auto;
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wt-modal-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .wt-modal-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wt-modal-photo {
+  border-radius: 10px;
+  background: transparent;
+}
+
+.wt-modal-photo .breed-photo {
+  border-radius: 10px;
+}
+
+.wt-modal-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.wt-modal-hero-copy h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  color: var(--forest);
+}
+
+.wt-modal-rx-detail {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--light-text);
+}
+
+.wt-modal-instinct {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.wt-modal-bars {
+  gap: 4px;
+  padding: 0.65rem 0.78rem;
+}
+
+.wt-modal-bars .wt-podium-bar-row {
+  grid-template-columns: minmax(110px, 148px) 1fr 28px;
+}
+
+.wt-modal-bars .wt-podium-bar-label,
+.wt-modal-bars .wt-podium-bar-val {
+  font-size: 0.72rem;
+}
+
+.wt-modal-bars .wt-podium-bar-track {
+  height: 7px;
+}
+
+.wt-modal-adv {
+  font-size: 0.82rem;
+}
+
+.wt-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
 .intelligence-filter-badge-check--order {
   width: auto;
   min-width: 16px;

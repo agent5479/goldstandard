@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   formatNzdCompact,
@@ -66,6 +66,7 @@ export default function WalkthroughStageBoard({
   rescueSuggestion,
 }: WalkthroughStageBoardProps) {
   const [hideEliminated, setHideEliminated] = useState(false);
+  const [selectedBreed, setSelectedBreed] = useState<DogIntelligenceProfile | null>(null);
   const [expandedInstinctSlugs, setExpandedInstinctSlugs] = useState<Set<string>>(() => new Set());
   const toggleInstinctSplit = (slug: string) => {
     setExpandedInstinctSlugs((prev) => {
@@ -75,6 +76,20 @@ export default function WalkthroughStageBoard({
       return next;
     });
   };
+
+  useEffect(() => {
+    if (!selectedBreed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedBreed(null);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedBreed]);
 
   const survivingIds = useMemo(() => new Set(filtered.map((p) => p.slug)), [filtered]);
 
@@ -113,9 +128,6 @@ export default function WalkthroughStageBoard({
       ) : stage === 'crowd' ? (
         <div className="wt-crowd-wrap">
           <div className="wt-crowd-toolbar">
-            <span className="wt-crowd-legend">
-              Coloured by primary instinct · dimmed tiles stepped back
-            </span>
             <label className="wt-crowd-toggle">
               <input
                 type="checkbox"
@@ -131,9 +143,10 @@ export default function WalkthroughStageBoard({
               const alive = survivingIds.has(p.slug);
               const hue = primaryInstinctHue(p);
               return (
-                <Link
+                <button
                   key={p.slug}
-                  to={`/breeds/${p.slug}`}
+                  type="button"
+                  onClick={() => setSelectedBreed(p)}
                   className={`wt-crowd-tile${alive ? ' is-alive' : ' is-ghost'}`}
                   style={
                     {
@@ -144,7 +157,7 @@ export default function WalkthroughStageBoard({
                 >
                   <span className="wt-crowd-dot" aria-hidden="true" />
                   <span className="wt-crowd-name">{p.breed}</span>
-                </Link>
+                </button>
               );
             })}
             </div>
@@ -171,7 +184,11 @@ export default function WalkthroughStageBoard({
                   className="wt-contender-thumb"
                 />
                 <div className="wt-contender-main">
-                  <Link to={`/breeds/${p.slug}`} className="wt-contender-name">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBreed(p)}
+                    className="wt-contender-name wt-link-reset"
+                  >
                     <span
                       className="wt-contender-dot-inline"
                       style={{ background: hue }}
@@ -179,7 +196,7 @@ export default function WalkthroughStageBoard({
                       aria-hidden="true"
                     />
                     {p.breed}
-                  </Link>
+                  </button>
                   <div className="wt-contender-sub">
                     <span>{rx.headline}</span>
                     <span>·</span>
@@ -241,14 +258,19 @@ export default function WalkthroughStageBoard({
             const pinned = pinnedSlugs.includes(p.slug);
             return (
               <article key={p.slug} className={`wt-podium-card${pinned ? ' is-pinned' : ''}`}>
-                <Link to={`/breeds/${p.slug}`} className="wt-podium-photo-link">
+                <button
+                  type="button"
+                  onClick={() => setSelectedBreed(p)}
+                  className="wt-podium-photo-link wt-link-reset"
+                  aria-label={`Open ${p.breed} report overlay`}
+                >
                   <BreedPhoto
                     slug={p.slug}
                     breed={p.breed}
                     sizeClass={p.sizeClass}
                     className="wt-podium-photo"
                   />
-                </Link>
+                </button>
                 <div className="wt-podium-top">
                   <span className="wt-podium-rank">#{p.rank}</span>
                   <div className="wt-podium-sil">
@@ -268,7 +290,13 @@ export default function WalkthroughStageBoard({
                 </div>
 
                 <h3 className="wt-podium-name">
-                  <Link to={`/breeds/${p.slug}`}>{p.breed}</Link>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBreed(p)}
+                    className="wt-link-reset wt-podium-name-btn"
+                  >
+                    {p.breed}
+                  </button>
                 </h3>
 
                 <div className="wt-podium-meta">
@@ -368,6 +396,152 @@ export default function WalkthroughStageBoard({
           </div>
         </div>
       )}
+
+      {selectedBreed && (() => {
+        const p = selectedBreed;
+        const rx = getExercisePrescription(
+          p.scores.workload,
+          p.instinctScores.retrieve,
+          p.instinctScores.chase
+        );
+        const adv = getAdvantages(p);
+        const pinned = pinnedSlugs.includes(p.slug);
+        const instBg = getSegmentCellStyleForDimension(p.instinctSegments, 'inst')
+          .backgroundColor as string | undefined;
+
+        return (
+          <div className="wt-modal-root" role="dialog" aria-modal="true" aria-labelledby="wt-modal-title">
+            <button
+              type="button"
+              className="wt-modal-backdrop"
+              aria-label="Close breed report"
+              onClick={() => setSelectedBreed(null)}
+            />
+            <div className="wt-modal-card">
+              <div className="wt-modal-top">
+                <span className="wt-podium-rank">#{p.rank}</span>
+                <span className="wt-modal-kicker">
+                  {p.sizeClass} breed{p.hypoallergenic ? ' · ✨ Hypoallergenic' : ''} ·{' '}
+                  {formatNzdCompact(p.priceNzd)}
+                </span>
+                <button
+                  type="button"
+                  className="wt-modal-close"
+                  onClick={() => setSelectedBreed(null)}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="wt-modal-scroll">
+                <div className="wt-modal-hero">
+                  <BreedPhoto
+                    slug={p.slug}
+                    breed={p.breed}
+                    sizeClass={p.sizeClass}
+                    className="wt-modal-photo"
+                    showCredit
+                    priority
+                  />
+                  <div className="wt-modal-hero-copy">
+                    <h2 id="wt-modal-title">{p.breed}</h2>
+                    <div className="wt-podium-meta">
+                      <span className="wt-podium-pill">{rx.headline}</span>
+                      <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
+                      <span className="wt-podium-pill">Load {p.scores.workload.toFixed(1)}</span>
+                    </div>
+                    <p className="wt-modal-rx-detail">{rx.detail}</p>
+                    <button
+                      type="button"
+                      className={`wt-pin-btn${pinned ? ' is-pinned' : ''}`}
+                      onClick={() => onTogglePin(p.slug)}
+                      disabled={!pinned && pinnedSlugs.length >= 4}
+                    >
+                      {pinned ? '★ Pinned for comparison' : '☆ Pin for comparison'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="wt-modal-instinct">
+                  <div
+                    className="intelligence-mobile-card-primary"
+                    style={instBg ? { backgroundColor: instBg } : undefined}
+                  >
+                    <IntelligenceBar
+                      mode="segments"
+                      segments={p.instinctSegments}
+                      value={p.scores.inst}
+                      dimension="inst"
+                    />
+                  </div>
+                  <ul className="intelligence-mobile-segment-chips" aria-label="Instinct diversity breakdown">
+                    {p.instinctSegments.map((seg) => (
+                      <li key={String(seg.key)} className="intelligence-mobile-segment-chip">
+                        <span
+                          className="intelligence-trait-legend-swatch"
+                          style={{ backgroundColor: seg.hue }}
+                          aria-hidden="true"
+                        />
+                        <span>{seg.label}</span>
+                        <strong>{Math.round(seg.weight * 100)}%</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="wt-podium-bars wt-modal-bars" aria-label="All trait bars">
+                  {INTELLIGENCE_DIMENSIONS.map((dim) => {
+                    const val = p.scores[dim.key];
+                    return (
+                      <div key={dim.key} className="wt-podium-bar-row">
+                        <span className="wt-podium-bar-label">{dim.label}</span>
+                        <span className="wt-podium-bar-track" aria-hidden="true">
+                          <i style={{ width: `${val * 10}%`, background: dim.color }} />
+                        </span>
+                        <span className="wt-podium-bar-val">{val.toFixed(1)}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="wt-podium-bar-row">
+                    <span className="wt-podium-bar-label">Companion focus</span>
+                    <span className="wt-podium-bar-track" aria-hidden="true">
+                      <i
+                        style={{
+                          width: `${p.instinctScores.companion * 10}%`,
+                          background: '#c26d8a',
+                        }}
+                      />
+                    </span>
+                    <span className="wt-podium-bar-val">
+                      {p.instinctScores.companion.toFixed(1)}
+                    </span>
+                  </div>
+                </div>
+
+                <ul className="wt-podium-adv wt-modal-adv">
+                  {adv.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="wt-modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setSelectedBreed(null)}
+                >
+                  Back to walkthrough
+                </button>
+                <Link to={`/breeds/${p.slug}`} className="btn btn-primary">
+                  Open full breed guide →
+                </Link>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }
