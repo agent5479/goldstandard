@@ -1258,7 +1258,7 @@ const BREED_TO_COREN: Record<string, string> = {
 const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
   'Show Golden Retriever': { iq: -0.3 },
   'English Labrador Retriever': { iq: -0.2, work: -0.2 },
-  'American Labrador Retriever': { iq: 0.2, inst: 0.4, adapt: 0.3, work: 0.4, si: 0.3, ei: -0.2 },
+  'American Labrador Retriever': { iq: 0.2, inst: 0.4, adapt: 0.3, work: 0.4, si: 0.3, ei: -0.8 },
   'French Brittany': { iq: -0.1, work: 0.1, ei: 0.3 },
   'American Brittany': { inst: 0.3, adapt: 0.2, work: 0.2, vocal: 0.6 },
   'Show Cocker Spaniel': { iq: -0.4, work: -0.4, inst: -0.6 },
@@ -1317,7 +1317,7 @@ const TIER2_OVERRIDES: Record<string, Partial<IntelligenceScores>> = {
   Basenji: { iq: 5.5, inst: 8.0, adapt: 6.5, work: 5.2, ei: 6.8, si: 7.0 },
   'Curly-Coated Retriever': { iq: 7.4, inst: 8.4, adapt: 7.2, work: 7.3, ei: 8.0, si: 7.2 },
   'Nova Scotia Duck Tolling Retriever': { iq: 7.8, inst: 8.8, adapt: 7.6, work: 7.7, ei: 8.5, si: 7.8 },
-  'Field Golden Retriever': { iq: 9.3, inst: 9.3, adapt: 9.0, work: 9.6, ei: 9.0, si: 8.3 },
+  'Field Golden Retriever': { iq: 9.3, inst: 9.3, adapt: 9.0, work: 9.6, ei: 9.3, si: 8.3 },
   'German Wirehaired Pointer': { iq: 7.5, inst: 9.0, adapt: 7.6, work: 7.4, ei: 7.4, si: 8.3 },
   'Gordon Setter': { iq: 6.5, inst: 8.4, adapt: 6.4, work: 6.4, ei: 8.2, si: 6.6 },
   'Field English Setter (Llewellin)': { iq: 7.4, inst: 9.0, adapt: 7.4, work: 7.8, ei: 7.8, si: 7.8 },
@@ -2831,6 +2831,8 @@ function buildHumanSocialScores(
         (category === 'clingy' ? 0.8 : 0) +
         (scores.ei - 7) * 0.25 +
         (breedName === 'Show Golden Retriever' ? -1.4 : 0) +
+        (breedName === 'Field Golden Retriever' ? -0.9 : 0) +
+        (breedName === 'American Labrador Retriever' ? 0.6 : 0) +
         sig.traitSignature * 0.1
     ),
     demanding_attention: roundScore(
@@ -3058,7 +3060,7 @@ const CURRENCY_OVERRIDES: Record<string, Partial<Record<TrainingCurrency, number
   'Show Golden Retriever': { food: 8.6, affection: 9.0, play_retrieve: 6.8, access: 5.5 },
   'Field Golden Retriever': { play_retrieve: 9.4, job_task: 8.8, food: 8.2, affection: 8.0, access: 7.4 },
   'English Labrador Retriever': { food: 9.5, affection: 8.4, play_retrieve: 7.6 },
-  'American Labrador Retriever': { play_retrieve: 9.4, food: 8.8, job_task: 8.4, access: 7.4 },
+  'American Labrador Retriever': { play_retrieve: 9.4, food: 9.5, job_task: 8.4, access: 7.4 },
   'French Brittany': { affection: 8.8, job_task: 8.4, food: 7.6, access: 7.8 },
   'American Brittany': { access: 8.8, job_task: 8.6, play_retrieve: 7.8, food: 7.2 },
   'Working Cocker Spaniel': { play_retrieve: 9.2, job_task: 8.6, food: 8.4, access: 8.0 },
