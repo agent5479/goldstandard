@@ -27,6 +27,7 @@ interface RangeProps extends CommonProps {
   highValue: number;
   onLowChange: (v: number) => void;
   onHighChange: (v: number) => void;
+  labelPrefix?: string;
 }
 
 interface SingleProps extends CommonProps {
@@ -112,6 +113,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
         <div className="wt-hist-readout">
           {props.mode === 'range' ? (
             <>
+              {props.labelPrefix && <span>{props.labelPrefix}: </span>}
               <strong>{formatLabel(props.lowValue)}</strong>
               <span className="wt-hist-dash">–</span>
               <strong>{formatLabel(props.highValue)}</strong>
