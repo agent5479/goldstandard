@@ -66,11 +66,9 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
   const effectiveLow = props.mode === 'range' ? props.lowValue : props.mode === 'min' ? props.value : min;
   const effectiveHigh = props.mode === 'range' ? props.highValue : props.mode === 'max' ? props.value : max;
 
-  const { counts, maxCount, matchingCount } = useMemo(() => {
+  const { counts, maxCount } = useMemo(() => {
     const arr = new Array<number>(bins).fill(0);
-    let inRange = 0;
     for (const v of values) {
-      if (v >= effectiveLow && v <= effectiveHigh) inRange++;
       const clamped = Math.max(min, Math.min(max, v));
       const idx = Math.min(bins - 1, Math.floor(((clamped - min) / span) * bins));
       arr[idx]++;
@@ -78,9 +76,8 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     return {
       counts: arr,
       maxCount: Math.max(1, ...arr),
-      matchingCount: inRange,
     };
-  }, [values, min, max, span, bins, effectiveLow, effectiveHigh]);
+  }, [values, min, max, span, bins]);
 
   const leftPct = Math.max(0, Math.min(100, ((effectiveLow - min) / span) * 100));
   const widthPct = Math.max(0, Math.min(100 - leftPct, ((effectiveHigh - effectiveLow) / span) * 100));
@@ -126,9 +123,6 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
             </span>
           )}
         </div>
-        <span className="wt-hist-match-pill">
-          {matchingCount} / {values.length} in range
-        </span>
       </div>
       {description && <p className="wt-hist-desc">{description}</p>}
 
