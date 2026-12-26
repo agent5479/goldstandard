@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
+import BreedPhoto from '../components/BreedPhoto';
 import {
   AGILITY_PATTERN_META,
   dogIntelligenceProfiles,
@@ -101,9 +102,9 @@ const STEPS = [
   },
   {
     id: 'style',
-    title: 'Movement & rewards',
+    title: 'Movement styles',
     icon: '⚡',
-    prompt: 'Pick preferred movement styles and the training rewards that fit you.',
+    prompt: 'Pick preferred movement styles for your dog.',
   },
   {
     id: 'workload',
@@ -137,9 +138,9 @@ const STEPS = [
   },
   {
     id: 'risks',
-    title: 'Risk watchouts',
+    title: 'Risks & incentives',
     icon: '⚠️',
-    prompt: 'Trim any household or field risk patterns you want less of.',
+    prompt: 'Trim risk watchouts and pick your preferred training incentive.',
   },
 ] as const;
 
@@ -165,7 +166,7 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
     case 'size':
       return { ...s, sizes: [], hypoallergenicOnly: false };
     case 'risks':
-      return { ...s, excludedRisks: [] };
+      return { ...s, excludedRisks: [], preferredCurrencies: [] };
     case 'social_patterns':
       return { ...s, excludedDogPatterns: [], excludedHumanPatterns: [] };
     case 'stress_patterns':
@@ -173,7 +174,7 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
     case 'instinct':
       return { ...s, includedInstincts: [] };
     case 'style':
-      return { ...s, agilityStyles: [], preferredCurrencies: [] };
+      return { ...s, agilityStyles: [] };
     case 'workload':
       return { ...s, workloadMin: 1, workloadMax: 10 };
     case 'temperament':
@@ -197,7 +198,7 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
     case 'size':
       return s.sizes.length > 0 || s.hypoallergenicOnly;
     case 'risks':
-      return s.excludedRisks.length > 0;
+      return s.excludedRisks.length > 0 || s.preferredCurrencies.length > 0;
     case 'social_patterns':
       return s.excludedDogPatterns.length > 0 || s.excludedHumanPatterns.length > 0;
     case 'stress_patterns':
@@ -205,7 +206,7 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
     case 'instinct':
       return s.includedInstincts.length > 0;
     case 'style':
-      return s.agilityStyles.length > 0 || s.preferredCurrencies.length > 0;
+      return s.agilityStyles.length > 0;
     case 'workload':
       return s.workloadMin > 1 || s.workloadMax < 10;
     case 'temperament':
@@ -319,6 +320,8 @@ export default function BreedWalkthroughPage() {
   const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward');
   const [state, setState] = useState<WalkthroughState>(DEFAULT_STATE);
   const [pinnedSlugs, setPinnedSlugs] = useState<string[]>([]);
+  const [singleMatchOpen, setSingleMatchOpen] = useState(false);
+  const prevFilteredCountRef = useRef<number | null>(null);
 
   const goToStep = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, nextIdx));
@@ -337,6 +340,25 @@ export default function BreedWalkthroughPage() {
 
   const totalCount = dogIntelligenceProfiles.length;
   const filtered = useMemo(() => filterWalkthrough(dogIntelligenceProfiles, state), [state]);
+
+  useEffect(() => {
+    const prev = prevFilteredCountRef.current;
+    prevFilteredCountRef.current = filtered.length;
+    if (prev !== null && prev !== 1 && filtered.length === 1) {
+      setSingleMatchOpen(true);
+    } else if (filtered.length !== 1 && singleMatchOpen) {
+      setSingleMatchOpen(false);
+    }
+  }, [filtered.length, singleMatchOpen]);
+
+  useEffect(() => {
+    if (!singleMatchOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSingleMatchOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [singleMatchOpen]);
 
   // Pool of breeds matching everything EXCEPT the currently active step (for live histograms).
   const currentStep = STEPS[stepIdx];
@@ -562,6 +584,31 @@ export default function BreedWalkthroughPage() {
                         );
                       })}
                     </div>
+                    <p className="wt-group-label">Preferred training incentive</p>
+                    <div className="wt-pill-row">
+                      {TRAINING_CURRENCY_META.map((meta) => {
+                        const active = state.preferredCurrencies.includes(meta.key);
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`intelligence-fit-pill${active ? ' is-active' : ''}`}
+                            onClick={() =>
+                              setState((p) => ({
+                                ...p,
+                                preferredCurrencies: toggleArrayItem(
+                                  p.preferredCurrencies,
+                                  meta.key
+                                ),
+                              }))
+                            }
+                            title={meta.description}
+                          >
+                            {getSpecialistFilterIcon(`currency:${meta.key}`)} {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -719,31 +766,6 @@ export default function BreedWalkthroughPage() {
                               <span className="wt-arch-state">{active ? '✓' : '+'}</span>
                             </div>
                             <p className="wt-arch-desc">{meta.description}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="wt-group-label">Preferred training currency</p>
-                    <div className="wt-pill-row">
-                      {TRAINING_CURRENCY_META.map((meta) => {
-                        const active = state.preferredCurrencies.includes(meta.key);
-                        return (
-                          <button
-                            key={meta.key}
-                            type="button"
-                            className={`intelligence-fit-pill${active ? ' is-active' : ''}`}
-                            onClick={() =>
-                              setState((p) => ({
-                                ...p,
-                                preferredCurrencies: toggleArrayItem(
-                                  p.preferredCurrencies,
-                                  meta.key
-                                ),
-                              }))
-                            }
-                            title={meta.description}
-                          >
-                            {getSpecialistFilterIcon(`currency:${meta.key}`)} {meta.label}
                           </button>
                         );
                       })}
@@ -966,6 +988,53 @@ export default function BreedWalkthroughPage() {
         <a href="#wt-stage" className="wt-mobile-float-pill">
           🐾 <strong>{filtered.length}</strong> matches ↓
         </a>
+
+        {singleMatchOpen && filtered.length === 1 && (() => {
+          const winner = filtered[0];
+          return (
+            <div
+              className="wt-modal-root"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="wt-single-match-title"
+            >
+              <button
+                type="button"
+                className="wt-modal-backdrop"
+                aria-label="Close notification"
+                onClick={() => setSingleMatchOpen(false)}
+              />
+              <div className="wt-single-popup">
+                <span className="wt-single-popup-kicker">1 breed left matching</span>
+                <div className="wt-single-popup-photo">
+                  <BreedPhoto
+                    slug={winner.slug}
+                    breed={winner.breed}
+                    sizeClass={winner.sizeClass}
+                    priority
+                  />
+                </div>
+                <h2 id="wt-single-match-title">{winner.breed}</h2>
+                <p className="wt-single-popup-copy">
+                  Your current filters narrowed all {totalCount} breeds down to this single match.
+                  Click the card to inspect its full trait report, or keep refining.
+                </p>
+                <div className="wt-single-popup-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setSingleMatchOpen(false)}
+                  >
+                    View this match
+                  </button>
+                  <Link to={handoffHref} className="btn btn-secondary">
+                    Open full table →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </main>
 
       <SiteFooter />
