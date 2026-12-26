@@ -788,9 +788,10 @@ const NEURO_SEGMENT_OVERRIDES: Record<string, Partial<Record<NeuroPattern, numbe
   'Chow Chow': { territorial_vigilance: 0.4, fear_reactive: 0.35, handler_sensitive: 0.25 },
   // Clingy / retriever types
   'Golden Retriever': { handler_sensitive: 0.5, separation: 0.35, anxious_attachment: 0.15 },
-  'Field Golden Retriever': { handler_sensitive: 0.45, separation: 0.3, frenetic_arousal: 0.25 },
-  'English Labrador Retriever': { handler_sensitive: 0.45, separation: 0.4, anxious_attachment: 0.15 },
-  'American Labrador Retriever': { handler_sensitive: 0.4, separation: 0.3, frenetic_arousal: 0.3 },
+  'Show Golden Retriever': { handler_sensitive: 0.45, anxious_attachment: 0.3, separation: 0.25 },
+  'Field Golden Retriever': { handler_sensitive: 0.5, frustration_reactive: 0.28, separation: 0.22 },
+  'English Labrador Retriever': { separation: 0.4, anxious_attachment: 0.32, handler_sensitive: 0.28 },
+  'American Labrador Retriever': { frenetic_arousal: 0.45, fixation_loop: 0.3, separation: 0.25 },
   'French Brittany': { handler_sensitive: 0.5, separation: 0.3, anxious_attachment: 0.2 },
   'American Brittany': { frenetic_arousal: 0.4, separation: 0.3, handler_sensitive: 0.3 },
   'Miniature Poodle': { separation: 0.35, anxious_attachment: 0.35, hyper_vigilant: 0.3 },
@@ -1258,7 +1259,7 @@ const BREED_TO_COREN: Record<string, string> = {
 const BREED_SCORE_DELTAS: Record<string, Partial<IntelligenceScores>> = {
   'Show Golden Retriever': { iq: -0.3 },
   'English Labrador Retriever': { iq: -0.2, work: -0.2 },
-  'American Labrador Retriever': { iq: 0.2, inst: 0.4, adapt: 0.3, work: 0.4, si: 0.3, ei: -0.8 },
+  'American Labrador Retriever': { iq: 0.2, inst: 0.4, adapt: 0.3, work: 0.4, si: 0.3, ei: -0.6 },
   'French Brittany': { iq: -0.1, work: 0.1, ei: 0.3 },
   'American Brittany': { inst: 0.3, adapt: 0.2, work: 0.2, vocal: 0.6 },
   'Show Cocker Spaniel': { iq: -0.4, work: -0.4, inst: -0.6 },
@@ -1317,7 +1318,7 @@ const TIER2_OVERRIDES: Record<string, Partial<IntelligenceScores>> = {
   Basenji: { iq: 5.5, inst: 8.0, adapt: 6.5, work: 5.2, ei: 6.8, si: 7.0 },
   'Curly-Coated Retriever': { iq: 7.4, inst: 8.4, adapt: 7.2, work: 7.3, ei: 8.0, si: 7.2 },
   'Nova Scotia Duck Tolling Retriever': { iq: 7.8, inst: 8.8, adapt: 7.6, work: 7.7, ei: 8.5, si: 7.8 },
-  'Field Golden Retriever': { iq: 9.3, inst: 9.3, adapt: 9.0, work: 9.6, ei: 9.3, si: 8.3 },
+  'Field Golden Retriever': { iq: 9.3, inst: 9.3, adapt: 9.0, work: 9.6, ei: 9.5, si: 8.3 },
   'German Wirehaired Pointer': { iq: 7.5, inst: 9.0, adapt: 7.6, work: 7.4, ei: 7.4, si: 8.3 },
   'Gordon Setter': { iq: 6.5, inst: 8.4, adapt: 6.4, work: 6.4, ei: 8.2, si: 6.6 },
   'Field English Setter (Llewellin)': { iq: 7.4, inst: 9.0, adapt: 7.4, work: 7.8, ei: 7.8, si: 7.8 },
@@ -2012,9 +2013,9 @@ const CATEGORY_NEURO_VECTORS: Record<BreedCategory, Record<NeuroPattern, number>
 
 const NEURO_SCORE_OVERRIDES: Record<string, Partial<Record<NeuroPattern, number>>> = {
   'Field Golden Retriever': {
-    handler_sensitive: 7.6,
-    frustration_reactive: 7.0,
-    frenetic_arousal: 6.8,
+    handler_sensitive: 8.0,
+    frustration_reactive: 7.2,
+    frenetic_arousal: 6.4,
     separation: 5.4,
     anxious_attachment: 4.2,
     barrier_frustration: 4.8,
@@ -2038,10 +2039,10 @@ const NEURO_SCORE_OVERRIDES: Record<string, Partial<Record<NeuroPattern, number>
     fear_reactive: 2.0,
   },
   'English Labrador Retriever': {
-    handler_sensitive: 6.8,
+    handler_sensitive: 5.8,
     separation: 5.4,
     anxious_attachment: 5.2,
-    frenetic_arousal: 5.6,
+    frenetic_arousal: 5.4,
     frustration_reactive: 4.6,
     barrier_frustration: 4.2,
     fear_reactive: 1.9,
@@ -2049,15 +2050,16 @@ const NEURO_SCORE_OVERRIDES: Record<string, Partial<Record<NeuroPattern, number>
     noise_reactive: 2.2,
   },
   'American Labrador Retriever': {
-    handler_sensitive: 7.2,
+    handler_sensitive: 6.0,
     separation: 5.8,
-    anxious_attachment: 5.2,
-    frenetic_arousal: 7.2,
-    frustration_reactive: 6.0,
+    anxious_attachment: 4.8,
+    frenetic_arousal: 7.8,
+    fixation_loop: 6.0,
+    frustration_reactive: 6.2,
     barrier_frustration: 5.4,
-    fear_reactive: 2.1,
+    fear_reactive: 2.0,
     territorial_vigilance: 2.8,
-    noise_reactive: 2.6,
+    noise_reactive: 2.4,
   },
   'French Brittany': {
     handler_sensitive: 7.8,
@@ -2831,7 +2833,7 @@ function buildHumanSocialScores(
         (category === 'clingy' ? 0.8 : 0) +
         (scores.ei - 7) * 0.25 +
         (breedName === 'Show Golden Retriever' ? -1.4 : 0) +
-        (breedName === 'Field Golden Retriever' ? -0.9 : 0) +
+        (breedName === 'Field Golden Retriever' ? -1.1 : 0) +
         (breedName === 'American Labrador Retriever' ? 0.6 : 0) +
         sig.traitSignature * 0.1
     ),
