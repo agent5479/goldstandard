@@ -6623,8 +6623,8 @@ body.page-intelligence {
   position: absolute;
   height: 14px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--forest) 0%, #3d6b3d 100%);
-  box-shadow: 0 1px 3px rgba(45, 74, 45, 0.3);
+  background: var(--slider-accent, var(--forest));
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--slider-accent, var(--forest)) 36%, transparent);
   pointer-events: none;
   transition: left 90ms ease-out, width 90ms ease-out;
 }
@@ -6658,7 +6658,7 @@ body.page-intelligence {
   height: 26px;
   margin-top: -6px;
   border-radius: 50%;
-  background: var(--forest);
+  background: var(--slider-accent, var(--forest));
   border: 3px solid #fff;
   box-shadow: 0 2px 6px rgba(24, 44, 24, 0.34);
   cursor: grab;
@@ -6675,7 +6675,9 @@ body.page-intelligence {
 .wt-dual-slider-track input[type='range']:focus-visible::-webkit-slider-thumb {
   cursor: grabbing;
   transform: scale(1.16);
-  box-shadow: 0 0 0 6px rgba(45, 74, 45, 0.2), 0 3px 8px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--slider-accent, var(--forest)) 24%, transparent),
+    0 3px 8px rgba(0, 0, 0, 0.28);
 }
 
 .wt-dual-slider-track input[type='range']::-moz-range-thumb {
@@ -6683,7 +6685,7 @@ body.page-intelligence {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--forest);
+  background: var(--slider-accent, var(--forest));
   border: 3px solid #fff;
   box-shadow: 0 2px 6px rgba(24, 44, 24, 0.34);
   cursor: grab;
@@ -6700,7 +6702,9 @@ body.page-intelligence {
 .wt-dual-slider-track input[type='range']:focus-visible::-moz-range-thumb {
   cursor: grabbing;
   transform: scale(1.16);
-  box-shadow: 0 0 0 6px rgba(45, 74, 45, 0.2), 0 3px 8px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--slider-accent, var(--forest)) 24%, transparent),
+    0 3px 8px rgba(0, 0, 0, 0.28);
 }
 
 .wt-slider-hint {
@@ -7178,7 +7182,7 @@ body.page-intelligence {
 .wt-hist-slider {
   padding: 0.65rem 0.78rem 0.6rem;
   border-radius: 10px;
-  border: 1px solid rgba(45, 74, 45, 0.16);
+  border: 1px solid color-mix(in srgb, var(--slider-accent, #2d4a2d) 28%, transparent);
   background: var(--surface);
 }
 
@@ -7195,7 +7199,7 @@ body.page-intelligence {
 }
 
 .wt-hist-readout strong {
-  color: var(--forest);
+  color: color-mix(in srgb, var(--slider-accent, #2d4a2d) 82%, #1a1f1a);
 }
 
 .wt-hist-dash {
@@ -7208,8 +7212,8 @@ body.page-intelligence {
   font-weight: 700;
   padding: 0.14rem 0.48rem;
   border-radius: 999px;
-  background: rgba(45, 74, 45, 0.1);
-  color: var(--forest);
+  background: color-mix(in srgb, var(--slider-accent, #2d4a2d) 14%, #fff);
+  color: color-mix(in srgb, var(--slider-accent, #2d4a2d) 82%, #1a1f1a);
 }
 
 .wt-hist-chart {
@@ -7226,12 +7230,71 @@ body.page-intelligence {
   display: block;
   width: 100%;
   border-radius: 3px 3px 0 0;
-  background: rgba(45, 74, 45, 0.14);
+  background: color-mix(in srgb, var(--slider-accent, #2d4a2d) 16%, transparent);
   transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease-out;
 }
 
 .wt-hist-bar.is-in {
-  background: rgba(45, 74, 45, 0.78);
+  background: var(--slider-accent, #2d4a2d);
+}
+
+.wt-sub-slider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+@media (max-width: 560px) {
+  .wt-sub-slider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wt-hist-slider--compact {
+  padding: 0.42rem 0.56rem 0.32rem;
+}
+
+.wt-hist-slider--compact .wt-hist-head {
+  font-size: 0.7rem;
+  margin-bottom: 0.2rem;
+}
+
+.wt-hist-slider--compact .wt-hist-match-pill {
+  font-size: 0.6rem;
+  padding: 0.08rem 0.36rem;
+}
+
+.wt-hist-slider--compact .wt-hist-chart {
+  height: 28px;
+  gap: 2px;
+}
+
+.wt-hist-slider--compact .wt-dual-slider-track {
+  height: 26px;
+}
+
+.wt-hist-slider--compact .wt-dual-slider-track::before,
+.wt-hist-slider--compact .wt-dual-slider-fill,
+.wt-hist-slider--compact .wt-dual-slider-track input[type='range']::-webkit-slider-runnable-track,
+.wt-hist-slider--compact .wt-dual-slider-track input[type='range']::-moz-range-track {
+  height: 9px;
+}
+
+.wt-hist-slider--compact .wt-dual-slider-track input[type='range'] {
+  height: 26px;
+}
+
+.wt-hist-slider--compact .wt-dual-slider-track input[type='range']::-webkit-slider-thumb {
+  width: 19px;
+  height: 19px;
+  margin-top: -5px;
+  border-width: 2px;
+}
+
+.wt-hist-slider--compact .wt-dual-slider-track input[type='range']::-moz-range-thumb {
+  width: 19px;
+  height: 19px;
+  border-width: 2px;
 }
 
 .wt-hist-bar.is-zero {

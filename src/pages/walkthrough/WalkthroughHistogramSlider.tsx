@@ -17,6 +17,8 @@ interface CommonProps {
   ariaLabel: string;
   bins?: number;
   presets?: SliderPreset[];
+  accentColor?: string;
+  compact?: boolean;
 }
 
 interface RangeProps extends CommonProps {
@@ -43,7 +45,18 @@ function snapToStep(raw: number, min: number, max: number, step: number): number
 }
 
 export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSliderProps) {
-  const { values, min, max, step, formatLabel, ariaLabel, bins = 16, presets } = props;
+  const {
+    values,
+    min,
+    max,
+    step,
+    formatLabel,
+    ariaLabel,
+    bins = 16,
+    presets,
+    accentColor = '#2d4a2d',
+    compact = false,
+  } = props;
   const trackRef = useRef<HTMLDivElement>(null);
   const span = Math.max(0.001, max - min);
 
@@ -90,7 +103,11 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
   };
 
   return (
-    <div className="wt-hist-slider" aria-label={ariaLabel}>
+    <div
+      className={`wt-hist-slider${compact ? ' wt-hist-slider--compact' : ''}`}
+      style={{ '--slider-accent': accentColor } as React.CSSProperties}
+      aria-label={ariaLabel}
+    >
       <div className="wt-hist-head">
         <div className="wt-hist-readout">
           {props.mode === 'range' ? (
