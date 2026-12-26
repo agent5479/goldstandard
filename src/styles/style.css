@@ -7233,9 +7233,9 @@ body.page-intelligence {
 
 .wt-hist-chart {
   display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--hist-bins, 18), minmax(0, 1fr));
   align-items: end;
-  gap: 4px;
+  gap: 3px;
   height: 52px;
   padding: 0 2px;
   margin-bottom: -2px;

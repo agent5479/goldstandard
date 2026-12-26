@@ -54,45 +54,49 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     step,
     formatLabel,
     ariaLabel,
-    bins = 16,
+    bins = 18,
     presets,
     accentColor = '#2d4a2d',
     compact = false,
     description,
   } = props;
   const trackRef = useRef<HTMLDivElement>(null);
+  const draggingThumbRef = useRef<'low' | 'high' | 'single' | null>(null);
   const span = Math.max(0.001, max - min);
 
-  const effectiveLow = props.mode === 'range' ? props.lowValue : props.mode === 'min' ? props.value : min;
-  const effectiveHigh = props.mode === 'range' ? props.highValue : props.mode === 'max' ? props.value : max;
+  const effectiveLow =
+    props.mode === 'range' ? props.lowValue : props.mode === 'min' ? props.value : min;
+  const effectiveHigh =
+    props.mode === 'range' ? props.highValue : props.mode === 'max' ? props.value : max;
 
-  const { counts, maxCount } = useMemo(() => {
+  const { counts, inCounts, maxCount } = useMemo(() => {
     const arr = new Array<number>(bins).fill(0);
+    const activeArr = new Array<number>(bins).fill(0);
     for (const v of values) {
       const clamped = Math.max(min, Math.min(max, v));
       const idx = Math.min(bins - 1, Math.floor(((clamped - min) / span) * bins));
       arr[idx]++;
+      if (v >= effectiveLow - 1e-6 && v <= effectiveHigh + 1e-6) {
+        activeArr[idx]++;
+      }
     }
     return {
       counts: arr,
+      inCounts: activeArr,
       maxCount: Math.max(1, ...arr),
     };
-  }, [values, min, max, span, bins]);
+  }, [values, min, max, span, bins, effectiveLow, effectiveHigh]);
 
   const leftPct = Math.max(0, Math.min(100, ((effectiveLow - min) / span) * 100));
-  const widthPct = Math.max(0, Math.min(100 - leftPct, ((effectiveHigh - effectiveLow) / span) * 100));
+  const widthPct = Math.max(
+    0,
+    Math.min(100 - leftPct, ((effectiveHigh - effectiveLow) / span) * 100)
+  );
   const lowOnTop = props.mode === 'range' && props.lowValue >= max - span * 0.1;
 
-  const handleTrackClick = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).tagName === 'INPUT') return;
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const snapped = snapToStep(min + ratio * span, min, max, step);
+  const applySnappedToThumb = (snapped: number, which: 'low' | 'high' | 'single') => {
     if (props.mode === 'range') {
-      const distLow = Math.abs(snapped - props.lowValue);
-      const distHigh = Math.abs(snapped - props.highValue);
-      if (distLow <= distHigh) {
+      if (which === 'low') {
         props.onLowChange(Math.min(snapped, props.highValue));
       } else {
         props.onHighChange(Math.max(snapped, props.lowValue));
@@ -102,10 +106,53 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     }
   };
 
+  const valueFromPointer = (clientX: number): number | null => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return null;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return snapToStep(min + ratio * span, min, max, step);
+  };
+
+  const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const snapped = valueFromPointer(e.clientX);
+    if (snapped === null) return;
+    let which: 'low' | 'high' | 'single' = 'single';
+    if (props.mode === 'range') {
+      const distLow = Math.abs(snapped - props.lowValue);
+      const distHigh = Math.abs(snapped - props.highValue);
+      which = distLow <= distHigh ? 'low' : 'high';
+    }
+    draggingThumbRef.current = which;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    applySnappedToThumb(snapped, which);
+  };
+
+  const handleTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const which = draggingThumbRef.current;
+    if (!which) return;
+    const snapped = valueFromPointer(e.clientX);
+    if (snapped === null) return;
+    applySnappedToThumb(snapped, which);
+  };
+
+  const handleTrackPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingThumbRef.current) return;
+    draggingThumbRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
   return (
     <div
       className={`wt-hist-slider${compact ? ' wt-hist-slider--compact' : ''}`}
-      style={{ '--slider-accent': accentColor } as React.CSSProperties}
+      style={
+        {
+          '--slider-accent': accentColor,
+          '--hist-bins': bins,
+        } as React.CSSProperties
+      }
       aria-label={ariaLabel}
     >
       <div className="wt-hist-head">
@@ -113,9 +160,11 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
           {props.mode === 'range' ? (
             <>
               {props.labelPrefix && <span>{props.labelPrefix}: </span>}
-              <strong>{formatLabel(props.lowValue)}</strong>
-              <span className="wt-hist-dash">–</span>
-              <strong>{formatLabel(props.highValue)}</strong>
+              <strong>
+                {props.lowValue <= min && props.highValue >= max
+                  ? 'Any'
+                  : `${formatLabel(props.lowValue)} – ${formatLabel(props.highValue)}`}
+              </strong>
             </>
           ) : (
             <span>
@@ -128,9 +177,11 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
 
       <div className="wt-hist-chart" aria-hidden="true">
         {counts.map((count, i) => {
-          const binStart = min + (i / bins) * span;
-          const binEnd = min + ((i + 1) / bins) * span;
-          const inWindow = binEnd >= effectiveLow && binStart <= effectiveHigh;
+          const binMid = min + ((i + 0.5) / bins) * span;
+          const inWindow =
+            count > 0
+              ? inCounts[i] > 0
+              : binMid >= effectiveLow - 1e-6 && binMid <= effectiveHigh + 1e-6;
           const heightPct = count === 0 ? 5 : Math.max(14, (count / maxCount) * 100);
           return (
             <span
@@ -145,7 +196,10 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
       <div
         ref={trackRef}
         className="wt-dual-slider-track"
-        onPointerDown={handleTrackClick}
+        onPointerDown={handleTrackPointerDown}
+        onPointerMove={handleTrackPointerMove}
+        onPointerUp={handleTrackPointerUp}
+        onPointerCancel={handleTrackPointerUp}
       >
         <div
           className="wt-dual-slider-fill"

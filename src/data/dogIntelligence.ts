@@ -138,11 +138,11 @@ export function isSegmentedDimension(key: IntelligenceDimension): boolean {
   );
 }
 
-/** Green for dominance and protectiveness columns. */
-export const DOM_HUE = '#6AAF56';
-export const PROT_HUE = '#6AAF56';
-/** Red for neuroticism column and stress-pattern segments. */
-export const NEURO_HUE = '#D97272';
+/** Distinct hues for dominance, protectiveness/guarding, and neuroticism columns. */
+export const DOM_HUE = '#5A9E54';
+export const PROT_HUE = '#C85A48';
+/** Coral-rose for neuroticism column and stress-pattern segments. */
+export const NEURO_HUE = '#D96B78';
 /** Orange for vocal / barking column. */
 export const VOCAL_HUE = '#F0A84A';
 /** Warm copper for dog-to-dog social friction column. */
@@ -163,7 +163,7 @@ export const AGILITY_PATTERN_META: {
   {
     key: 'point_crouch',
     label: 'Point / crouch-freeze',
-    hue: '#2EA07A',
+    hue: '#0D9488',
     description:
       'Sudden full-speed drop into a prone point or stalking crouch — sharp neuromuscular braking and stillness under high arousal (Brittany, Setters, Pointers, Border Collie).',
   },
@@ -209,7 +209,7 @@ export const TRAINING_CURRENCY_META: {
   {
     key: 'food',
     label: 'Food / bait',
-    hue: '#D97706',
+    hue: '#16A34A',
     description:
       'High appetite for kibble or high-value treats — easy early luring, though drops off if over-fed or when scent/prey spikes.',
   },
@@ -269,7 +269,7 @@ export const RISK_FACTOR_META: {
   {
     key: 'scavenging',
     label: 'Scavenging / poison',
-    hue: '#B45309',
+    hue: '#8D5B4C',
     description:
       'Experimental eating of rubbish, beach carcasses, 1080/rodent baits, or socks/objects (foreign-body risk).',
   },
@@ -371,7 +371,7 @@ export const INSTINCT_SUBTYPE_META: {
   {
     key: 'guard',
     label: 'Guard',
-    hue: '#D97272',
+    hue: '#C85A48',
     description: 'Bred-for guarding, patrol, and territorial assessment talent (distinct from stress vigilance).',
   },
   {

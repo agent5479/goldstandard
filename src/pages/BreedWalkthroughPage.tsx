@@ -22,26 +22,32 @@ import {
   type SocialPattern,
   type TrainingCurrency,
 } from '../data/dogIntelligence';
-
-const DIM_COLOR = Object.fromEntries(
-  INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d.color])
-) as Record<IntelligenceDimension, string>;
 import { SIZE_CLASS_META, type SizeClass } from '../data/breedSizeGrades';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
 import { getSizeFilterIcon } from './intelligence/IntelligenceFilterIcons';
 import WalkthroughHistogramSlider from './walkthrough/WalkthroughHistogramSlider';
 import WalkthroughStageBoard, { type RescueSuggestion } from './walkthrough/WalkthroughStageBoard';
 
+const DIM_COLOR = Object.fromEntries(
+  INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d.color])
+) as Record<IntelligenceDimension, string>;
+
+const COMPANION_COLOR =
+  INSTINCT_SUBTYPE_META.find((m) => m.key === 'companion')?.hue ?? '#E88AA8';
+
+const UNIQUE_INSTINCTS = INSTINCT_SUBTYPE_META.filter(
+  (m) => m.key !== 'guard' && m.key !== 'companion'
+);
+const DOG_FRICTION_PATTERNS = SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_tolerance');
+const HUMAN_FRICTION_PATTERNS = HUMAN_SOCIAL_PATTERN_META.filter(
+  (m) => m.key !== 'soft_handler_openness'
+);
+
+type RangeMap<K extends string> = Partial<Record<K, [number, number]>>;
+
 interface WalkthroughState {
   sizes: SizeClass[];
   hypoallergenicOnly: boolean;
-  excludedRisks: RiskFactor[];
-  excludedDogPatterns: SocialPattern[];
-  excludedHumanPatterns: HumanSocialPattern[];
-  excludedNeuroPatterns: NeuroPattern[];
-  includedInstincts: InstinctSubtype[];
-  agilityStyles: AgilityPattern[];
-  preferredCurrencies: TrainingCurrency[];
   workloadMin: number;
   workloadMax: number;
   dogFrictionMin: number;
@@ -66,25 +72,18 @@ interface WalkthroughState {
   domMax: number;
   protMin: number;
   protMax: number;
-  maxNeuroPattern: Partial<Record<NeuroPattern, number>>;
-  maxDogPattern: Partial<Record<SocialPattern, number>>;
-  maxHumanPattern: Partial<Record<HumanSocialPattern, number>>;
-  maxRiskPattern: Partial<Record<RiskFactor, number>>;
-  agilityStyleRange: Partial<Record<AgilityPattern, [number, number]>>;
-  instinctRange: Partial<Record<InstinctSubtype, [number, number]>>;
-  currencyRange: Partial<Record<TrainingCurrency, [number, number]>>;
+  neuroRange: RangeMap<NeuroPattern>;
+  dogPatternRange: RangeMap<SocialPattern>;
+  humanPatternRange: RangeMap<HumanSocialPattern>;
+  riskRange: RangeMap<RiskFactor>;
+  agilityStyleRange: RangeMap<AgilityPattern>;
+  instinctRange: RangeMap<InstinctSubtype>;
+  currencyRange: RangeMap<TrainingCurrency>;
 }
 
 const DEFAULT_STATE: WalkthroughState = {
   sizes: [],
   hypoallergenicOnly: false,
-  excludedRisks: [],
-  excludedDogPatterns: [],
-  excludedHumanPatterns: [],
-  excludedNeuroPatterns: [],
-  includedInstincts: [],
-  agilityStyles: [],
-  preferredCurrencies: [],
   workloadMin: 1,
   workloadMax: 10,
   dogFrictionMin: 1,
@@ -109,20 +108,15 @@ const DEFAULT_STATE: WalkthroughState = {
   domMax: 10,
   protMin: 1,
   protMax: 10,
-  maxNeuroPattern: {},
-  maxDogPattern: {},
-  maxHumanPattern: {},
-  maxRiskPattern: {},
+  neuroRange: {},
+  dogPatternRange: {},
+  humanPatternRange: {},
+  riskRange: {},
   agilityStyleRange: {},
   instinctRange: {},
   currencyRange: {},
 };
 
-/**
- * Preferred categorical choices & slider brackets run first (Steps 1–7);
- * top-30% relative exclusions sit last (Step 8 neuroticism, Step 9 dog/human
- * frictions, Step 10 risk watchouts) so users never eliminate preferred dogs early.
- */
 const STEPS = [
   {
     id: 'size',
@@ -164,13 +158,13 @@ const STEPS = [
     id: 'stress_patterns',
     title: 'Neuroticism & stress',
     icon: '🫧',
-    prompt: 'Set your overall neuroticism limit, then refine any specific stress patterns below.',
+    prompt: 'Set your overall neuroticism range, then refine any specific stress patterns below.',
   },
   {
     id: 'social_patterns',
     title: 'Dog & human frictions',
     icon: '🤝',
-    prompt: 'Set overall friction limits, then fine-tune specific dog or visitor patterns below.',
+    prompt: 'Set overall friction ranges, then fine-tune specific dog or visitor patterns below.',
   },
   {
     id: 'risks',
@@ -201,58 +195,10 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
   switch (stepId) {
     case 'size':
       return { ...s, sizes: [], hypoallergenicOnly: false };
-    case 'risks':
-      return {
-        ...s,
-        excludedRisks: [],
-        maxRiskPattern: {},
-        workMin: 1,
-        workMax: 10,
-        preferredCurrencies: [],
-        currencyRange: {},
-      };
-    case 'social_patterns':
-      return {
-        ...s,
-        dogFrictionMin: 1,
-        dogFrictionMax: 10,
-        humanFrictionMin: 1,
-        humanFrictionMax: 10,
-        excludedDogPatterns: [],
-        excludedHumanPatterns: [],
-        maxDogPattern: {},
-        maxHumanPattern: {},
-      };
-    case 'stress_patterns':
-      return {
-        ...s,
-        neuroMin: 1,
-        neuroMax: 10,
-        excludedNeuroPatterns: [],
-        maxNeuroPattern: {},
-      };
-    case 'instinct':
-      return { ...s, includedInstincts: [], instinctRange: {} };
-    case 'style':
-      return {
-        ...s,
-        agilityMin: 1,
-        agilityMax: 10,
-        agilityStyles: [],
-        agilityStyleRange: {},
-      };
     case 'workload':
       return { ...s, workloadMin: 1, workloadMax: 10 };
-    case 'temperament':
-      return {
-        ...s,
-        domMin: 1,
-        domMax: 10,
-        protMin: 1,
-        protMax: 10,
-        vocalMin: 1,
-        vocalMax: 10,
-      };
+    case 'instinct':
+      return { ...s, instinctRange: {} };
     case 'ability':
       return {
         ...s,
@@ -263,11 +209,49 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
         companionMin: 1,
         companionMax: 10,
       };
+    case 'temperament':
+      return {
+        ...s,
+        domMin: 1,
+        domMax: 10,
+        protMin: 1,
+        protMax: 10,
+        vocalMin: 1,
+        vocalMax: 10,
+      };
+    case 'style':
+      return {
+        ...s,
+        agilityMin: 1,
+        agilityMax: 10,
+        agilityStyleRange: {},
+      };
+    case 'stress_patterns':
+      return {
+        ...s,
+        neuroMin: 1,
+        neuroMax: 10,
+        neuroRange: {},
+      };
+    case 'social_patterns':
+      return {
+        ...s,
+        dogFrictionMin: 1,
+        dogFrictionMax: 10,
+        humanFrictionMin: 1,
+        humanFrictionMax: 10,
+        dogPatternRange: {},
+        humanPatternRange: {},
+      };
+    case 'risks':
+      return {
+        ...s,
+        riskRange: {},
+        workMin: 1,
+        workMax: 10,
+        currencyRange: {},
+      };
   }
-}
-
-function hasSubCap(map: Partial<Record<string, number>>): boolean {
-  return Object.values(map).some((v) => v !== undefined && v < 10);
 }
 
 function hasRangeFilter(map: Partial<Record<string, [number, number]>>): boolean {
@@ -278,53 +262,10 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   switch (stepId) {
     case 'size':
       return s.sizes.length > 0 || s.hypoallergenicOnly;
-    case 'risks':
-      return (
-        s.excludedRisks.length > 0 ||
-        hasSubCap(s.maxRiskPattern) ||
-        s.workMin > 1 ||
-        s.workMax < 10 ||
-        s.preferredCurrencies.length > 0 ||
-        hasRangeFilter(s.currencyRange)
-      );
-    case 'social_patterns':
-      return (
-        s.dogFrictionMin > 1 ||
-        s.dogFrictionMax < 10 ||
-        s.humanFrictionMin > 1 ||
-        s.humanFrictionMax < 10 ||
-        s.excludedDogPatterns.length > 0 ||
-        s.excludedHumanPatterns.length > 0 ||
-        hasSubCap(s.maxDogPattern) ||
-        hasSubCap(s.maxHumanPattern)
-      );
-    case 'stress_patterns':
-      return (
-        s.neuroMin > 1 ||
-        s.neuroMax < 10 ||
-        s.excludedNeuroPatterns.length > 0 ||
-        hasSubCap(s.maxNeuroPattern)
-      );
-    case 'instinct':
-      return s.includedInstincts.length > 0 || hasRangeFilter(s.instinctRange);
-    case 'style':
-      return (
-        s.agilityMin > 1 ||
-        s.agilityMax < 10 ||
-        s.agilityStyles.length > 0 ||
-        hasRangeFilter(s.agilityStyleRange)
-      );
     case 'workload':
       return s.workloadMin > 1 || s.workloadMax < 10;
-    case 'temperament':
-      return (
-        s.domMin > 1 ||
-        s.domMax < 10 ||
-        s.protMin > 1 ||
-        s.protMax < 10 ||
-        s.vocalMin > 1 ||
-        s.vocalMax < 10
-      );
+    case 'instinct':
+      return hasRangeFilter(s.instinctRange);
     case 'ability':
       return (
         s.iqMin > 1 ||
@@ -334,6 +275,35 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
         s.companionMin > 1 ||
         s.companionMax < 10
       );
+    case 'temperament':
+      return (
+        s.domMin > 1 ||
+        s.domMax < 10 ||
+        s.protMin > 1 ||
+        s.protMax < 10 ||
+        s.vocalMin > 1 ||
+        s.vocalMax < 10
+      );
+    case 'style':
+      return s.agilityMin > 1 || s.agilityMax < 10 || hasRangeFilter(s.agilityStyleRange);
+    case 'stress_patterns':
+      return s.neuroMin > 1 || s.neuroMax < 10 || hasRangeFilter(s.neuroRange);
+    case 'social_patterns':
+      return (
+        s.dogFrictionMin > 1 ||
+        s.dogFrictionMax < 10 ||
+        s.humanFrictionMin > 1 ||
+        s.humanFrictionMax < 10 ||
+        hasRangeFilter(s.dogPatternRange) ||
+        hasRangeFilter(s.humanPatternRange)
+      );
+    case 'risks':
+      return (
+        hasRangeFilter(s.riskRange) ||
+        s.workMin > 1 ||
+        s.workMax < 10 ||
+        hasRangeFilter(s.currencyRange)
+      );
   }
 }
 
@@ -341,132 +311,62 @@ function toggleArrayItem<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
-/**
- * Excludes the top 30% most intense dogs still remaining on the list for a given trait.
- * Keeps at least 3 candidates intact so sequential exclusions don't wipe the list to zero.
- */
-function excludeTopPercent(
-  pool: DogIntelligenceProfile[],
-  getScore: (p: DogIntelligenceProfile) => number,
-  ratio = 0.3
-): DogIntelligenceProfile[] {
-  if (pool.length <= 3) return pool;
-  const dropCount = Math.max(1, Math.floor(pool.length * ratio));
-  const ranked = [...pool].sort((a, b) => getScore(b) - getScore(a) || b.rank - a.rank);
-  const dropped = new Set(ranked.slice(0, dropCount).map((p) => p.slug));
-  return pool.filter((p) => !dropped.has(p.slug));
+function matchesRangeMap<K extends string>(
+  scores: Record<K, number>,
+  ranges: RangeMap<K>
+): boolean {
+  for (const [k, range] of Object.entries(ranges) as [K, [number, number] | undefined][]) {
+    if (!range) continue;
+    const [lo, hi] = range;
+    if (lo <= 1 && hi >= 10) continue;
+    const val = scores[k] ?? 0;
+    if (val < lo || val > hi) return false;
+  }
+  return true;
 }
 
 function filterWalkthrough(
   profiles: DogIntelligenceProfile[],
   s: WalkthroughState
 ): DogIntelligenceProfile[] {
-  // Phase 1: Categorical inclusions
-  let pool = profiles.filter((p) => {
-    if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
-    if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
-    if (s.includedInstincts.length > 0) {
-      const hasAll = s.includedInstincts.every(
-        (inst) =>
-          p.instinctSegments.some((seg) => seg.key === inst && seg.weight >= 0.08) ||
-          (p.instinctScores[inst] ?? 0) >= 7
-      );
-      if (!hasAll) return false;
-    }
-    if (s.agilityStyles.length > 0) {
-      const hasAll = s.agilityStyles.every(
-        (style) =>
-          p.agilitySegments.some((seg) => seg.key === style && seg.weight >= 0.08) ||
-          (p.agilityScores[style] ?? 0) >= 6.8
-      );
-      if (!hasAll) return false;
-    }
-    if (s.preferredCurrencies.length > 0) {
-      const matchesCurr = s.preferredCurrencies.some(
-        (curr) =>
-          p.currencySegments.some((seg) => seg.key === curr && seg.weight >= 0.22) ||
-          (p.currencyScores[curr] ?? 0) >= 7.5
-      );
-      if (!matchesCurr) return false;
-    }
-    return true;
-  });
+  return profiles
+    .filter((p) => {
+      if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
+      if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
+      if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
+      if (p.scores.soc_dog < s.dogFrictionMin || p.scores.soc_dog > s.dogFrictionMax) return false;
+      if (p.scores.soc_human < s.humanFrictionMin || p.scores.soc_human > s.humanFrictionMax)
+        return false;
+      if (p.scores.vocal < s.vocalMin || p.scores.vocal > s.vocalMax) return false;
+      if (p.scores.neuro < s.neuroMin || p.scores.neuro > s.neuroMax) return false;
+      if (
+        p.instinctScores.companion < s.companionMin ||
+        p.instinctScores.companion > s.companionMax
+      )
+        return false;
+      if (p.scores.agil < s.agilityMin || p.scores.agil > s.agilityMax) return false;
+      if (p.scores.iq < s.iqMin || p.scores.iq > s.iqMax) return false;
+      if (p.scores.work < s.workMin || p.scores.work > s.workMax) return false;
+      if (p.scores.adapt < s.learnMin || p.scores.adapt > s.learnMax) return false;
+      if (p.scores.dom < s.domMin || p.scores.dom > s.domMax) return false;
+      if (p.scores.prot < s.protMin || p.scores.prot > s.protMax) return false;
+      if (!matchesRangeMap(p.neuroScores, s.neuroRange)) return false;
+      if (!matchesRangeMap(p.socialScores, s.dogPatternRange)) return false;
+      if (!matchesRangeMap(p.humanSocialScores, s.humanPatternRange)) return false;
+      if (!matchesRangeMap(p.riskScores, s.riskRange)) return false;
+      if (!matchesRangeMap(p.agilityScores, s.agilityStyleRange)) return false;
+      if (!matchesRangeMap(p.instinctScores, s.instinctRange)) return false;
+      if (!matchesRangeMap(p.currencyScores, s.currencyRange)) return false;
+      return true;
+    })
+    .sort((a, b) => a.rank - b.rank);
+}
 
-  // Phase 2: Two-way slider brackets (narrow in either direction before relative trims)
-  pool = pool.filter((p) => {
-    if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
-    if (p.scores.soc_dog < s.dogFrictionMin || p.scores.soc_dog > s.dogFrictionMax) return false;
-    if (p.scores.soc_human < s.humanFrictionMin || p.scores.soc_human > s.humanFrictionMax)
-      return false;
-    if (p.scores.vocal < s.vocalMin || p.scores.vocal > s.vocalMax) return false;
-    if (p.scores.neuro < s.neuroMin || p.scores.neuro > s.neuroMax) return false;
-    if (p.instinctScores.companion < s.companionMin || p.instinctScores.companion > s.companionMax)
-      return false;
-    if (p.scores.agil < s.agilityMin || p.scores.agil > s.agilityMax) return false;
-    if (p.scores.iq < s.iqMin || p.scores.iq > s.iqMax) return false;
-    if (p.scores.work < s.workMin || p.scores.work > s.workMax) return false;
-    if (p.scores.adapt < s.learnMin || p.scores.adapt > s.learnMax) return false;
-    if (p.scores.dom < s.domMin || p.scores.dom > s.domMax) return false;
-    if (p.scores.prot < s.protMin || p.scores.prot > s.protMax) return false;
-    for (const [k, cap] of Object.entries(s.maxNeuroPattern)) {
-      if (cap !== undefined && cap < 10 && (p.neuroScores[k as NeuroPattern] ?? 0) > cap) {
-        return false;
-      }
-    }
-    for (const [k, cap] of Object.entries(s.maxDogPattern)) {
-      if (cap !== undefined && cap < 10 && (p.socialScores[k as SocialPattern] ?? 0) > cap) {
-        return false;
-      }
-    }
-    for (const [k, cap] of Object.entries(s.maxHumanPattern)) {
-      if (cap !== undefined && cap < 10 && (p.humanSocialScores[k as HumanSocialPattern] ?? 0) > cap) {
-        return false;
-      }
-    }
-    for (const [k, cap] of Object.entries(s.maxRiskPattern)) {
-      if (cap !== undefined && cap < 10 && (p.riskScores[k as RiskFactor] ?? 0) > cap) {
-        return false;
-      }
-    }
-    for (const [k, range] of Object.entries(s.agilityStyleRange)) {
-      if (!range) continue;
-      const [lo, hi] = range;
-      if (lo <= 1 && hi >= 10) continue;
-      const val = p.agilityScores[k as AgilityPattern] ?? 0;
-      if (val < lo || val > hi) return false;
-    }
-    for (const [k, range] of Object.entries(s.instinctRange)) {
-      if (!range) continue;
-      const [lo, hi] = range;
-      if (lo <= 1 && hi >= 10) continue;
-      const val = p.instinctScores[k as InstinctSubtype] ?? 0;
-      if (val < lo || val > hi) return false;
-    }
-    for (const [k, range] of Object.entries(s.currencyRange)) {
-      if (!range) continue;
-      const [lo, hi] = range;
-      if (lo <= 1 && hi >= 10) continue;
-      const val = p.currencyScores[k as TrainingCurrency] ?? 0;
-      if (val < lo || val > hi) return false;
-    }
-    return true;
-  });
-
-  // Phase 3: Relative top-30% trims in step order (8 neuroticism → 9 social frictions → 10 risks)
-  for (const pat of s.excludedNeuroPatterns) {
-    pool = excludeTopPercent(pool, (p) => p.neuroScores[pat] ?? 0);
-  }
-  for (const pat of s.excludedDogPatterns) {
-    pool = excludeTopPercent(pool, (p) => p.socialScores[pat] ?? 0);
-  }
-  for (const pat of s.excludedHumanPatterns) {
-    pool = excludeTopPercent(pool, (p) => p.humanSocialScores[pat] ?? 0);
-  }
-  for (const r of s.excludedRisks) {
-    pool = excludeTopPercent(pool, (p) => p.riskScores[r] ?? 0);
-  }
-
-  return pool.sort((a, b) => a.rank - b.rank);
+function omitKey<K extends string, V>(map: Partial<Record<K, V>>, key: K): Partial<Record<K, V>> {
+  if (!(key in map)) return map;
+  const copy = { ...map };
+  delete copy[key];
+  return copy;
 }
 
 export default function BreedWalkthroughPage() {
@@ -514,12 +414,7 @@ export default function BreedWalkthroughPage() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [singleMatchOpen]);
 
-  // Pool of breeds matching everything EXCEPT the currently active step (for live histograms).
   const currentStep = STEPS[stepIdx];
-  const stepPool = useMemo(
-    () => filterWalkthrough(dogIntelligenceProfiles, resetStepState(currentStep.id, state)),
-    [currentStep.id, state]
-  );
 
   const rescueSuggestion: RescueSuggestion | null = useMemo(() => {
     if (filtered.length > 0) return null;
@@ -558,50 +453,12 @@ export default function BreedWalkthroughPage() {
     return `/intelligence?${params.toString()}`;
   }, [filtered, totalCount, pinnedSlugs]);
 
-  const workloadPool = useMemo(() => stepPool.map((p) => p.scores.workload), [stepPool]);
-  const dogFrictionPool = useMemo(() => stepPool.map((p) => p.scores.soc_dog), [stepPool]);
-  const humanFrictionPool = useMemo(() => stepPool.map((p) => p.scores.soc_human), [stepPool]);
-  const vocalPool = useMemo(() => stepPool.map((p) => p.scores.vocal), [stepPool]);
-  const neuroPool = useMemo(() => stepPool.map((p) => p.scores.neuro), [stepPool]);
-  const companionPool = useMemo(() => stepPool.map((p) => p.instinctScores.companion), [stepPool]);
-  const agilityPool = useMemo(() => stepPool.map((p) => p.scores.agil), [stepPool]);
-  const iqPool = useMemo(() => stepPool.map((p) => p.scores.iq), [stepPool]);
-  const workPool = useMemo(() => stepPool.map((p) => p.scores.work), [stepPool]);
-  const learnPool = useMemo(() => stepPool.map((p) => p.scores.adapt), [stepPool]);
-  const domPool = useMemo(() => stepPool.map((p) => p.scores.dom), [stepPool]);
-  const protPool = useMemo(() => stepPool.map((p) => p.scores.prot), [stepPool]);
-
-  // Sub-pattern pools adapt live to each primary slider sitting above them
-  const agilitySubPool = useMemo(
-    () =>
-      stepPool.filter((p) => p.scores.agil >= state.agilityMin && p.scores.agil <= state.agilityMax),
-    [stepPool, state.agilityMin, state.agilityMax]
-  );
-  const currencySubPool = useMemo(
-    () =>
-      stepPool.filter((p) => p.scores.work >= state.workMin && p.scores.work <= state.workMax),
-    [stepPool, state.workMin, state.workMax]
-  );
-  const neuroSubPool = useMemo(
-    () => stepPool.filter((p) => p.scores.neuro >= state.neuroMin && p.scores.neuro <= state.neuroMax),
-    [stepPool, state.neuroMin, state.neuroMax]
-  );
-  const dogSubPool = useMemo(
-    () =>
-      stepPool.filter(
-        (p) => p.scores.soc_dog >= state.dogFrictionMin && p.scores.soc_dog <= state.dogFrictionMax
-      ),
-    [stepPool, state.dogFrictionMin, state.dogFrictionMax]
-  );
-  const humanSubPool = useMemo(
-    () =>
-      stepPool.filter(
-        (p) =>
-          p.scores.soc_human >= state.humanFrictionMin &&
-          p.scores.soc_human <= state.humanFrictionMax
-      ),
-    [stepPool, state.humanFrictionMin, state.humanFrictionMax]
-  );
+  // Helper: evaluate candidate pool with ALL active filters EXCEPT a specific slider's own bounds,
+  // so sibling sliders on the same card update each other's histograms live.
+  const valuesFor = <T,>(
+    relaxedPatch: Partial<WalkthroughState>,
+    extract: (p: DogIntelligenceProfile) => T
+  ): T[] => filterWalkthrough(dogIntelligenceProfiles, { ...state, ...relaxedPatch }).map(extract);
 
   return (
     <>
@@ -741,38 +598,460 @@ export default function BreedWalkthroughPage() {
                   </div>
                 )}
 
-                {currentStep.id === 'risks' && (
+                {currentStep.id === 'workload' && (
+                  <WalkthroughHistogramSlider
+                    mode="range"
+                    values={valuesFor({ workloadMin: 1, workloadMax: 10 }, (p) => p.scores.workload)}
+                    min={1}
+                    max={10}
+                    step={0.5}
+                    lowValue={state.workloadMin}
+                    highValue={state.workloadMax}
+                    onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
+                    onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
+                    labelPrefix="Daily exercise & workload"
+                    formatLabel={(v) => `${v.toFixed(1)}`}
+                    ariaLabel="Daily exercise & workload range"
+                    presets={WORKLOAD_PRESETS}
+                    accentColor={DIM_COLOR.workload}
+                  />
+                )}
+
+                {currentStep.id === 'instinct' && (
                   <div className="wt-stack">
-                    <p className="wt-group-label">Risk watchouts</p>
-                    <div className="wt-sub-slider-grid">
-                      {RISK_FACTOR_META.map((meta) => (
+                    {UNIQUE_INSTINCTS.map((meta) => {
+                      const [lo, hi] = state.instinctRange[meta.key] ?? [1, 10];
+                      return (
                         <WalkthroughHistogramSlider
                           key={meta.key}
                           compact
-                          mode="max"
-                          bins={12}
-                          values={stepPool.map((p) => p.riskScores[meta.key] ?? 0)}
+                          mode="range"
+                          values={valuesFor(
+                            { instinctRange: omitKey(state.instinctRange, meta.key) },
+                            (p) => p.instinctScores[meta.key] ?? 0
+                          )}
                           min={1}
                           max={10}
                           step={0.5}
-                          value={state.maxRiskPattern[meta.key] ?? 10}
-                          onChange={(v) =>
+                          lowValue={lo}
+                          highValue={hi}
+                          onLowChange={(v) =>
                             setState((p) => ({
                               ...p,
-                              maxRiskPattern: { ...p.maxRiskPattern, [meta.key]: v },
+                              instinctRange: { ...p.instinctRange, [meta.key]: [v, hi] },
+                            }))
+                          }
+                          onHighChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              instinctRange: { ...p.instinctRange, [meta.key]: [lo, v] },
                             }))
                           }
                           labelPrefix={meta.label}
-                          formatLabel={(v) => (v >= 10 ? 'Any' : `≤ ${v.toFixed(1)}`)}
-                          ariaLabel={`Max ${meta.label}`}
+                          formatLabel={(v) => `${v.toFixed(1)}`}
+                          ariaLabel={`${meta.label} range`}
                           accentColor={meta.hue}
+                          description={meta.description}
                         />
-                      ))}
+                      );
+                    })}
+                  </div>
+                )}
+
+                {currentStep.id === 'ability' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ iqMin: 1, iqMax: 10 }, (p) => p.scores.iq)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.iqMin}
+                      highValue={state.iqMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, iqMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, iqMax: v }))}
+                      labelPrefix="Overall IQ"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Overall IQ range"
+                      accentColor={DIM_COLOR.iq}
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ learnMin: 1, learnMax: 10 }, (p) => p.scores.adapt)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.learnMin}
+                      highValue={state.learnMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, learnMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, learnMax: v }))}
+                      labelPrefix="Self-learning"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Self-learning range"
+                      accentColor={DIM_COLOR.adapt}
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor(
+                        { companionMin: 1, companionMax: 10 },
+                        (p) => p.instinctScores.companion
+                      )}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.companionMin}
+                      highValue={state.companionMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, companionMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, companionMax: v }))}
+                      labelPrefix="Companion focus"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Companion focus range"
+                      accentColor={COMPANION_COLOR}
+                    />
+                  </div>
+                )}
+
+                {currentStep.id === 'temperament' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ domMin: 1, domMax: 10 }, (p) => p.scores.dom)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.domMin}
+                      highValue={state.domMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, domMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, domMax: v }))}
+                      labelPrefix="Dominance / assertiveness"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Dominance range"
+                      accentColor={DIM_COLOR.dom}
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ protMin: 1, protMax: 10 }, (p) => p.scores.prot)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.protMin}
+                      highValue={state.protMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, protMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, protMax: v }))}
+                      labelPrefix="Protectiveness / guarding"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Protectiveness range"
+                      accentColor={DIM_COLOR.prot}
+                    />
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ vocalMin: 1, vocalMax: 10 }, (p) => p.scores.vocal)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.vocalMin}
+                      highValue={state.vocalMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, vocalMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, vocalMax: v }))}
+                      labelPrefix="Barking / vocal output"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Barking / vocal output range"
+                      accentColor={DIM_COLOR.vocal}
+                    />
+                  </div>
+                )}
+
+                {currentStep.id === 'style' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ agilityMin: 1, agilityMax: 10 }, (p) => p.scores.agil)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.agilityMin}
+                      highValue={state.agilityMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
+                      labelPrefix="Agility & coordination"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Agility & coordination range"
+                      accentColor={DIM_COLOR.agil}
+                    />
+                    {AGILITY_PATTERN_META.map((meta) => {
+                      const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
+                      return (
+                        <WalkthroughHistogramSlider
+                          key={meta.key}
+                          compact
+                          mode="range"
+                          values={valuesFor(
+                            { agilityStyleRange: omitKey(state.agilityStyleRange, meta.key) },
+                            (p) => p.agilityScores[meta.key] ?? 0
+                          )}
+                          min={1}
+                          max={10}
+                          step={0.5}
+                          lowValue={lo}
+                          highValue={hi}
+                          onLowChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              agilityStyleRange: {
+                                ...p.agilityStyleRange,
+                                [meta.key]: [v, hi],
+                              },
+                            }))
+                          }
+                          onHighChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              agilityStyleRange: {
+                                ...p.agilityStyleRange,
+                                [meta.key]: [lo, v],
+                              },
+                            }))
+                          }
+                          labelPrefix={meta.label}
+                          formatLabel={(v) => `${v.toFixed(1)}`}
+                          ariaLabel={`${meta.label} range`}
+                          accentColor={meta.hue}
+                          description={meta.description}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+
+                {currentStep.id === 'stress_patterns' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ neuroMin: 1, neuroMax: 10 }, (p) => p.scores.neuro)}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.neuroMin}
+                      highValue={state.neuroMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, neuroMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, neuroMax: v }))}
+                      labelPrefix="Neuroticism / sensitivity"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Neuroticism / sensitivity range"
+                      accentColor={DIM_COLOR.neuro}
+                    />
+                    <div className="wt-sub-slider-grid">
+                      {NEURO_PATTERN_META.map((meta) => {
+                        const [lo, hi] = state.neuroRange[meta.key] ?? [1, 10];
+                        return (
+                          <WalkthroughHistogramSlider
+                            key={meta.key}
+                            compact
+                            mode="range"
+                            values={valuesFor(
+                              { neuroRange: omitKey(state.neuroRange, meta.key) },
+                              (p) => p.neuroScores[meta.key] ?? 0
+                            )}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            lowValue={lo}
+                            highValue={hi}
+                            onLowChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                neuroRange: { ...p.neuroRange, [meta.key]: [v, hi] },
+                              }))
+                            }
+                            onHighChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                neuroRange: { ...p.neuroRange, [meta.key]: [lo, v] },
+                              }))
+                            }
+                            labelPrefix={meta.label}
+                            formatLabel={(v) => `${v.toFixed(1)}`}
+                            ariaLabel={`${meta.label} range`}
+                            accentColor={meta.hue}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {currentStep.id === 'social_patterns' && (
+                  <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor(
+                        { dogFrictionMin: 1, dogFrictionMax: 10 },
+                        (p) => p.scores.soc_dog
+                      )}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.dogFrictionMin}
+                      highValue={state.dogFrictionMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, dogFrictionMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, dogFrictionMax: v }))}
+                      labelPrefix="Dog-to-dog friction"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Dog-to-dog friction range"
+                      accentColor={DIM_COLOR.soc_dog}
+                    />
+                    <div className="wt-sub-slider-grid">
+                      {DOG_FRICTION_PATTERNS.map((meta) => {
+                        const [lo, hi] = state.dogPatternRange[meta.key] ?? [1, 10];
+                        return (
+                          <WalkthroughHistogramSlider
+                            key={meta.key}
+                            compact
+                            mode="range"
+                            values={valuesFor(
+                              { dogPatternRange: omitKey(state.dogPatternRange, meta.key) },
+                              (p) => p.socialScores[meta.key] ?? 0
+                            )}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            lowValue={lo}
+                            highValue={hi}
+                            onLowChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                dogPatternRange: {
+                                  ...p.dogPatternRange,
+                                  [meta.key]: [v, hi],
+                                },
+                              }))
+                            }
+                            onHighChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                dogPatternRange: {
+                                  ...p.dogPatternRange,
+                                  [meta.key]: [lo, v],
+                                },
+                              }))
+                            }
+                            labelPrefix={meta.label}
+                            formatLabel={(v) => `${v.toFixed(1)}`}
+                            ariaLabel={`${meta.label} range`}
+                            accentColor={meta.hue}
+                          />
+                        );
+                      })}
                     </div>
 
                     <WalkthroughHistogramSlider
                       mode="range"
-                      values={workPool}
+                      values={valuesFor(
+                        { humanFrictionMin: 1, humanFrictionMax: 10 },
+                        (p) => p.scores.soc_human
+                      )}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.humanFrictionMin}
+                      highValue={state.humanFrictionMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, humanFrictionMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, humanFrictionMax: v }))}
+                      labelPrefix="Human/visitor friction"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Human/visitor friction range"
+                      accentColor={DIM_COLOR.soc_human}
+                    />
+                    <div className="wt-sub-slider-grid">
+                      {HUMAN_FRICTION_PATTERNS.map((meta) => {
+                        const [lo, hi] = state.humanPatternRange[meta.key] ?? [1, 10];
+                        return (
+                          <WalkthroughHistogramSlider
+                            key={meta.key}
+                            compact
+                            mode="range"
+                            values={valuesFor(
+                              { humanPatternRange: omitKey(state.humanPatternRange, meta.key) },
+                              (p) => p.humanSocialScores[meta.key] ?? 0
+                            )}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            lowValue={lo}
+                            highValue={hi}
+                            onLowChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                humanPatternRange: {
+                                  ...p.humanPatternRange,
+                                  [meta.key]: [v, hi],
+                                },
+                              }))
+                            }
+                            onHighChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                humanPatternRange: {
+                                  ...p.humanPatternRange,
+                                  [meta.key]: [lo, v],
+                                },
+                              }))
+                            }
+                            labelPrefix={meta.label}
+                            formatLabel={(v) => `${v.toFixed(1)}`}
+                            ariaLabel={`${meta.label} range`}
+                            accentColor={meta.hue}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {currentStep.id === 'risks' && (
+                  <div className="wt-stack">
+                    <p className="wt-group-label">Risk watchouts</p>
+                    <div className="wt-sub-slider-grid">
+                      {RISK_FACTOR_META.map((meta) => {
+                        const [lo, hi] = state.riskRange[meta.key] ?? [1, 10];
+                        return (
+                          <WalkthroughHistogramSlider
+                            key={meta.key}
+                            compact
+                            mode="range"
+                            values={valuesFor(
+                              { riskRange: omitKey(state.riskRange, meta.key) },
+                              (p) => p.riskScores[meta.key] ?? 0
+                            )}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            lowValue={lo}
+                            highValue={hi}
+                            onLowChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                riskRange: { ...p.riskRange, [meta.key]: [v, hi] },
+                              }))
+                            }
+                            onHighChange={(v) =>
+                              setState((p) => ({
+                                ...p,
+                                riskRange: { ...p.riskRange, [meta.key]: [lo, v] },
+                              }))
+                            }
+                            labelPrefix={meta.label}
+                            formatLabel={(v) => `${v.toFixed(1)}`}
+                            ariaLabel={`${meta.label} range`}
+                            accentColor={meta.hue}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={valuesFor({ workMin: 1, workMax: 10 }, (p) => p.scores.work)}
                       min={1}
                       max={10}
                       step={0.5}
@@ -795,8 +1074,10 @@ export default function BreedWalkthroughPage() {
                             key={meta.key}
                             compact
                             mode="range"
-                            bins={14}
-                            values={currencySubPool.map((p) => p.currencyScores[meta.key] ?? 0)}
+                            values={valuesFor(
+                              { currencyRange: omitKey(state.currencyRange, meta.key) },
+                              (p) => p.currencyScores[meta.key] ?? 0
+                            )}
                             min={1}
                             max={10}
                             step={0.5}
@@ -829,364 +1110,6 @@ export default function BreedWalkthroughPage() {
                         );
                       })}
                     </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'social_patterns' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={dogFrictionPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.dogFrictionMin}
-                      highValue={state.dogFrictionMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, dogFrictionMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, dogFrictionMax: v }))}
-                      labelPrefix="Dog-to-dog friction"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Dog-to-dog friction range"
-                      accentColor={DIM_COLOR.soc_dog}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {SOCIAL_PATTERN_META.filter((m) => m.key !== 'soft_tolerance').map((meta) => (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="max"
-                          bins={12}
-                          values={dogSubPool.map((p) => p.socialScores[meta.key] ?? 0)}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          value={state.maxDogPattern[meta.key] ?? 10}
-                          onChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              maxDogPattern: { ...p.maxDogPattern, [meta.key]: v },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => (v >= 10 ? 'Any' : `≤ ${v.toFixed(1)}`)}
-                          ariaLabel={`Max ${meta.label}`}
-                          accentColor={meta.hue}
-                        />
-                      ))}
-                    </div>
-
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={humanFrictionPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.humanFrictionMin}
-                      highValue={state.humanFrictionMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, humanFrictionMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, humanFrictionMax: v }))}
-                      labelPrefix="Human/visitor friction"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Human/visitor friction range"
-                      accentColor={DIM_COLOR.soc_human}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {HUMAN_SOCIAL_PATTERN_META.filter(
-                        (m) => m.key !== 'soft_handler_openness'
-                      ).map((meta) => (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="max"
-                          bins={12}
-                          values={humanSubPool.map((p) => p.humanSocialScores[meta.key] ?? 0)}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          value={state.maxHumanPattern[meta.key] ?? 10}
-                          onChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              maxHumanPattern: { ...p.maxHumanPattern, [meta.key]: v },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => (v >= 10 ? 'Any' : `≤ ${v.toFixed(1)}`)}
-                          ariaLabel={`Max ${meta.label}`}
-                          accentColor={meta.hue}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'stress_patterns' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={neuroPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.neuroMin}
-                      highValue={state.neuroMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, neuroMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, neuroMax: v }))}
-                      labelPrefix="Neuroticism / sensitivity"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Neuroticism / sensitivity range"
-                      accentColor={DIM_COLOR.neuro}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {NEURO_PATTERN_META.map((meta) => (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="max"
-                          bins={12}
-                          values={neuroSubPool.map((p) => p.neuroScores[meta.key] ?? 0)}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          value={state.maxNeuroPattern[meta.key] ?? 10}
-                          onChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              maxNeuroPattern: { ...p.maxNeuroPattern, [meta.key]: v },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => (v >= 10 ? 'Any' : `≤ ${v.toFixed(1)}`)}
-                          ariaLabel={`Max ${meta.label}`}
-                          accentColor={meta.hue}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'instinct' && (
-                  <div className="wt-stack">
-                    {INSTINCT_SUBTYPE_META.filter(
-                      (meta) => meta.key !== 'guard' && meta.key !== 'companion'
-                    ).map((meta) => {
-                      const [lo, hi] = state.instinctRange[meta.key] ?? [1, 10];
-                      return (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="range"
-                          bins={14}
-                          values={stepPool.map((p) => p.instinctScores[meta.key] ?? 0)}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          lowValue={lo}
-                          highValue={hi}
-                          onLowChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              instinctRange: {
-                                ...p.instinctRange,
-                                [meta.key]: [v, hi],
-                              },
-                            }))
-                          }
-                          onHighChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              instinctRange: {
-                                ...p.instinctRange,
-                                [meta.key]: [lo, v],
-                              },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => `${v.toFixed(1)}`}
-                          ariaLabel={`${meta.label} range`}
-                          accentColor={meta.hue}
-                          description={meta.description}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {currentStep.id === 'style' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={agilityPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.agilityMin}
-                      highValue={state.agilityMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
-                      labelPrefix="Agility & coordination"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Agility & coordination range"
-                      accentColor={DIM_COLOR.agil}
-                    />
-                    {AGILITY_PATTERN_META.map((meta) => {
-                      const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
-                      return (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="range"
-                          bins={14}
-                          values={agilitySubPool.map((p) => p.agilityScores[meta.key] ?? 0)}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          lowValue={lo}
-                          highValue={hi}
-                          onLowChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              agilityStyleRange: {
-                                ...p.agilityStyleRange,
-                                [meta.key]: [v, hi],
-                              },
-                            }))
-                          }
-                          onHighChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              agilityStyleRange: {
-                                ...p.agilityStyleRange,
-                                [meta.key]: [lo, v],
-                              },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => `${v.toFixed(1)}`}
-                          ariaLabel={`${meta.label} range`}
-                          accentColor={meta.hue}
-                          description={meta.description}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {currentStep.id === 'workload' && (
-                  <WalkthroughHistogramSlider
-                    mode="range"
-                    values={workloadPool}
-                    min={1}
-                    max={10}
-                    step={0.5}
-                    lowValue={state.workloadMin}
-                    highValue={state.workloadMax}
-                    onLowChange={(v) => setState((p) => ({ ...p, workloadMin: v }))}
-                    onHighChange={(v) => setState((p) => ({ ...p, workloadMax: v }))}
-                    formatLabel={(v) => `${v.toFixed(1)}/10`}
-                    ariaLabel="Daily exercise & workload range"
-                    presets={WORKLOAD_PRESETS}
-                    accentColor={DIM_COLOR.workload}
-                  />
-                )}
-
-                {currentStep.id === 'temperament' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={domPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.domMin}
-                      highValue={state.domMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, domMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, domMax: v }))}
-                      labelPrefix="Dominance / assertiveness"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Dominance range"
-                      accentColor={DIM_COLOR.dom}
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={protPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.protMin}
-                      highValue={state.protMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, protMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, protMax: v }))}
-                      labelPrefix="Protectiveness / guarding"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Protectiveness range"
-                      accentColor="#D97272"
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={vocalPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.vocalMin}
-                      highValue={state.vocalMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, vocalMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, vocalMax: v }))}
-                      labelPrefix="Barking / vocal output"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Barking / vocal output range"
-                      accentColor={DIM_COLOR.vocal}
-                    />
-                  </div>
-                )}
-
-                {currentStep.id === 'ability' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={iqPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.iqMin}
-                      highValue={state.iqMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, iqMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, iqMax: v }))}
-                      labelPrefix="Overall IQ"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Overall IQ range"
-                      accentColor={DIM_COLOR.iq}
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={learnPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.learnMin}
-                      highValue={state.learnMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, learnMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, learnMax: v }))}
-                      labelPrefix="Self-learning"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Self-learning range"
-                      accentColor={DIM_COLOR.adapt}
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={companionPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.companionMin}
-                      highValue={state.companionMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, companionMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, companionMax: v }))}
-                      labelPrefix="Companion focus"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Companion focus range"
-                      accentColor="#E88AA8"
-                    />
                   </div>
                 )}
               </div>

@@ -16,6 +16,12 @@ const INSTINCT_HUE: Record<string, string> = Object.fromEntries(
   INSTINCT_SUBTYPE_META.map((m) => [m.key, m.hue])
 );
 
+const DIM_COLOR: Record<string, string> = Object.fromEntries(
+  INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d.color])
+);
+
+const COMPANION_HUE = INSTINCT_HUE.companion ?? '#E88AA8';
+
 const SIZE_HUE: Record<string, string> = Object.fromEntries(
   SIZE_CLASS_META.map((m) => [m.key, m.hue])
 );
@@ -52,6 +58,8 @@ const PODIUM_BAR_DIMS = [
   'adapt',
   'agil',
   'workload',
+  'dom',
+  'prot',
   'soc_dog',
   'soc_human',
   'vocal',
@@ -173,7 +181,7 @@ function TraitBarList({
           <i
             style={{
               width: `${profile.instinctScores.companion * 10}%`,
-              background: '#c26d8a',
+              background: COMPANION_HUE,
             }}
           />
         </span>
@@ -324,14 +332,24 @@ export default function WalkthroughStageBoard({
                   <div className="wt-mini-bar-row">
                     <span className="wt-mini-lbl">Work</span>
                     <span className="wt-mini-bar">
-                      <i style={{ width: `${p.scores.work * 10}%`, background: '#2d4a2d' }} />
+                      <i
+                        style={{
+                          width: `${p.scores.work * 10}%`,
+                          background: DIM_COLOR.work ?? '#D99A45',
+                        }}
+                      />
                     </span>
                     <span className="wt-mini-val">{p.scores.work.toFixed(1)}</span>
                   </div>
                   <div className="wt-mini-bar-row">
                     <span className="wt-mini-lbl">Workload</span>
                     <span className="wt-mini-bar">
-                      <i style={{ width: `${p.scores.workload * 10}%`, background: '#b8862d' }} />
+                      <i
+                        style={{
+                          width: `${p.scores.workload * 10}%`,
+                          background: DIM_COLOR.workload ?? '#4D8B8B',
+                        }}
+                      />
                     </span>
                     <span className="wt-mini-val">{p.scores.workload.toFixed(1)}</span>
                   </div>
@@ -341,7 +359,7 @@ export default function WalkthroughStageBoard({
                       <i
                         style={{
                           width: `${p.instinctScores.companion * 10}%`,
-                          background: '#c26d8a',
+                          background: COMPANION_HUE,
                         }}
                       />
                     </span>
