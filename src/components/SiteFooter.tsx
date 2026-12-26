@@ -36,8 +36,6 @@ export default function SiteFooter() {
         <Link to="/exam">Exam</Link>
         <Link to="/intelligence">Breed Analysis</Link>
         <Link to="/dog-personality">Dog Personality</Link>
-        <Link to="/breed-finder">Breed Finder</Link>
-        <Link to="/dog-selector">Dog Selector</Link>
       </nav>
       {socialLinks.length > 0 ? (
         <nav className="footer-links footer-social" aria-label="Social profiles">

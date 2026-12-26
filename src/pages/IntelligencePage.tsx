@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { guideHref } from '@shared/guideHref';
 import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
@@ -8,8 +8,19 @@ import { BreedDetailTipProvider } from './intelligence/BreedDetailTipRail';
 import SectionIcon from '../components/SectionIcon';
 import { dogIntelligenceProfiles } from '../data/dogIntelligence';
 import { buildSoftwareToolJsonLd } from '../data/siteConfig';
+import BreedWalkthroughPage from './BreedWalkthroughPage';
 
 export default function IntelligencePage() {
+  const [searchParams] = useSearchParams();
+  const showTable =
+    searchParams.get('view') === 'table' ||
+    searchParams.has('walkthrough') ||
+    searchParams.has('pin');
+
+  if (!showTable) {
+    return <BreedWalkthroughPage />;
+  }
+
   const breedCount = dogIntelligenceProfiles.length;
   return (
     <>
@@ -40,8 +51,8 @@ export default function IntelligencePage() {
             </div>
             <p className="intelligence-compact-lead">
               Compare {breedCount} purebred traits on a 1–10 scale — filter, exclude, rank, and pin 2–4 breeds to compare or forecast a mongrel mix.{' '}
-              <Link to="/breed-walkthrough" style={{ fontWeight: 700 }}>
-                Try the guided walkthrough →
+              <Link to="/intelligence" style={{ fontWeight: 700 }}>
+                ← Back to guided walkthrough
               </Link>
             </p>
           </div>

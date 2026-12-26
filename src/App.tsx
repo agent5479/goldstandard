@@ -9,8 +9,6 @@ import GuideModulePage from './pages/GuideModulePage';
 import ExamPage from './pages/ExamPage';
 import IntelligencePage from './pages/IntelligencePage';
 import DogPersonalityPage from './pages/dog-personality/DogPersonalityPage';
-import BreedFinderPage from './pages/breed-finder/BreedFinderPage';
-import DogSelectorPage from './pages/DogSelectorPage';
 import EquipmentPage from './pages/EquipmentPage';
 import ServiceHubPage from './pages/ServiceHubPage';
 import ServiceDetailPage, { LegacyServiceMovedPage } from './pages/ServiceDetailPage';
@@ -19,7 +17,6 @@ import AreaDetailPage from './pages/AreaDetailPage';
 import ProblemFinderPage from './pages/ProblemFinderPage';
 import DogBootCampPage from './pages/DogBootCampPage';
 import BreedDetailPage from './pages/BreedDetailPage';
-import BreedWalkthroughPage from './pages/BreedWalkthroughPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /** Redirect legacy .html URLs to their SPA routes, preserving the hash. */
@@ -42,11 +39,11 @@ export default function App() {
         <Route path="/guide/:moduleId" element={<GuideModulePage />} />
         <Route path="/exam" element={<ExamPage />} />
         <Route path="/intelligence" element={<IntelligencePage />} />
-        <Route path="/breed-walkthrough" element={<BreedWalkthroughPage />} />
+        <Route path="/breed-walkthrough" element={<Navigate to="/intelligence" replace />} />
         <Route path="/breeds/:slug" element={<BreedDetailPage />} />
         <Route path="/dog-personality" element={<DogPersonalityPage />} />
-        <Route path="/breed-finder" element={<BreedFinderPage />} />
-        <Route path="/dog-selector" element={<DogSelectorPage />} />
+        <Route path="/breed-finder" element={<Navigate to="/intelligence" replace />} />
+        <Route path="/dog-selector" element={<Navigate to="/intelligence" replace />} />
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/problem-finder" element={<ProblemFinderPage />} />
         <Route path="/services" element={<ServiceHubPage />} />
@@ -73,8 +70,8 @@ export default function App() {
         <Route path="/exam.html" element={<LegacyRedirect to="/exam" />} />
         <Route path="/intelligence.html" element={<LegacyRedirect to="/intelligence" />} />
         <Route path="/dog-personality.html" element={<LegacyRedirect to="/dog-personality" />} />
-        <Route path="/breed-finder.html" element={<LegacyRedirect to="/breed-finder" />} />
-        <Route path="/dog-selector.html" element={<LegacyRedirect to="/dog-selector" />} />
+        <Route path="/breed-finder.html" element={<LegacyRedirect to="/intelligence" />} />
+        <Route path="/dog-selector.html" element={<LegacyRedirect to="/intelligence" />} />
         <Route path="/equipment.html" element={<LegacyRedirect to="/equipment" />} />
 
         <Route path="*" element={<NotFoundPage />} />

@@ -22,6 +22,7 @@ import {
   type TrainingCurrency,
 } from '../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../data/breedSizeGrades';
+import { buildSoftwareToolJsonLd } from '../data/siteConfig';
 import {
   getInstinctFilterIcon,
   getSizeFilterIcon,
@@ -371,14 +372,14 @@ export default function BreedWalkthroughPage() {
 
   const handoffHref = useMemo(() => {
     const params = new URLSearchParams();
+    params.set('view', 'table');
     if (filtered.length < totalCount) {
       params.set('walkthrough', filtered.map((p) => p.slug).join(','));
     }
     if (pinnedSlugs.length > 0) {
       params.set('pin', pinnedSlugs.join(','));
     }
-    const qs = params.toString();
-    return qs ? `/intelligence?${qs}` : '/intelligence';
+    return `/intelligence?${params.toString()}`;
   }, [filtered, totalCount, pinnedSlugs]);
 
   const workloadPool = useMemo(() => stepPool.map((p) => p.scores.workload), [stepPool]);
@@ -397,17 +398,24 @@ export default function BreedWalkthroughPage() {
   return (
     <>
       <Seo
-        title="Guided Breed Walkthrough | Gold Standard Dog Training"
-        description="Start with categorical preferences and top-30% behaviour trims, then fine-tune with live histogram sliders while watching all 192 NZ breeds narrow into your shortlist."
-        path="/breed-walkthrough"
+        title="Breed Analysis & Guided Walkthrough | Gold Standard Dog Training"
+        description={`Walk through ${totalCount} dog breeds with live histogram sliders and real breed photos — or skip straight to the full comparison table.`}
+        path="/intelligence"
         bodyClass="page-breed-walkthrough"
+        iconSet="breedanalysis"
+        pageJsonLd={buildSoftwareToolJsonLd({
+          path: '/intelligence',
+          title: 'Breed Analysis & Guided Walkthrough | Gold Standard Dog Training',
+          description: `Compare ${totalCount} dog breeds via a guided walkthrough or full sortable comparison table across IQ, workload, agility, instincts, social friction, and risk watchouts.`,
+          applicationName: 'Gold Standard Breed Analysis',
+        })}
       />
-      <SiteHeader pageTitle="Breed walkthrough" />
+      <SiteHeader pageTitle="Breed analysis" />
 
-      <main className="section-inner wt-shell wt-shell--wide">
+      <main id="breed-rankings" className="section-inner wt-shell wt-shell--wide">
         <div className="wt-top-bar">
-          <Link to={handoffHref} className="wt-back-link">
-            ← Full Breed Analysis table
+          <Link to="/intelligence?view=table" className="wt-back-link">
+            Skip to the full table →
           </Link>
           <span className="wt-count-badge">
             <strong key={filtered.length} className="wt-count-num">

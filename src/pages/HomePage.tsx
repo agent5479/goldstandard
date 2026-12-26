@@ -91,7 +91,7 @@ export default function HomePage() {
             <div className="home-intent-card">
               <strong>Choosing or evaluating a breed?</strong>
               <span>
-                <Link to="/intelligence">Breed Analysis</Link> · <Link to="/breed-finder">Breed Finder</Link> ·{' '}
+                <Link to="/intelligence">Breed Analysis</Link> · <Link to="/intelligence?view=table">Full Table</Link> ·{' '}
                 <Link to="/exam">Owner Exam</Link>
               </span>
             </div>
@@ -219,9 +219,9 @@ export default function HomePage() {
               <SectionIcon set="breedanalysis" size="card" className="resource-card-icon" />
               <strong className="resource-card-title">Breed Analysis</strong>
               <span className="resource-card-desc">
-                Compare breeds across intelligence and temperament, then explore probabilistic ranges for mixes.
+                Guided walkthrough with live breed photos &amp; filters to find your match — or skip straight to the full comparison table.
               </span>
-              <span className="resource-card-cta">Explore breeds →</span>
+              <span className="resource-card-cta">Find your breed →</span>
             </Link>
             <Link to="/problem-finder" className="resource-card">
               <SectionIcon set="problemfinder" size="card" className="resource-card-icon" />
@@ -238,24 +238,6 @@ export default function HomePage() {
                 A playful branching quiz — discover your temperament archetype and which breeds share your vibe.
               </span>
               <span className="resource-card-cta">Take the quiz →</span>
-            </Link>
-            <Link to="/breed-finder" className="resource-card">
-              <SectionIcon set="breedfinder" size="card" className="resource-card-icon" />
-              <strong className="resource-card-title">What Dog Should You Get?</strong>
-              <span className="resource-card-desc">
-                Help choosing the right breed — match your household, lifestyle, and expectations for maximum
-                compatibility, with ranked results and honest caveats.
-              </span>
-              <span className="resource-card-cta">Find your match →</span>
-            </Link>
-            <Link to="/dog-selector" className="resource-card">
-              <SectionIcon set="breedfinder" size="card" className="resource-card-icon" alt="Dog selector" />
-              <strong className="resource-card-title">Dog Selector</strong>
-              <span className="resource-card-desc">
-                Pick a working or family job, or a breed mix — likely outcomes, dice-roll gambits, and
-                nervous-system cultivation by age.
-              </span>
-              <span className="resource-card-cta">Open the selector →</span>
             </Link>
           </div>
         </div>
