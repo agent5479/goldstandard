@@ -6907,10 +6907,18 @@ body.page-intelligence {
 
 /* ── Reimagined Field-Guide Walkthrough Stage ── */
 
+.wt-top-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--light-text);
+  font-size: 0.82rem;
+}
+
 .wt-shell--wide {
   max-width: 1440px;
-  padding-top: 0.55rem;
-  padding-bottom: 1.5rem;
+  padding-top: 0.45rem;
+  padding-bottom: 0.75rem;
 }
 
 .wt-stage-grid {
@@ -6928,7 +6936,7 @@ body.page-intelligence {
 
   .wt-studio {
     position: sticky;
-    top: 4.5rem;
+    top: 0.65rem;
     margin-bottom: 0;
   }
 }
@@ -7487,7 +7495,7 @@ body.page-intelligence {
 }
 
 .wt-stage-scroll {
-  max-height: calc(100vh - 8.2rem);
+  max-height: calc(100vh - 4.1rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 0.25rem;

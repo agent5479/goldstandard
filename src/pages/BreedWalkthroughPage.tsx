@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
-import SiteHeader from '../components/SiteHeader';
-import SiteFooter from '../components/SiteFooter';
 import BreedPhoto from '../components/BreedPhoto';
 import {
   AGILITY_PATTERN_META,
@@ -620,13 +618,17 @@ export default function BreedWalkthroughPage() {
           applicationName: 'Gold Standard Breed Analysis',
         })}
       />
-      <SiteHeader pageTitle="Breed analysis" />
-
       <main id="breed-rankings" className="section-inner wt-shell wt-shell--wide">
         <div className="wt-top-bar">
-          <Link to="/intelligence?view=table" className="wt-back-link">
-            Skip to the full table →
-          </Link>
+          <span className="wt-top-links">
+            <Link to="/" className="wt-back-link">
+              ← Home
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/intelligence?view=table" className="wt-back-link">
+              Skip to the full table →
+            </Link>
+          </span>
           <span className="wt-count-badge">
             <strong key={filtered.length} className="wt-count-num">
               {filtered.length}
@@ -1290,8 +1292,6 @@ export default function BreedWalkthroughPage() {
           );
         })()}
       </main>
-
-      <SiteFooter />
     </>
   );
 }
