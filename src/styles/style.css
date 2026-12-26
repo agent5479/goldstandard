@@ -7259,6 +7259,9 @@ body.page-intelligence {
 
 .wt-hist-slider--compact {
   padding: 0.42rem 0.56rem 0.32rem;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  border-color: color-mix(in srgb, var(--slider-accent, #2d4a2d) 18%, transparent);
+  border-style: solid;
 }
 
 .wt-hist-slider--compact .wt-hist-head {

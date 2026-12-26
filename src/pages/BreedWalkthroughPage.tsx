@@ -141,9 +141,9 @@ const STEPS = [
   },
   {
     id: 'style',
-    title: 'Movement styles',
+    title: 'Agility & movement',
     icon: '⚡',
-    prompt: 'Pick preferred movement styles for your dog.',
+    prompt: 'Set your agility range, then fine-tune preferred movement styles below.',
   },
   {
     id: 'workload',
@@ -155,7 +155,7 @@ const STEPS = [
     id: 'ability',
     title: 'Companion & ability',
     icon: '🎯',
-    prompt: 'Fine-tune companion focus, trainability, agility, and guarding limits.',
+    prompt: 'Fine-tune companion focus, trainability, and guarding limits.',
   },
   {
     id: 'temperament',
@@ -229,7 +229,13 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
     case 'instinct':
       return { ...s, includedInstincts: [], instinctRange: {} };
     case 'style':
-      return { ...s, agilityStyles: [], agilityStyleRange: {} };
+      return {
+        ...s,
+        agilityMin: 1,
+        agilityMax: 10,
+        agilityStyles: [],
+        agilityStyleRange: {},
+      };
     case 'workload':
       return { ...s, workloadMin: 1, workloadMax: 10 };
     case 'temperament':
@@ -239,8 +245,6 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
         ...s,
         companionMin: 1,
         companionMax: 10,
-        agilityMin: 1,
-        agilityMax: 10,
         iqMin: 1,
         iqMax: 10,
         workMin: 1,
@@ -294,7 +298,12 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
     case 'instinct':
       return s.includedInstincts.length > 0 || hasRangeFilter(s.instinctRange);
     case 'style':
-      return s.agilityStyles.length > 0 || hasRangeFilter(s.agilityStyleRange);
+      return (
+        s.agilityMin > 1 ||
+        s.agilityMax < 10 ||
+        s.agilityStyles.length > 0 ||
+        hasRangeFilter(s.agilityStyleRange)
+      );
     case 'workload':
       return s.workloadMin > 1 || s.workloadMax < 10;
     case 'temperament':
@@ -303,8 +312,6 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
       return (
         s.companionMin > 1 ||
         s.companionMax < 10 ||
-        s.agilityMin > 1 ||
-        s.agilityMax < 10 ||
         s.iqMin > 1 ||
         s.iqMax < 10 ||
         s.workMin > 1 ||
@@ -547,6 +554,11 @@ export default function BreedWalkthroughPage() {
   const protPool = useMemo(() => stepPool.map((p) => p.scores.prot), [stepPool]);
 
   // Sub-pattern pools adapt live to each primary slider sitting above them
+  const agilitySubPool = useMemo(
+    () =>
+      stepPool.filter((p) => p.scores.agil >= state.agilityMin && p.scores.agil <= state.agilityMax),
+    [stepPool, state.agilityMin, state.agilityMax]
+  );
   const neuroSubPool = useMemo(
     () => stepPool.filter((p) => p.scores.neuro >= state.neuroMin && p.scores.neuro <= state.neuroMax),
     [stepPool, state.neuroMin, state.neuroMax]
@@ -937,6 +949,21 @@ export default function BreedWalkthroughPage() {
 
                 {currentStep.id === 'style' && (
                   <div className="wt-stack">
+                    <WalkthroughHistogramSlider
+                      mode="range"
+                      values={agilityPool}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      lowValue={state.agilityMin}
+                      highValue={state.agilityMax}
+                      onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
+                      onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
+                      labelPrefix="Agility & coordination"
+                      formatLabel={(v) => `${v.toFixed(1)}`}
+                      ariaLabel="Agility & coordination range"
+                      accentColor={DIM_COLOR.agil}
+                    />
                     {AGILITY_PATTERN_META.map((meta) => {
                       const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
                       return (
@@ -945,7 +972,7 @@ export default function BreedWalkthroughPage() {
                           compact
                           mode="range"
                           bins={14}
-                          values={stepPool.map((p) => p.agilityScores[meta.key] ?? 0)}
+                          values={agilitySubPool.map((p) => p.agilityScores[meta.key] ?? 0)}
                           min={1}
                           max={10}
                           step={0.5}
@@ -1032,21 +1059,6 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Companion focus range"
                       accentColor="#c26d8a"
-                    />
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={agilityPool}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.agilityMin}
-                      highValue={state.agilityMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
-                      labelPrefix="Agility & coordination"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Agility & coordination range"
-                      accentColor={DIM_COLOR.agil}
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
