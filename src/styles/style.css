@@ -7894,6 +7894,75 @@ body.page-intelligence {
   border-radius: 999px;
 }
 
+.wt-seg-row-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.wt-podium-bar-row--btn {
+  border: 0;
+  background: transparent;
+  padding: 1px 0;
+  margin: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.wt-podium-bar-row--btn:hover {
+  background: rgba(45, 74, 45, 0.05);
+}
+
+.wt-seg-caret {
+  font-size: 0.56rem;
+  opacity: 0.65;
+}
+
+.wt-podium-bar-track--seg {
+  height: 6px;
+}
+
+.wt-podium-bar-segfill {
+  display: flex;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 1px;
+}
+
+.wt-podium-bar-segfill i {
+  border-radius: 0;
+  flex-shrink: 0;
+}
+
+.wt-seg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+  margin: 0 0 0.15rem;
+  padding: 0;
+  list-style: none;
+}
+
+.wt-seg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.62rem;
+  padding: 0.1rem 0.38rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid rgba(45, 74, 45, 0.16);
+  color: var(--text);
+}
+
+.wt-seg-chip strong {
+  color: var(--forest);
+  font-variant-numeric: tabular-nums;
+}
+
 .wt-podium-bar-val {
   font-size: 0.62rem;
   font-weight: 700;
