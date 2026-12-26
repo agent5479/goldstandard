@@ -19,6 +19,7 @@ interface CommonProps {
   presets?: SliderPreset[];
   accentColor?: string;
   compact?: boolean;
+  description?: string;
 }
 
 interface RangeProps extends CommonProps {
@@ -57,6 +58,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     presets,
     accentColor = '#2d4a2d',
     compact = false,
+    description,
   } = props;
   const trackRef = useRef<HTMLDivElement>(null);
   const span = Math.max(0.001, max - min);
@@ -128,6 +130,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
           {matchingCount} / {values.length} in range
         </span>
       </div>
+      {description && <p className="wt-hist-desc">{description}</p>}
 
       <div className="wt-hist-chart" aria-hidden="true">
         {counts.map((count, i) => {

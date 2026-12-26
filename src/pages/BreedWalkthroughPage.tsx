@@ -76,6 +76,7 @@ interface WalkthroughState {
   maxDogPattern: Partial<Record<SocialPattern, number>>;
   maxHumanPattern: Partial<Record<HumanSocialPattern, number>>;
   maxRiskPattern: Partial<Record<RiskFactor, number>>;
+  agilityStyleRange: Partial<Record<AgilityPattern, [number, number]>>;
 }
 
 const DEFAULT_STATE: WalkthroughState = {
@@ -116,6 +117,7 @@ const DEFAULT_STATE: WalkthroughState = {
   maxDogPattern: {},
   maxHumanPattern: {},
   maxRiskPattern: {},
+  agilityStyleRange: {},
 };
 
 /**
@@ -226,7 +228,7 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
     case 'instinct':
       return { ...s, includedInstincts: [] };
     case 'style':
-      return { ...s, agilityStyles: [] };
+      return { ...s, agilityStyles: [], agilityStyleRange: {} };
     case 'workload':
       return { ...s, workloadMin: 1, workloadMax: 10 };
     case 'temperament':
@@ -254,6 +256,10 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
 
 function hasSubCap(map: Partial<Record<string, number>>): boolean {
   return Object.values(map).some((v) => v !== undefined && v < 10);
+}
+
+function hasRangeFilter(map: Partial<Record<string, [number, number]>>): boolean {
+  return Object.values(map).some((r) => r !== undefined && (r[0] > 1 || r[1] < 10));
 }
 
 function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
@@ -287,7 +293,7 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
     case 'instinct':
       return s.includedInstincts.length > 0;
     case 'style':
-      return s.agilityStyles.length > 0;
+      return s.agilityStyles.length > 0 || hasRangeFilter(s.agilityStyleRange);
     case 'workload':
       return s.workloadMin > 1 || s.workloadMax < 10;
     case 'temperament':
@@ -402,6 +408,13 @@ function filterWalkthrough(
       if (cap !== undefined && cap < 10 && (p.riskScores[k as RiskFactor] ?? 0) > cap) {
         return false;
       }
+    }
+    for (const [k, range] of Object.entries(s.agilityStyleRange)) {
+      if (!range) continue;
+      const [lo, hi] = range;
+      if (lo <= 1 && hi >= 10) continue;
+      const val = p.agilityScores[k as AgilityPattern] ?? 0;
+      if (val < lo || val > hi) return false;
     }
     return true;
   });
@@ -905,32 +918,46 @@ export default function BreedWalkthroughPage() {
 
                 {currentStep.id === 'style' && (
                   <div className="wt-stack">
-                    <p className="wt-group-label">Movement styles (must include all selected)</p>
-                    <div className="wt-archetype-grid">
-                      {AGILITY_PATTERN_META.map((meta) => {
-                        const active = state.agilityStyles.includes(meta.key);
-                        return (
-                          <button
-                            key={meta.key}
-                            type="button"
-                            className={`wt-arch-card${active ? ' is-active' : ''}`}
-                            onClick={() =>
-                              setState((p) => ({
-                                ...p,
-                                agilityStyles: toggleArrayItem(p.agilityStyles, meta.key),
-                              }))
-                            }
-                          >
-                            <div className="wt-arch-head">
-                              {getSpecialistFilterIcon(`agil:${meta.key}`)}
-                              <strong>{meta.label}</strong>
-                              <span className="wt-arch-state">{active ? '✓' : '+'}</span>
-                            </div>
-                            <p className="wt-arch-desc">{meta.description}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {AGILITY_PATTERN_META.map((meta) => {
+                      const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
+                      return (
+                        <WalkthroughHistogramSlider
+                          key={meta.key}
+                          compact
+                          mode="range"
+                          bins={14}
+                          values={stepPool.map((p) => p.agilityScores[meta.key] ?? 0)}
+                          min={1}
+                          max={10}
+                          step={0.5}
+                          lowValue={lo}
+                          highValue={hi}
+                          onLowChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              agilityStyleRange: {
+                                ...p.agilityStyleRange,
+                                [meta.key]: [v, hi],
+                              },
+                            }))
+                          }
+                          onHighChange={(v) =>
+                            setState((p) => ({
+                              ...p,
+                              agilityStyleRange: {
+                                ...p.agilityStyleRange,
+                                [meta.key]: [lo, v],
+                              },
+                            }))
+                          }
+                          labelPrefix={meta.label}
+                          formatLabel={(v) => `${v.toFixed(1)}`}
+                          ariaLabel={`${meta.label} range`}
+                          accentColor={meta.hue}
+                          description={meta.description}
+                        />
+                      );
+                    })}
                   </div>
                 )}
 
