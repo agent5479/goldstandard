@@ -74,13 +74,14 @@ export default function ProblemFinderPage() {
               Use them when you already know the main issue — or open the interactive finder above
               when you need help clarifying.
             </p>
-            <ul className="checklist">
+            <div className="fg-card-grid">
               {SYMPTOM_LINKS.map((item) => (
-                <li key={item.label}>
-                  <Link to={item.to}>{item.label}</Link>
-                </li>
+                <Link key={item.label} to={item.to} className="fg-nav-card">
+                  <strong>{item.label}</strong>
+                  <span aria-hidden="true">→</span>
+                </Link>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
@@ -88,13 +89,14 @@ export default function ProblemFinderPage() {
           <div className="section-inner">
             <p className="section-label">All services</p>
             <h2>Or browse the full training map.</h2>
-            <ul className="checklist">
+            <div className="fg-card-grid">
               {SERVICE_SEO.map((service) => (
-                <li key={service.slug}>
-                  <Link to={service.path}>{service.h1}</Link>
-                </li>
+                <Link key={service.slug} to={service.path} className="fg-nav-card">
+                  <strong>{service.h1}</strong>
+                  <span aria-hidden="true">→</span>
+                </Link>
               ))}
-            </ul>
+            </div>
             <p className="service-footer-cta">
               <Link to="/guide">Client Reference Guide</Link>
               {' · '}

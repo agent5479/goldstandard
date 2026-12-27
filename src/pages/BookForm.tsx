@@ -5,6 +5,7 @@ import BookingConfirmationDetails from '../components/BookingConfirmationDetails
 import BookingExtendedDetails from '../components/BookingExtendedDetails';
 import BookingLocationMap from '../components/BookingLocationMap';
 import DogBreedSelector from '../components/DogBreedSelector';
+import BookingBreedPreview from '../components/BookingBreedPreview';
 import {
   defaultBookingDate,
   formatDisplayDate,
@@ -2429,6 +2430,7 @@ export default function BookForm() {
                 disabled={submitting}
                 mixMode="simple"
               />
+              <BookingBreedPreview breedName={dogBreed} />
             </div>
             <div className="form-field">
               <label>What do you want to work on? <span className="label-optional">(optional)</span></label>

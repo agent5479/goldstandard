@@ -8414,6 +8414,138 @@ body.page-intelligence {
   margin-top: 0.15rem;
 }
 
+/* ── Site-wide Field-Guide Studio Extensions ── */
+
+.fg-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.fg-nav-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: 11px;
+  border: 1px solid rgba(45, 74, 45, 0.22);
+  background: var(--surface);
+  color: var(--forest);
+  text-decoration: none;
+  font-size: 0.88rem;
+  transition: transform 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.fg-nav-card:hover {
+  border-color: var(--forest);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(45, 74, 45, 0.1);
+}
+
+.quiz-spirit-breed--visual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.quiz-spirit-breed-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+}
+
+@media (max-width: 680px) {
+  .quiz-spirit-breed-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quiz-spirit-photo-btn {
+  display: block;
+}
+
+.quiz-spirit-photo {
+  border-radius: 12px;
+  background: transparent;
+}
+
+.quiz-spirit-photo .breed-photo {
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(24, 44, 24, 0.14);
+}
+
+.quiz-spirit-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.quiz-spirit-bars {
+  padding-top: 0.2rem;
+}
+
+.quiz-breed-chip.is-clickable {
+  transition: transform 140ms ease-out, border-color 140ms ease-out;
+}
+
+.quiz-breed-chip.is-clickable:hover {
+  transform: translateY(-1px);
+  border-color: var(--forest);
+}
+
+.quiz-breed-chip-photo-btn {
+  display: block;
+  margin-bottom: 0.45rem;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.quiz-breed-chip-photo .breed-photo {
+  border-radius: 8px;
+}
+
+.booking-breed-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(45, 74, 45, 0.22);
+  background: var(--surface-soft);
+}
+
+.booking-breed-preview-photo {
+  width: 60px;
+  height: 45px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.booking-breed-preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+
+.booking-breed-preview-copy strong {
+  color: var(--forest);
+}
+
+.booking-breed-preview-copy span {
+  color: var(--light-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .intelligence-filter-badge-check--order {
   width: auto;
   min-width: 16px;

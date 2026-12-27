@@ -4,6 +4,7 @@ import Seo from '../../components/Seo';
 import SiteHeader from '../../components/SiteHeader';
 import SiteFooter from '../../components/SiteFooter';
 import SectionIcon from '../../components/SectionIcon';
+import FocusToolShell from '../../components/FocusToolShell';
 import { buildSoftwareToolJsonLd } from '../../data/siteConfig';
 import QuizShell from '../../components/quiz/QuizShell';
 import QuizLinkedSliders from '../../components/quiz/QuizLinkedSliders';
@@ -201,6 +202,7 @@ export default function DogPersonalityPage() {
   const restart = () => goTo({ kind: 'intro' });
 
   const estimatedTotal = getPersonalityEstimatedSteps();
+  const isActiveQuestion = step.kind === 'question';
 
   return (
     <>
@@ -219,139 +221,151 @@ export default function DogPersonalityPage() {
           applicationName: 'Gold Standard Dog Personality Quiz',
         })}
       />
-      <SiteHeader />
+      {!isActiveQuestion && <SiteHeader />}
 
-      <section className="page-hero">
-        <div className="page-hero-inner">
-          <p className="section-label label-with-icon">
-            <SectionIcon set="personality" size="sm" />
-            Personality quiz
-          </p>
-          <div className="page-title-row">
-            <SectionIcon set="personality" size="lg" className="page-title-icon" />
-            <h1>What kind of dog are you?</h1>
-          </div>
-          <p>
-            A playful quiz for fun — mix single-choice moments with linked sliders for traits you blend,
-            find your temperament archetype, then narrow to the breed that best matches your vibe.
-            Nothing is stored or sent.
-          </p>
-        </div>
-      </section>
-
-      <main className="quiz-tool-main dog-personality-main">
-        {step.kind === 'intro' && (
-          <div className="quiz-intro-card" ref={introRef} tabIndex={-1}>
-            <p>
-              Most questions use linked sliders so you can blend traits. A few ask for a single best fit,
-              and tie-breakers are single choice too — then we narrow to your spirit breed. Real
-              temperament categories from the breed guide, BuzzFeed energy.
+      {!isActiveQuestion && (
+        <section className="page-hero">
+          <div className="page-hero-inner">
+            <p className="section-label label-with-icon">
+              <SectionIcon set="personality" size="sm" />
+              Personality quiz
             </p>
-            <p>
-              Looking for a real breed recommendation instead? Try{' '}
-              <Link to="/breed-finder">What dog should you get?</Link>.
-            </p>
-            <div className="quiz-result-actions" style={{ marginTop: '1.25rem' }}>
-              <button type="button" className="btn btn-primary" onClick={startQuiz}>
-                Start the quiz
-              </button>
+            <div className="page-title-row">
+              <SectionIcon set="personality" size="lg" className="page-title-icon" />
+              <h1>What kind of dog are you?</h1>
             </div>
+            <p>
+              A playful quiz for fun — mix single-choice moments with linked sliders for traits you blend,
+              find your temperament archetype, then narrow to the breed that best matches your vibe.
+              Nothing is stored or sent.
+            </p>
           </div>
-        )}
+        </section>
+      )}
 
-        {step.kind === 'question' && (() => {
-          const questionId = currentQuestionId(step);
-          if (!questionId) return null;
+      {isActiveQuestion ? (
+        <FocusToolShell
+          secondaryLink={{ to: '/intelligence', label: 'Breed Analysis' }}
+          rightSlot={
+            <button type="button" className="intelligence-clear-btn" onClick={restart}>
+              Exit quiz
+            </button>
+          }
+        >
+          {(() => {
+            const questionId = currentQuestionId(step);
+            if (!questionId) return null;
+            const category = resolvePersonalityCategory(
+              accumulateWeightsFromAnswers(step.answers),
+              buildHumanProfile(step.answers)
+            );
+            const question = lookupQuestion(category, questionId);
+            if (!question) return null;
+            const inAdaptivePhase = linearPhaseComplete(step.answers);
+            const linearRemaining =
+              PERSONALITY_ALLOCATION_TOTAL -
+              PERSONALITY_ALLOCATION_QUESTIONS.filter((q) => step.answers[q.id]).length;
+            const isLastLinear =
+              !inAdaptivePhase && linearRemaining <= 1 && !step.answers[question.id];
+            const exclusive = isExclusiveQuestion(question);
+            const selectedId = exclusive
+              ? selectedPoleIdFromShares(question, sliderValues) ?? null
+              : null;
 
-          const category = resolvePersonalityCategory(
-      accumulateWeightsFromAnswers(step.answers),
-      buildHumanProfile(step.answers)
-    );
-          const question = lookupQuestion(category, questionId);
-          if (!question) return null;
+            return (
+              <QuizShell
+                mode={exclusive ? 'options' : 'sliders'}
+                contextLabel={inAdaptivePhase ? 'Tie-breaker' : 'Dog personality quiz'}
+                prompt={question.prompt}
+                options={
+                  exclusive
+                    ? (question.poles ?? []).map((pole) => ({
+                        id: pole.id,
+                        label: pole.label,
+                        sublabel: pole.sublabel,
+                      }))
+                    : undefined
+                }
+                selectedId={selectedId}
+                onSelect={
+                  exclusive
+                    ? (id) => setSliderValues(exclusiveSharesForPole(question, id))
+                    : undefined
+                }
+                onContinue={handleContinue}
+                onBack={step.questionHistory.length > 1 ? handleBack : undefined}
+                onRestart={restart}
+                stepIndex={step.stepIndex}
+                estimatedTotal={estimatedTotal}
+                continueLabel={
+                  inAdaptivePhase
+                    ? 'Next tie-breaker →'
+                    : isLastLinear
+                      ? 'See my result →'
+                      : 'Next'
+                }
+              >
+                {!exclusive && question.dimensions?.length ? (
+                  <QuizLinkedSliderDimensions
+                    dimensions={getQuestionDimensions(question)}
+                    values={sliderValues}
+                    onChange={setSliderValues}
+                  />
+                ) : null}
+                {!exclusive && !question.dimensions?.length ? (
+                  <QuizLinkedSliders
+                    poles={(question.poles ?? []).map((pole) => ({ id: pole.id, label: pole.label }))}
+                    values={sliderValues}
+                    onChange={setSliderValues}
+                  />
+                ) : null}
+              </QuizShell>
+            );
+          })()}
+        </FocusToolShell>
+      ) : (
+        <main className="quiz-tool-main dog-personality-main">
+          {step.kind === 'intro' && (
+            <div className="quiz-intro-card" ref={introRef} tabIndex={-1}>
+              <p>
+                Most questions use linked sliders so you can blend traits. A few ask for a single best fit,
+                and tie-breakers are single choice too — then we narrow to your spirit breed. Real
+                temperament categories from the breed guide, BuzzFeed energy.
+              </p>
+              <p>
+                Looking for a real breed recommendation instead? Try the{' '}
+                <Link to="/intelligence">guided breed walkthrough</Link>.
+              </p>
+              <div className="quiz-result-actions" style={{ marginTop: '1.25rem' }}>
+                <button type="button" className="btn btn-primary" onClick={startQuiz}>
+                  Start the quiz
+                </button>
+              </div>
+            </div>
+          )}
 
-          const inAdaptivePhase = linearPhaseComplete(step.answers);
-          const linearRemaining =
-            PERSONALITY_ALLOCATION_TOTAL -
-            PERSONALITY_ALLOCATION_QUESTIONS.filter((q) => step.answers[q.id]).length;
-          const isLastLinear =
-            !inAdaptivePhase && linearRemaining <= 1 && !step.answers[question.id];
+          {step.kind === 'result' && (
+            <PersonalityResultView result={step.result} onRestart={restart} />
+          )}
+        </main>
+      )}
 
-          const exclusive = isExclusiveQuestion(question);
-          const selectedId = exclusive
-            ? selectedPoleIdFromShares(question, sliderValues) ?? null
-            : null;
+      {!isActiveQuestion && (
+        <section className="about-section about-section--soft">
+          <div className="section-inner philosophy-text">
+            <p className="section-label">Next step</p>
+            <h2>Choosing the right dog is only the beginning.</h2>
+            <p>
+              Training establishes the relationship.{' '}
+              <Link to="/">Dog training in Golden Bay</Link>
+              {' · '}
+              <Link to="/puppy-training">Puppy training</Link>
+            </p>
+          </div>
+        </section>
+      )}
 
-          return (
-            <QuizShell
-              mode={exclusive ? 'options' : 'sliders'}
-              contextLabel={inAdaptivePhase ? 'Tie-breaker' : 'Dog personality quiz'}
-              prompt={question.prompt}
-              options={
-                exclusive
-                  ? (question.poles ?? []).map((pole) => ({
-                      id: pole.id,
-                      label: pole.label,
-                      sublabel: pole.sublabel,
-                    }))
-                  : undefined
-              }
-              selectedId={selectedId}
-              onSelect={
-                exclusive
-                  ? (id) => setSliderValues(exclusiveSharesForPole(question, id))
-                  : undefined
-              }
-              onContinue={handleContinue}
-              onBack={step.questionHistory.length > 1 ? handleBack : undefined}
-              onRestart={restart}
-              stepIndex={step.stepIndex}
-              estimatedTotal={estimatedTotal}
-              continueLabel={
-                inAdaptivePhase
-                  ? 'Next tie-breaker →'
-                  : isLastLinear
-                    ? 'See my result →'
-                    : 'Next'
-              }
-            >
-              {!exclusive && question.dimensions?.length ? (
-                <QuizLinkedSliderDimensions
-                  dimensions={getQuestionDimensions(question)}
-                  values={sliderValues}
-                  onChange={setSliderValues}
-                />
-              ) : null}
-              {!exclusive && !question.dimensions?.length ? (
-                <QuizLinkedSliders
-                  poles={(question.poles ?? []).map((pole) => ({ id: pole.id, label: pole.label }))}
-                  values={sliderValues}
-                  onChange={setSliderValues}
-                />
-              ) : null}
-            </QuizShell>
-          );
-        })()}
-
-        {step.kind === 'result' && (
-          <PersonalityResultView result={step.result} onRestart={restart} />
-        )}
-      </main>
-
-      <section className="about-section about-section--soft">
-        <div className="section-inner philosophy-text">
-          <p className="section-label">Next step</p>
-          <h2>Choosing the right dog is only the beginning.</h2>
-          <p>
-            Training establishes the relationship.{' '}
-            <Link to="/">Dog training in Golden Bay</Link>
-            {' · '}
-            <Link to="/puppy-training">Puppy training</Link>
-          </p>
-        </div>
-      </section>
-
-      <SiteFooter />
+      {!isActiveQuestion && <SiteFooter />}
     </>
   );
 }
