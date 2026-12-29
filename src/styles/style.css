@@ -10107,11 +10107,11 @@ body.page-intelligence {
 
 .intelligence-table .intelligence-breed-col,
 .intelligence-table td.intelligence-breed {
-  width: 98px;
-  min-width: 88px;
-  max-width: 110px;
+  width: 150px;
+  min-width: 132px;
+  max-width: 172px;
   white-space: normal;
-  line-height: 1.2;
+  line-height: 1.22;
 }
 
 .intelligence-score-col,
@@ -12156,4 +12156,628 @@ a.problem-finder-tertiary {
   .dog-selector-role-rank-gambit {
     grid-column: 1 / -1;
   }
+}
+
+/* ── Dog Personality Studio, Split Portraits & Spirit Charts ── */
+.breed-photo-fig--split {
+  position: relative;
+  overflow: hidden;
+}
+
+.breed-photo-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+}
+
+.breed-photo--split-half {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.breed-photo-split-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--forest);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.spirit-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.spirit-top-btn {
+  padding: 0.28rem 0.72rem;
+  font-size: 0.78rem;
+}
+
+.spirit-match-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(201, 162, 39, 0.18);
+  border: 1px solid rgba(159, 112, 31, 0.45);
+  color: #6f4d11;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spirit-match-pill--sm {
+  font-size: 0.68rem;
+  padding: 0.08rem 0.4rem;
+  margin-left: 0.35rem;
+}
+
+.wt-podium-card.is-top-spirit {
+  border-color: var(--gold);
+  box-shadow: 0 4px 18px rgba(201, 162, 39, 0.22);
+}
+
+.wt-crowd-tile.is-cross .wt-crowd-name {
+  font-style: italic;
+}
+
+.spirit-open-chart-btn {
+  margin-top: 0.65rem;
+  width: 100%;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.spirit-chart-modal--page {
+  position: static;
+  margin: 0 auto 2rem;
+  max-height: none;
+  max-width: 920px;
+}
+
+.spirit-chart-kicker {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--gold);
+  margin: 0 0 0.2rem;
+}
+
+.spirit-chart-epithet {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--moss);
+  margin: 0.15rem 0 0.55rem;
+}
+
+.spirit-chart-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.spirit-real-dog-link {
+  padding: 0.32rem 0.72rem;
+  font-size: 0.78rem;
+}
+
+.spirit-chart-section-heading {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.08rem;
+  color: var(--forest);
+  margin: 1.25rem 0 0.55rem;
+}
+
+.spirit-reading-wrap {
+  margin-top: 0.75rem;
+}
+
+.spirit-runner-ups {
+  margin-top: 1.25rem;
+}
+
+.spirit-runner-up-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.55rem;
+}
+
+.spirit-runner-up-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 140ms ease-out, transform 140ms ease-out;
+}
+
+.spirit-runner-up-card:hover {
+  border-color: var(--forest);
+  transform: translateY(-2px);
+}
+
+.spirit-runner-up-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.spirit-runner-up-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--forest);
+  text-align: center;
+}
+
+.spirit-mongrel-header {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.spirit-mongrel-header h2 {
+  margin: 0 0 0.25rem;
+  color: var(--forest);
+}
+
+.spirit-mongrel-parents {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.spirit-mongrel-parent-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 120px;
+  padding: 0.45rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.spirit-mongrel-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.spirit-mongrel-parent-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.spirit-mongrel-unpin {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--forest);
+  font-weight: 700;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.spirit-range-track {
+  position: relative;
+}
+
+.spirit-range-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  opacity: 0.8;
+}
+
+.spirit-range-mid {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--forest);
+  transform: translateX(-50%);
+}
+
+.spirit-mongrel-seg-block {
+  margin-top: 0.75rem;
+}
+
+.spirit-mongrel-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(201, 162, 39, 0.14), rgba(45, 74, 45, 0.08));
+  border: 1.5px solid rgba(201, 162, 39, 0.45);
+}
+
+.spirit-mongrel-strip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--forest);
+}
+
+.spirit-mongrel-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spirit-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.spirit-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.spirit-filter-select {
+  width: auto;
+  min-width: 155px;
+  max-width: 210px;
+  font-size: 0.8rem;
+  padding: 0.32rem 0.55rem;
+}
+
+.spirit-archetype-cell {
+  white-space: nowrap;
+}
+
+.spirit-arch-badge {
+  font-size: 0.74rem;
+  color: var(--forest);
+  font-weight: 600;
+}
+
+/* ── Breed Bracketed Alternative Titles & Coat Colour Swatches ── */
+.breed-title-aliases {
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--light-text);
+}
+
+.intelligence-breed-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px dotted rgba(45, 74, 45, 0.35);
+}
+
+.intelligence-breed-btn:hover {
+  color: var(--forest);
+}
+
+.coat-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  vertical-align: middle;
+}
+
+.coat-swatches-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.coat-swatch-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.32);
+  flex-shrink: 0;
+}
+
+.coat-swatch-dot--lg {
+  width: 15px;
+  height: 15px;
+}
+
+.coat-swatch-more {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--light-text);
+  line-height: 1;
+}
+
+.coat-swatches-text {
+  font-size: 0.7rem;
+  color: var(--light-text);
+  white-space: nowrap;
+}
+
+.intelligence-color-col,
+.intelligence-color-cell {
+  border-left: 1px solid rgba(45, 74, 45, 0.12);
+  width: 78px;
+  min-width: 72px;
+  max-width: 88px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 4px 4px;
+}
+
+.wt-color-picker-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  margin-top: 0.15rem;
+}
+
+.wt-color-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wt-color-picker-head .wt-group-label {
+  margin: 0;
+}
+
+.wt-color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+}
+
+@media (max-width: 460px) {
+  .wt-color-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wt-color-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out,
+    transform 120ms ease-out;
+}
+
+.wt-color-chip:hover {
+  border-color: rgba(45, 74, 45, 0.48);
+  transform: translateY(-1px);
+}
+
+.wt-color-chip.is-active {
+  border-color: var(--forest);
+  background: rgba(45, 74, 45, 0.1);
+  color: var(--forest);
+  box-shadow: 0 2px 6px rgba(45, 74, 45, 0.12);
+}
+
+.wt-color-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wt-stage-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.wt-stage-search-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  font-size: 0.82rem;
+  padding: 0.42rem 0.7rem;
+}
+
+.breed-detail-coat-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0 0.65rem;
+  font-size: 0.86rem;
+  color: var(--light-text);
+}
+
+/* ── Dedicated Walkthrough Coat Colour Page & Single-Match Popup Colour ── */
+.wt-color-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.48rem;
+}
+
+@media (max-width: 520px) {
+  .wt-color-page-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wt-color-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.62rem 0.72rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out,
+    transform 120ms ease-out,
+    opacity 150ms ease-out;
+}
+
+.wt-color-card:hover {
+  border-color: rgba(45, 74, 45, 0.5);
+  transform: translateY(-1px);
+}
+
+.wt-color-card.is-active {
+  border-color: var(--forest);
+  background: rgba(45, 74, 45, 0.1);
+  box-shadow: 0 3px 10px rgba(45, 74, 45, 0.14);
+}
+
+.wt-color-card.is-empty {
+  opacity: 0.48;
+}
+
+.wt-color-card-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(0, 0, 0, 0.14);
+  flex-shrink: 0;
+}
+
+.wt-color-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.wt-color-card-copy strong {
+  font-size: 0.82rem;
+  color: var(--forest);
+}
+
+.wt-color-card-copy span {
+  font-size: 0.7rem;
+  color: var(--light-text);
+  line-height: 1.25;
+}
+
+.wt-color-card-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.08);
+  color: var(--forest);
+  flex-shrink: 0;
+}
+
+.wt-color-card.is-active .wt-color-card-count {
+  background: var(--forest);
+  color: #fff;
+}
+
+.wt-single-popup-coat {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0.1rem 0 0.65rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.06);
+  border: 1px solid rgba(45, 74, 45, 0.18);
+  font-size: 0.78rem;
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.spirit-color-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.spirit-color-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.spirit-color-chip {
+  padding: 0.26rem 0.55rem;
+  font-size: 0.74rem;
+  border-radius: 999px;
 }

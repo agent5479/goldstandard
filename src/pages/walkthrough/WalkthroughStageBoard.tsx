@@ -8,7 +8,9 @@ import {
 import { getAdvantages, getExercisePrescription } from '../../data/breedConsultation';
 import { getSizeFilterIcon } from '../intelligence/IntelligenceFilterIcons';
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
+import { breedMatchesAnyQueryTerm } from '../../data/breedIdentity';
 import BreedPhoto from '../../components/BreedPhoto';
+import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import TraitBarList from '../../components/TraitBarList';
 import BreedReportModal from '../../components/BreedReportModal';
 
@@ -75,9 +77,16 @@ export default function WalkthroughStageBoard({
   rescueSuggestion,
 }: WalkthroughStageBoardProps) {
   const [hideEliminated, setHideEliminated] = useState(false);
+  const [stageQuery, setStageQuery] = useState('');
   const [selectedBreed, setSelectedBreed] = useState<DogIntelligenceProfile | null>(null);
 
-  const survivingIds = useMemo(() => new Set(filtered.map((p) => p.slug)), [filtered]);
+  const visibleFiltered = useMemo(() => {
+    const q = stageQuery.trim();
+    if (!q) return filtered;
+    return filtered.filter((p) => breedMatchesAnyQueryTerm(p.breed, q, p.breedKeys));
+  }, [filtered, stageQuery]);
+
+  const survivingIds = useMemo(() => new Set(visibleFiltered.map((p) => p.slug)), [visibleFiltered]);
 
   const sortedAll = useMemo(
     () => [...allProfiles].sort((a, b) => a.rank - b.rank),
@@ -85,28 +94,54 @@ export default function WalkthroughStageBoard({
   );
 
   const stage: 'crowd' | 'contenders' | 'podium' =
-    filtered.length <= 12 ? 'podium' : filtered.length <= 45 ? 'contenders' : 'crowd';
+    visibleFiltered.length <= 12 ? 'podium' : visibleFiltered.length <= 45 ? 'contenders' : 'crowd';
 
   return (
     <section
       id="wt-stage"
       className="wt-stage-board"
-      aria-label={`Live breed field: ${filtered.length} matching breeds`}
+      aria-label={`Live breed field: ${visibleFiltered.length} matching breeds`}
     >
-      {filtered.length === 0 ? (
+      <div className="wt-stage-search-bar">
+        <input
+          type="search"
+          className="intelligence-search wt-stage-search-input"
+          placeholder="Quick-find breed, alias, or colour (e.g. Red Setter, Red Golden, Sausage Dog)…"
+          value={stageQuery}
+          onChange={(e) => setStageQuery(e.target.value)}
+          aria-label="Search breeds by name, alternative name, or colour"
+        />
+        {stageQuery && (
+          <button
+            type="button"
+            className="intelligence-clear-btn"
+            onClick={() => setStageQuery('')}
+          >
+            Clear search
+          </button>
+        )}
+      </div>
+
+      {visibleFiltered.length === 0 ? (
         <div className="wt-rescue-card">
-          <h3>No breeds match every constraint</h3>
+          <h3>{stageQuery ? `No matching breeds for "${stageQuery}"` : 'No breeds match every constraint'}</h3>
           <p>
-            Your current combination ruled out all {allProfiles.length} breeds. Loosen one limit or
-            start fresh.
+            {stageQuery
+              ? 'Try clearing your search term or loosening an active slider filter.'
+              : `Your current combination ruled out all ${allProfiles.length} breeds. Loosen one limit or start fresh.`}
           </p>
           <div className="wt-rescue-actions">
-            {rescueSuggestion && (
+            {stageQuery && (
+              <button type="button" className="btn btn-primary" onClick={() => setStageQuery('')}>
+                Clear search
+              </button>
+            )}
+            {!stageQuery && rescueSuggestion && (
               <button type="button" className="btn btn-primary" onClick={rescueSuggestion.onRelax}>
                 Relax {rescueSuggestion.stepTitle} (+{rescueSuggestion.restoredCount} breeds)
               </button>
             )}
-            <button type="button" className="btn btn-secondary" onClick={onResetAll}>
+            <button type="button" className="btn btn-secondary" onClick={() => { setStageQuery(''); onResetAll(); }}>
               Reset all filters
             </button>
           </div>
@@ -125,7 +160,7 @@ export default function WalkthroughStageBoard({
           </div>
           <div className="wt-stage-scroll">
             <div className="wt-crowd-mosaic">
-              {(hideEliminated ? filtered : sortedAll).map((p) => {
+              {(hideEliminated ? visibleFiltered : sortedAll).map((p) => {
                 const alive = survivingIds.has(p.slug);
                 const hue = primaryInstinctHue(p);
                 return (
@@ -135,10 +170,10 @@ export default function WalkthroughStageBoard({
                     onClick={() => setSelectedBreed(p)}
                     className={`wt-crowd-tile${alive ? ' is-alive' : ' is-ghost'}`}
                     style={{ '--tile-hue': hue } as React.CSSProperties}
-                    title={`#${p.rank} ${p.breed} · ${primaryInstinctLabel(p)} · Workload ${p.scores.workload.toFixed(1)} · ${formatNzdCompact(p.priceNzd)}`}
+                    title={`#${p.rank} ${p.displayBreed} · ${p.coatColorNote} · ${primaryInstinctLabel(p)} · Workload ${p.scores.workload.toFixed(1)} · ${formatNzdCompact(p.priceNzd)}`}
                   >
                     <span className="wt-crowd-dot" aria-hidden="true" />
-                    <span className="wt-crowd-name">{p.breed}</span>
+                    <span className="wt-crowd-name">{p.displayBreed}</span>
                   </button>
                 );
               })}
@@ -148,7 +183,7 @@ export default function WalkthroughStageBoard({
       ) : stage === 'contenders' ? (
         <div className="wt-stage-scroll">
           <div className="wt-contender-list">
-            {filtered.map((p) => {
+            {visibleFiltered.map((p) => {
               const hue = primaryInstinctHue(p);
               const rx = getExercisePrescription(
                 p.scores.workload,
@@ -180,9 +215,11 @@ export default function WalkthroughStageBoard({
                         title={`Primary instinct: ${primaryInstinctLabel(p)}`}
                         aria-hidden="true"
                       />
-                      {p.breed}
+                      <BreedTitleWithAliases breedName={p.breed} />
                     </button>
                     <div className="wt-contender-sub">
+                      <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
+                      <span>·</span>
                       <span>{rx.headline}</span>
                       <span>·</span>
                       <span>{formatNzdCompact(p.priceNzd)}</span>
@@ -243,7 +280,7 @@ export default function WalkthroughStageBoard({
       ) : (
         <div className="wt-stage-scroll">
           <div className="wt-podium-grid">
-            {filtered.map((p) => {
+            {visibleFiltered.map((p) => {
               const rx = getExercisePrescription(
                 p.scores.workload,
                 p.instinctScores.retrieve,
@@ -290,11 +327,14 @@ export default function WalkthroughStageBoard({
                       onClick={() => setSelectedBreed(p)}
                       className="wt-link-reset wt-podium-name-btn"
                     >
-                      {p.breed}
+                      <BreedTitleWithAliases breedName={p.breed} />
                     </button>
                   </h3>
 
                   <div className="wt-podium-meta">
+                    <span className="wt-podium-pill">
+                      <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
+                    </span>
                     <span className="wt-podium-pill">{rx.headline}</span>
                     <span className="wt-podium-pill">{formatNzdCompact(p.priceNzd)}</span>
                     <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>

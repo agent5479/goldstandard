@@ -3,6 +3,7 @@ import {
   filterMixBreeds,
   type DogIntelligenceProfile,
 } from '../../data/dogIntelligence';
+import { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import type { MixParentInput } from '../../utils/intelligenceMix';
 
 const FRACTION_OPTIONS = [
@@ -58,7 +59,9 @@ function ParentBreedSearch({
     return (
       <div className="intelligence-mix-parent">
         <div className="exam-breed-chip">
-          <span className="exam-breed-name">{row.profile.breed}</span>
+          <span className="exam-breed-name">
+            <BreedTitleWithAliases breedName={row.profile.breed} />
+          </span>
           <button
             type="button"
             className="exam-breed-chip-change"
@@ -128,7 +131,9 @@ function ParentBreedSearch({
                   })
                 }
               >
-                <span className="exam-breed-name">{entry.name}</span>
+                <span className="exam-breed-name">
+                  <BreedTitleWithAliases breedName={entry.name} />
+                </span>
               </button>
             </li>
           ))}

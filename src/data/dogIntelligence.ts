@@ -4,6 +4,12 @@
    ============================================================ */
 
 import { breeds, type BreedCategory } from './breeds';
+import {
+  breedMatchesAnyQueryTerm,
+  getBreedCoatColorInfo,
+  getBreedTitleParts,
+  type CoatColor,
+} from './breedIdentity';
 import { breedPhysicalAppearance } from './breedPhysicalAppearance';
 import { getBreedSensitivityDetail } from './breedSensitivityResolvers';
 import type { SensitivityId } from './breedSensitivities';
@@ -910,11 +916,14 @@ export interface BreedNzdPrice {
 
 export interface DogIntelligenceProfile {
   breed: string;
+  displayBreed: string;
   slug: string;
   breedKeys: string[];
   rank: number;
   sizeClass: SizeClass;
   hypoallergenic: boolean;
+  coatColors: CoatColor[];
+  coatColorNote: string;
   priceNzd: BreedNzdPrice;
   scores: IntelligenceScores;
   instinctScores: Record<InstinctSubtype, number>;
@@ -1152,19 +1161,27 @@ export const NAMED_CROSS_BREEDS = new Set([
 export const NAMED_CROSS_PARENTS: Record<string, string[]> = {
   'Labradoodle / Groodle': ['English Labrador Retriever', 'Poodle (Standard)'],
   'Cavoodle / Spoodle': ['Cavalier King Charles Spaniel', 'Miniature Poodle'],
-  'Cockapoo': ['Cocker Spaniel', 'Miniature Poodle'],
+  'Cockapoo': ['Show Cocker Spaniel', 'Miniature Poodle'],
   'Schnoodle': ['Miniature Schnauzer', 'Miniature Poodle'],
   'Bernedoodle': ['Bernese Mountain Dog', 'Poodle (Standard)'],
   'Retrodoodle / Sheepadoodle': ['Old English Sheepdog', 'Poodle (Standard)'],
-  'Border Collie x Huntaway': ['Border Collie', 'NZ Huntaway'],
+  'Border Collie x Huntaway': ['Working Border Collie', 'NZ Huntaway'],
   'Pig Dog (NZ hunting cross)': ['Staffordshire Bull Terrier (Staffy)', 'Greyhound'],
-  'Spaniel-cross working dog': ['Springer Spaniel', 'Border Collie'],
+  'Spaniel-cross working dog': ['Working Springer Spaniel', 'Working Border Collie'],
   'Beagle-cross': ['Beagle', 'Staffordshire Bull Terrier (Staffy)'],
   'Maltese Shih Tzu cross': ['Maltese', 'Shih Tzu'],
   'Chihuahua cross': ['Chihuahua', 'Jack Russell Terrier'],
   'Pomsky': ['Pomeranian', 'Siberian Husky'],
-  'Lurcher': ['Greyhound', 'Border Collie'],
+  'Lurcher': ['Greyhound', 'Working Border Collie'],
 };
+
+export function isNamedCrossBreed(name: string): boolean {
+  return NAMED_CROSS_BREEDS.has(name);
+}
+
+export function getNamedCrossParents(name: string): string[] | undefined {
+  return NAMED_CROSS_PARENTS[name];
+}
 type RawCoren = CorenScores & { breed: string; rank: number };
 
 const COREN_TOP_50: RawCoren[] = [
@@ -3749,11 +3766,17 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
   const scores = corenResolved?.scores ?? estimateFromCategory(breedName, category);
   const source = corenResolved?.source ?? 'estimated';
 
-  const aliasKeys = [breedName];
+  const titleParts = getBreedTitleParts(breedName);
+  const aliasSet = new Set<string>(titleParts.allSearchTerms);
   const corenAlias = BREED_TO_COREN[breedName];
-  if (corenAlias) aliasKeys.push(corenAlias);
-  if (breedName === 'Smithfield (Smithfield Collie)') aliasKeys.push('Smithfield', 'Smithie');
-  if (breedName === 'Miniature Fox Terrier') aliasKeys.push('Mini Foxie');
+  if (corenAlias) aliasSet.add(corenAlias);
+  if (breedName === 'Smithfield (Smithfield Collie)') {
+    aliasSet.add('Smithfield');
+    aliasSet.add('Smithie');
+  }
+  if (breedName === 'Miniature Fox Terrier') aliasSet.add('Mini Foxie');
+  const aliasKeys = [...aliasSet];
+  const colorInfo = getBreedCoatColorInfo(breedName, category);
 
   const sizeClass = BREED_SIZE_GRADES[breedName] ?? 'medium';
   const hypoallergenic = isBreedHypoallergenic(breedName) || aliasKeys.some(isBreedHypoallergenic);
@@ -3779,11 +3802,14 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
 
   return {
     breed: breedName,
+    displayBreed: titleParts.fullDisplayTitle,
     slug: toBreedSlug(breedName),
     breedKeys: aliasKeys,
     rank: 0,
     sizeClass,
     hypoallergenic,
+    coatColors: colorInfo.colors,
+    coatColorNote: colorInfo.note,
     priceNzd,
     scores,
     instinctScores,
@@ -4046,14 +4072,20 @@ function averageInstinctSegments(
 function buildNamedCrossProxyProfiles(
   purebredProfiles: DogIntelligenceProfile[]
 ): DogIntelligenceProfile[] {
-  const byName = new Map(purebredProfiles.map((profile) => [profile.breed, profile]));
+  const byKey = new Map<string, DogIntelligenceProfile>();
+  for (const profile of purebredProfiles) {
+    byKey.set(profile.breed.toLowerCase(), profile);
+    for (const key of profile.breedKeys) {
+      byKey.set(key.toLowerCase(), profile);
+    }
+  }
   const proxies: DogIntelligenceProfile[] = [];
 
   for (const breed of breeds) {
     if (!NAMED_CROSS_BREEDS.has(breed.name)) continue;
     const parents = NAMED_CROSS_PARENTS[breed.name] ?? [];
     const parentProfiles = parents
-      .map((name) => byName.get(name))
+      .map((name) => byKey.get(name.toLowerCase()))
       .filter((profile): profile is DogIntelligenceProfile => profile !== undefined);
 
     if (parentProfiles.length === 0) {
@@ -4070,13 +4102,24 @@ function buildNamedCrossProxyProfiles(
     const instinctScores = averageInstinctScores(parentProfiles);
     const avgLow = Math.round(parentProfiles.reduce((s, p) => s + p.priceNzd.low, 0) / parentProfiles.length / 100) * 100;
     const avgHigh = Math.round(parentProfiles.reduce((s, p) => s + p.priceNzd.high, 0) / parentProfiles.length / 100) * 100;
+    const blendedNeuro = blendTraitSegments(
+      parentProfiles.map((p) => ({
+        segments: p.neuroSegments,
+        fraction: 1 / parentProfiles.length,
+      }))
+    );
+    const titleParts = getBreedTitleParts(breed.name);
+    const colorInfo = getBreedCoatColorInfo(breed.name, breed.category);
     proxies.push({
       breed: breed.name,
+      displayBreed: titleParts.fullDisplayTitle,
       slug: toBreedSlug(breed.name),
-      breedKeys: [breed.name],
+      breedKeys: titleParts.allSearchTerms,
       rank: 0,
       sizeClass: BREED_SIZE_GRADES[breed.name] ?? parentProfiles[0]!.sizeClass,
       hypoallergenic: isBreedHypoallergenic(breed.name),
+      coatColors: colorInfo.colors,
+      coatColorNote: colorInfo.note,
       priceNzd: {
         low: Math.max(400, Math.round(avgLow * 0.7)),
         high: Math.max(1200, Math.round(avgHigh * 0.85)),
@@ -4092,7 +4135,10 @@ function buildNamedCrossProxyProfiles(
       currencyScores,
       riskScores,
       instinctSegments: averageInstinctSegments(parentProfiles, scores.inst),
-      neuroSegments: buildNeuroSegments(breed.name, breed.category, scores.neuro),
+      neuroSegments:
+        blendedNeuro.length > 0
+          ? blendedNeuro
+          : buildNeuroSegments(breed.name, breed.category, scores.neuro),
       socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
       humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
       agilitySegments: buildAgilitySegments(agilityScores, scores.agil),
@@ -4106,7 +4152,7 @@ function buildNamedCrossProxyProfiles(
   return proxies;
 }
 
-const namedCrossProxyProfiles = buildNamedCrossProxyProfiles(dogIntelligenceProfiles);
+export const namedCrossProxyProfiles = buildNamedCrossProxyProfiles(dogIntelligenceProfiles);
 export const INTELLIGENCE_SCORE_CEILING = 10;
 
 function computeScoreFloors(
@@ -4197,13 +4243,18 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
       );
       const currencyScores = buildCurrencyScores(entry.breed, category, scores, instinctScores);
       const riskScores = buildRiskScores(entry.breed, category, sizeClass, scores, instinctScores);
+      const titleParts = getBreedTitleParts(entry.breed);
+      const colorInfo = getBreedCoatColorInfo(entry.breed, category);
       const profile: DogIntelligenceProfile = {
         breed: entry.breed,
+        displayBreed: titleParts.fullDisplayTitle,
         slug: toBreedSlug(entry.breed),
-        breedKeys: [entry.breed],
+        breedKeys: titleParts.allSearchTerms,
         rank: entry.rank,
         sizeClass,
         hypoallergenic,
+        coatColors: colorInfo.colors,
+        coatColorNote: colorInfo.note,
         priceNzd,
         scores,
         instinctScores,
@@ -4235,5 +4286,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
 export function filterMixBreeds(query: string): { name: string; profile: DogIntelligenceProfile }[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return PUREBRED_BREEDS_FOR_MIX.filter((entry) => entry.name.toLowerCase().includes(q)).slice(0, 10);
+  return PUREBRED_BREEDS_FOR_MIX.filter((entry) =>
+    breedMatchesAnyQueryTerm(entry.name, q, entry.profile.breedKeys)
+  ).slice(0, 10);
 }

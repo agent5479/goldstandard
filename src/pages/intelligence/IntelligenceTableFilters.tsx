@@ -25,6 +25,11 @@ import {
   type WorkloadTier,
 } from '../../data/dogIntelligence';
 import { SIZE_CLASS_META, type SizeClass } from '../../data/breedSizeGrades';
+import {
+  COAT_COLOR_BY_KEY,
+  COAT_COLOR_META,
+  type CoatColor,
+} from '../../data/breedIdentity';
 import { COGNITIVE_GREEN_HUE } from '../../utils/scoreSpectrum';
 import IntelligenceDimensionChip from './IntelligenceDimensionChip';
 import IntelligenceFilterBadge, {
@@ -58,7 +63,8 @@ export type TraitFilterKey =
   | DimensionFilterKey;
 export type SizeFilterKey = `size:${(typeof SIZE_CLASS_META)[number]['key']}`;
 export type CoatFilterKey = 'coat:hypoallergenic';
-export type TableFilterKey = TraitFilterKey | SizeFilterKey | CoatFilterKey;
+export type ColorFilterKey = `color:${CoatColor}`;
+export type TableFilterKey = TraitFilterKey | SizeFilterKey | CoatFilterKey | ColorFilterKey;
 
 const SEGMENT_FILTER_MIN_WEIGHT = 0.08;
 const BEHAVIORAL_SCORE_MIN = 6;
@@ -73,12 +79,17 @@ export function isCoatFilterKey(key: TableFilterKey): key is CoatFilterKey {
   return key === 'coat:hypoallergenic';
 }
 
+export function isColorFilterKey(key: TableFilterKey): key is ColorFilterKey {
+  return key.startsWith('color:');
+}
+
 export function isTraitFilterKey(key: TableFilterKey): key is TraitFilterKey {
-  return !isSizeFilterKey(key) && !isCoatFilterKey(key);
+  return !isSizeFilterKey(key) && !isCoatFilterKey(key) && !isColorFilterKey(key);
 }
 
 export interface SplitTableFilters {
   sizeFilters: SizeClass[];
+  colorFilters: CoatColor[];
   traitFilters: TraitFilterKey[];
   filteringTraits: TraitFilterKey[];
   orderingTrait: TraitFilterKey | null;
@@ -89,11 +100,14 @@ export function splitTableFilters(
   requireAllTraits = false
 ): SplitTableFilters {
   const sizeFilters: SizeClass[] = [];
+  const colorFilters: CoatColor[] = [];
   const traitFilters: TraitFilterKey[] = [];
 
   for (const key of filters) {
     if (isSizeFilterKey(key)) {
       sizeFilters.push(key.slice(5) as SizeClass);
+    } else if (isColorFilterKey(key)) {
+      colorFilters.push(key.slice(6) as CoatColor);
     } else if (!isCoatFilterKey(key)) {
       traitFilters.push(key);
     }
@@ -102,6 +116,7 @@ export function splitTableFilters(
   if (traitFilters.length === 0) {
     return {
       sizeFilters,
+      colorFilters,
       traitFilters,
       filteringTraits: [],
       orderingTrait: null,
@@ -111,6 +126,7 @@ export function splitTableFilters(
   if (requireAllTraits) {
     return {
       sizeFilters,
+      colorFilters,
       traitFilters,
       filteringTraits: traitFilters,
       orderingTrait: null,
@@ -120,6 +136,7 @@ export function splitTableFilters(
   if (traitFilters.length === 1) {
     return {
       sizeFilters,
+      colorFilters,
       traitFilters,
       filteringTraits: [traitFilters[0]],
       orderingTrait: traitFilters[0],
@@ -128,6 +145,7 @@ export function splitTableFilters(
 
   return {
     sizeFilters,
+    colorFilters,
     traitFilters,
     filteringTraits: traitFilters,
     orderingTrait: traitFilters[traitFilters.length - 1],
@@ -214,6 +232,9 @@ export function matchesSingleExcludedFilter(
   }
   if (isCoatFilterKey(filter)) {
     return profile.hypoallergenic;
+  }
+  if (isColorFilterKey(filter)) {
+    return profile.coatColors.includes(filter.slice(6) as CoatColor);
   }
   return matchesSingleTraitFilter(profile, filter);
 }
@@ -414,6 +435,10 @@ export function getTableFilterLabelMeta(key: TableFilterKey): { label: string; h
   if (isCoatFilterKey(key)) {
     return { label: 'Hypoallergenic', hue: '#0EA5E9' };
   }
+  if (isColorFilterKey(key)) {
+    const meta = COAT_COLOR_BY_KEY.get(key.slice(6) as CoatColor);
+    return meta ? { label: meta.label, hue: meta.hue } : null;
+  }
   const meta = getTraitFilterMeta(key);
   return meta ? { label: meta.label, hue: meta.hue } : null;
 }
@@ -425,9 +450,19 @@ export function matchesTableFilters(
   requireAllTraits = false
 ): boolean {
   const includedList = [...includedFilters];
-  const { sizeFilters, filteringTraits } = splitTableFilters(includedList, requireAllTraits);
+  const { sizeFilters, colorFilters, filteringTraits } = splitTableFilters(
+    includedList,
+    requireAllTraits
+  );
 
   if (sizeFilters.length > 0 && !sizeFilters.includes(profile.sizeClass)) {
+    return false;
+  }
+
+  if (
+    colorFilters.length > 0 &&
+    !colorFilters.some((color) => profile.coatColors.includes(color))
+  ) {
     return false;
   }
 
@@ -628,6 +663,35 @@ export default function IntelligenceTableFilters({
               filterState={getBadgeState('coat:hypoallergenic')}
               onToggle={() => onCycleFilter('coat:hypoallergenic')}
             />
+          </div>
+        </div>
+
+        <div className="intelligence-filter-group">
+          <span className="intelligence-filter-group-label">Coat colour</span>
+          <div className="intelligence-filter-badges" role="group" aria-label="Coat colour filters">
+            {COAT_COLOR_META.map((meta) => {
+              const key = `color:${meta.key}` as TableFilterKey;
+              return (
+                <IntelligenceFilterBadge
+                  key={key}
+                  label={meta.label}
+                  color={meta.hue}
+                  description={meta.description}
+                  icon={
+                    <span
+                      className="coat-swatch-dot"
+                      style={{
+                        background: meta.swatchBackground,
+                        borderColor: meta.borderColor,
+                      }}
+                      aria-hidden="true"
+                    />
+                  }
+                  filterState={getBadgeState(key)}
+                  onToggle={() => onCycleFilter(key)}
+                />
+              );
+            })}
           </div>
         </div>
 

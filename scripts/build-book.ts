@@ -118,7 +118,7 @@ const PARTS: PartEntry[] = [
     pages: [
       { route: '/problem-finder' },
       { route: '/intelligence', drop: ['table', '.intelligence-table-filters', '.intelligence-tip'] },
-      { route: '/dog-personality' },
+      { route: '/dog-personality', drop: ['table', '.wt-stage-board', '.intelligence-table-filters', '.intelligence-tip'] },
       { route: '/breed-finder' },
       { route: '/dog-selector' },
       { route: '/exam' },

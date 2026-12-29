@@ -1,371 +1,153 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../../components/Seo';
 import SiteHeader from '../../components/SiteHeader';
 import SiteFooter from '../../components/SiteFooter';
 import SectionIcon from '../../components/SectionIcon';
-import FocusToolShell from '../../components/FocusToolShell';
 import { buildSoftwareToolJsonLd } from '../../data/siteConfig';
-import QuizShell from '../../components/quiz/QuizShell';
-import QuizLinkedSliders from '../../components/quiz/QuizLinkedSliders';
-import QuizLinkedSliderDimensions from '../../components/quiz/QuizLinkedSliderDimensions';
-import PersonalityResultView from './PersonalityResult';
 import {
-  exclusiveSharesForPole,
-  getDefaultSharesForQuestion,
-  getQuestionDimensions,
-  isExclusiveQuestion,
-  selectedPoleIdFromShares,
-  type AllocationQuestion,
-} from '../../data/dogPersonalityAllocation';
+  dogPersonalityProfiles,
+  findPersonalityProfileBySlug,
+} from '../../data/dogPersonalityCatalog';
 import {
-  isRefinementSeparated,
-  planAdaptiveQuestion,
-} from '../../data/dogPersonalityDisambiguation';
-import {
-  PERSONALITY_ALLOCATION_QUESTIONS,
-  PERSONALITY_ALLOCATION_TOTAL,
-  accumulateWeightsFromAnswers,
-  buildHumanProfile,
-  getAllocationQuestionByIndex,
-  getPersonalityEstimatedSteps,
-  resolvePersonalityCategory,
-  resolvePersonalityResult,
-  type PersonalityResult,
-} from '../../data/dogPersonalityQuiz';
-import { lookupAllocationQuestion } from '../../data/dogPersonalityRefinement';
-
-type Step =
-  | { kind: 'intro' }
-  | {
-      kind: 'question';
-      questionIndex: number;
-      answers: Record<string, number[]>;
-      questionHistory: string[];
-      adaptiveCount: number;
-      stepIndex: number;
-    }
-  | { kind: 'result'; result: PersonalityResult };
-
-function currentQuestionId(step: Extract<Step, { kind: 'question' }>): string | undefined {
-  return step.questionHistory[step.questionHistory.length - 1];
-}
-
-function lookupQuestion(
-  category: ReturnType<typeof resolvePersonalityCategory>,
-  questionId: string
-): AllocationQuestion | undefined {
-  const linear = PERSONALITY_ALLOCATION_QUESTIONS.find((q) => q.id === questionId);
-  if (linear) return linear;
-  return lookupAllocationQuestion(category, questionId);
-}
-
-function sharesForQuestion(
-  question: AllocationQuestion,
-  answers: Record<string, number[]>
-): number[] {
-  return answers[question.id] ?? getDefaultSharesForQuestion(question);
-}
-
-function linearPhaseComplete(answers: Record<string, number[]>): boolean {
-  return PERSONALITY_ALLOCATION_QUESTIONS.every((q) => answers[q.id]);
-}
+  DEFAULT_PERSONALITY_STATE,
+  parsePersonalityHandoff,
+  type PersonalityWalkthroughState,
+} from '../../data/dogPersonalityFilterEngine';
+import PersonalityWalkthroughView from './PersonalityWalkthroughView';
+import PersonalityExploreTable from './PersonalityExploreTable';
+import SpiritChartModal from './SpiritChartModal';
 
 export default function DogPersonalityPage() {
-  const [step, setStep] = useState<Step>({ kind: 'intro' });
-  const [sliderValues, setSliderValues] = useState<number[]>([]);
-  const introRef = useRef<HTMLDivElement>(null);
-  const skipIntroScroll = useRef(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [walkthroughState, setWalkthroughState] =
+    useState<PersonalityWalkthroughState>(DEFAULT_PERSONALITY_STATE);
+  const [pinnedSlugs, setPinnedSlugs] = useState<string[]>(
+    () => parsePersonalityHandoff(searchParams).pinnedSlugs
+  );
 
-  const goTo = (next: Step) => {
-    setStep(next);
-    if (next.kind === 'question') {
-      const questionId = currentQuestionId(next);
-      if (questionId) {
-        const category = resolvePersonalityCategory(
-          accumulateWeightsFromAnswers(next.answers),
-          buildHumanProfile(next.answers)
-        );
-        const question = lookupQuestion(category, questionId);
-        if (question) {
-          setSliderValues(sharesForQuestion(question, next.answers));
-        }
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (step.kind !== 'intro') {
-      skipIntroScroll.current = false;
-      return;
-    }
-    if (skipIntroScroll.current) return;
-    introRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [step]);
-
-  const startQuiz = () => {
-    const firstId = PERSONALITY_ALLOCATION_QUESTIONS[0]!.id;
-    const first = PERSONALITY_ALLOCATION_QUESTIONS[0]!;
-    goTo({
-      kind: 'question',
-      questionIndex: 0,
-      answers: {},
-      questionHistory: [firstId],
-      adaptiveCount: 0,
-      stepIndex: 1,
+  const togglePin = (slug: string) => {
+    setPinnedSlugs((prev) => {
+      if (prev.includes(slug)) return prev.filter((x) => x !== slug);
+      if (prev.length >= 4) return prev;
+      return [...prev, slug];
     });
-    setSliderValues(getDefaultSharesForQuestion(first));
   };
+  const clearPins = () => setPinnedSlugs([]);
 
-  const handleContinue = () => {
-    if (step.kind !== 'question') return;
+  const viewParam = searchParams.get('view');
+  const readingSlug = searchParams.get('breed');
+  const readingProfile =
+    viewParam === 'reading' && readingSlug
+      ? findPersonalityProfileBySlug(readingSlug)
+      : undefined;
+  const showTable =
+    viewParam === 'table' ||
+    searchParams.has('walkthrough') ||
+    (searchParams.has('pin') && viewParam !== 'reading');
 
-    const questionId = currentQuestionId(step);
-    if (!questionId) return;
+  const totalCount = dogPersonalityProfiles.length;
 
-    const nextAnswers = { ...step.answers, [questionId]: [...sliderValues] };
-    const answeredAdaptive = !PERSONALITY_ALLOCATION_QUESTIONS.some((q) => q.id === questionId);
-    const adaptiveCount = answeredAdaptive ? step.adaptiveCount + 1 : step.adaptiveCount;
+  const seoNode = (
+    <Seo
+      title="Which Dog Are You? | Interactive Personality Studio"
+      description={`Explore all ${totalCount} dog breeds and NZ/designer mixes with live histogram sliders, human-mirror bar charts, Spirit Chart readings, and Spirit Mongrel mix blending.`}
+      keywords="which dog am I, dog personality quiz, dog spirit breed, dog temperament interactive chart, mixed breed personality NZ"
+      path="/dog-personality"
+      bodyClass="page-dog-personality"
+      iconSet="personality"
+      pageJsonLd={buildSoftwareToolJsonLd({
+        path: '/dog-personality',
+        title: 'Which Dog Are You? | Interactive Personality Studio',
+        description: `Compare ${totalCount} dog breeds and mixes through live histogram range sliders, human-mirror trait charts, and personalized Spirit Chart readings.`,
+        applicationName: 'Gold Standard Dog Personality Studio',
+      })}
+    />
+  );
 
-    if (!linearPhaseComplete(nextAnswers)) {
-      const nextIndex = step.questionIndex + 1;
-      const nextQuestion = getAllocationQuestionByIndex(nextIndex);
-      if (!nextQuestion) return;
-
-      goTo({
-        kind: 'question',
-        questionIndex: nextIndex,
-        answers: nextAnswers,
-        questionHistory: [...step.questionHistory, nextQuestion.id],
-        adaptiveCount,
-        stepIndex: step.stepIndex + 1,
-      });
-      return;
-    }
-
-    const profile = buildHumanProfile(nextAnswers);
-    const category = resolvePersonalityCategory(
-      accumulateWeightsFromAnswers(nextAnswers),
-      profile
+  if (readingProfile) {
+    return (
+      <>
+        {seoNode}
+        <SiteHeader pageTitle="Spirit Chart" />
+        <main className="section-inner">
+          <div className="wt-top-bar" style={{ marginTop: '1rem' }}>
+            <Link to="/dog-personality" className="wt-back-link">
+              ← Back to interactive sliders
+            </Link>
+            <Link to="/dog-personality?view=table" className="wt-back-link">
+              Explore all {totalCount} breeds →
+            </Link>
+          </div>
+          <SpiritChartModal
+            profile={readingProfile}
+            asPage
+            onClose={() => setSearchParams({}, { replace: true })}
+            isPinned={pinnedSlugs.includes(readingProfile.slug)}
+            onTogglePin={togglePin}
+            pinDisabled={!pinnedSlugs.includes(readingProfile.slug) && pinnedSlugs.length >= 4}
+          />
+        </main>
+        <SiteFooter />
+      </>
     );
+  }
 
-    if (isRefinementSeparated(category, profile, adaptiveCount)) {
-      goTo({
-        kind: 'result',
-        result: resolvePersonalityResult(nextAnswers),
-      });
-      return;
-    }
-
-    const answeredIds = new Set(Object.keys(nextAnswers));
-    const nextAdaptive = planAdaptiveQuestion(category, profile, answeredIds, adaptiveCount);
-
-    if (!nextAdaptive) {
-      goTo({
-        kind: 'result',
-        result: resolvePersonalityResult(nextAnswers),
-      });
-      return;
-    }
-
-    goTo({
-      kind: 'question',
-      questionIndex: step.questionIndex,
-      answers: nextAnswers,
-      questionHistory: [...step.questionHistory, nextAdaptive.id],
-      adaptiveCount,
-      stepIndex: step.stepIndex + 1,
-    });
-  };
-
-  const handleBack = () => {
-    if (step.kind !== 'question' || step.questionHistory.length <= 1) return;
-
-    const removedId = step.questionHistory[step.questionHistory.length - 1]!;
-    const priorHistory = step.questionHistory.slice(0, -1);
-    const priorAnswers = { ...step.answers };
-    delete priorAnswers[removedId];
-
-    const wasAdaptive = !PERSONALITY_ALLOCATION_QUESTIONS.some((q) => q.id === removedId);
-    const priorIndex = Math.max(0, step.questionIndex - (wasAdaptive ? 0 : 1));
-
-    goTo({
-      kind: 'question',
-      questionIndex: priorIndex,
-      answers: priorAnswers,
-      questionHistory: priorHistory,
-      adaptiveCount: wasAdaptive ? Math.max(0, step.adaptiveCount - 1) : step.adaptiveCount,
-      stepIndex: Math.max(1, step.stepIndex - 1),
-    });
-  };
-
-  const restart = () => goTo({ kind: 'intro' });
-
-  const estimatedTotal = getPersonalityEstimatedSteps();
-  const isActiveQuestion = step.kind === 'question';
+  if (!showTable) {
+    return (
+      <>
+        {seoNode}
+        <PersonalityWalkthroughView
+          state={walkthroughState}
+          onStateChange={setWalkthroughState}
+          pinnedSlugs={pinnedSlugs}
+          onTogglePin={togglePin}
+          onClearPins={clearPins}
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <Seo
-        title="What Kind of Dog Are You? | Dog Personality"
-        description="Free dog personality quiz — discover your temperament archetype and breed vibe. Choosing a dog is only the beginning; training establishes the relationship."
-        keywords="dog personality quiz, dog breed personality, what kind of dog am I, temperament archetype quiz NZ"
-        path="/dog-personality"
-        bodyClass="page-dog-personality"
-        iconSet="personality"
-        pageJsonLd={buildSoftwareToolJsonLd({
-          path: '/dog-personality',
-          title: 'What Kind of Dog Are You? | Dog Personality',
-          description:
-            'Free dog personality quiz — discover your temperament archetype and breed vibe. Choosing a dog is only the beginning; training establishes the relationship.',
-          applicationName: 'Gold Standard Dog Personality Quiz',
-        })}
-      />
-      {!isActiveQuestion && <SiteHeader />}
-
-      {!isActiveQuestion && (
-        <section className="page-hero">
-          <div className="page-hero-inner">
-            <p className="section-label label-with-icon">
-              <SectionIcon set="personality" size="sm" />
-              Personality quiz
-            </p>
+      {seoNode}
+      <SiteHeader pageTitle="Dog personality table" />
+      <section className="intelligence-section intelligence-section--top">
+        <div className="section-inner">
+          <div className="intelligence-compact-header">
             <div className="page-title-row">
               <SectionIcon set="personality" size="lg" className="page-title-icon" />
-              <h1>What kind of dog are you?</h1>
+              <h1>Which dog are you?</h1>
             </div>
-            <p>
-              A playful quiz for fun — mix single-choice moments with linked sliders for traits you blend,
-              find your temperament archetype, then narrow to the breed that best matches your vibe.
-              Nothing is stored or sent.
+            <p className="intelligence-compact-lead">
+              Compare all {totalCount} purebreds and NZ/designer mixes through a human-mirror lens —
+              click any breed for its Spirit Chart, or pin 2–4 breeds for a Spirit Mongrel Mix.{' '}
+              <Link to="/dog-personality" style={{ fontWeight: 700 }}>
+                ← Back to interactive sliders
+              </Link>
             </p>
           </div>
-        </section>
-      )}
-
-      {isActiveQuestion ? (
-        <FocusToolShell
-          secondaryLink={{ to: '/intelligence', label: 'Breed Analysis' }}
-          rightSlot={
-            <button type="button" className="intelligence-clear-btn" onClick={restart}>
-              Exit quiz
-            </button>
-          }
-        >
-          {(() => {
-            const questionId = currentQuestionId(step);
-            if (!questionId) return null;
-            const category = resolvePersonalityCategory(
-              accumulateWeightsFromAnswers(step.answers),
-              buildHumanProfile(step.answers)
-            );
-            const question = lookupQuestion(category, questionId);
-            if (!question) return null;
-            const inAdaptivePhase = linearPhaseComplete(step.answers);
-            const linearRemaining =
-              PERSONALITY_ALLOCATION_TOTAL -
-              PERSONALITY_ALLOCATION_QUESTIONS.filter((q) => step.answers[q.id]).length;
-            const isLastLinear =
-              !inAdaptivePhase && linearRemaining <= 1 && !step.answers[question.id];
-            const exclusive = isExclusiveQuestion(question);
-            const selectedId = exclusive
-              ? selectedPoleIdFromShares(question, sliderValues) ?? null
-              : null;
-
-            return (
-              <QuizShell
-                mode={exclusive ? 'options' : 'sliders'}
-                contextLabel={inAdaptivePhase ? 'Tie-breaker' : 'Dog personality quiz'}
-                prompt={question.prompt}
-                options={
-                  exclusive
-                    ? (question.poles ?? []).map((pole) => ({
-                        id: pole.id,
-                        label: pole.label,
-                        sublabel: pole.sublabel,
-                      }))
-                    : undefined
-                }
-                selectedId={selectedId}
-                onSelect={
-                  exclusive
-                    ? (id) => setSliderValues(exclusiveSharesForPole(question, id))
-                    : undefined
-                }
-                onContinue={handleContinue}
-                onBack={step.questionHistory.length > 1 ? handleBack : undefined}
-                onRestart={restart}
-                stepIndex={step.stepIndex}
-                estimatedTotal={estimatedTotal}
-                continueLabel={
-                  inAdaptivePhase
-                    ? 'Next tie-breaker →'
-                    : isLastLinear
-                      ? 'See my result →'
-                      : 'Next'
-                }
-              >
-                {!exclusive && question.dimensions?.length ? (
-                  <QuizLinkedSliderDimensions
-                    dimensions={getQuestionDimensions(question)}
-                    values={sliderValues}
-                    onChange={setSliderValues}
-                  />
-                ) : null}
-                {!exclusive && !question.dimensions?.length ? (
-                  <QuizLinkedSliders
-                    poles={(question.poles ?? []).map((pole) => ({ id: pole.id, label: pole.label }))}
-                    values={sliderValues}
-                    onChange={setSliderValues}
-                  />
-                ) : null}
-              </QuizShell>
-            );
-          })()}
-        </FocusToolShell>
-      ) : (
-        <main className="quiz-tool-main dog-personality-main">
-          {step.kind === 'intro' && (
-            <div className="quiz-intro-card" ref={introRef} tabIndex={-1}>
-              <p>
-                Most questions use linked sliders so you can blend traits. A few ask for a single best fit,
-                and tie-breakers are single choice too — then we narrow to your spirit breed. Real
-                temperament categories from the breed guide, BuzzFeed energy.
-              </p>
-              <p>
-                Looking for a real breed recommendation instead? Try the{' '}
-                <Link to="/intelligence">guided breed walkthrough</Link>.
-              </p>
-              <div className="quiz-result-actions" style={{ marginTop: '1.25rem' }}>
-                <button type="button" className="btn btn-primary" onClick={startQuiz}>
-                  Start the quiz
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step.kind === 'result' && (
-            <PersonalityResultView result={step.result} onRestart={restart} />
-          )}
-        </main>
-      )}
-
-      {!isActiveQuestion && (
-        <section className="about-section about-section--soft">
-          <div className="section-inner philosophy-text">
-            <p className="section-label">Next step</p>
-            <h2>Choosing the right dog is only the beginning.</h2>
-            <p>
-              Training establishes the relationship.{' '}
-              <Link to="/">Dog training in Golden Bay</Link>
-              {' · '}
-              <Link to="/puppy-training">Puppy training</Link>
-            </p>
-          </div>
-        </section>
-      )}
-
-      {!isActiveQuestion && <SiteFooter />}
+          <PersonalityExploreTable
+            walkthroughState={walkthroughState}
+            pinnedSlugs={pinnedSlugs}
+            onTogglePin={togglePin}
+            onClearPins={clearPins}
+          />
+        </div>
+      </section>
+      <section className="about-section about-section--soft">
+        <div className="section-inner philosophy-text">
+          <p className="section-label">For real-world dog matching</p>
+          <h2>Choosing the right dog is only the beginning.</h2>
+          <p>
+            This studio is a playful mirror — for household-fit analysis, try{' '}
+            <Link to="/intelligence">Breed Analysis</Link>
+            {' · '}
+            <Link to="/">Dog training in Golden Bay</Link>
+          </p>
+        </div>
+      </section>
+      <SiteFooter />
     </>
   );
 }

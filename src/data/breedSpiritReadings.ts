@@ -308,6 +308,115 @@ export function personalizeSpiritReading(
   });
 }
 
+export interface SpiritMongrelParentInput {
+  breed: string;
+  fraction: number;
+}
+
+export interface SpiritMongrelReading {
+  title: string;
+  epithet: string;
+  sections: SpiritReadingSection[];
+  closing: string;
+}
+
+function formatSpiritFraction(fraction: number): string {
+  if (Math.abs(fraction - 0.5) < 0.01) return '½';
+  if (Math.abs(fraction - 0.25) < 0.01) return '¼';
+  if (Math.abs(fraction - 1 / 3) < 0.01) return '⅓';
+  return `${Math.round(fraction * 100)}%`;
+}
+
+/**
+ * Synthesize a playful hybrid "Spirit Mongrel Mix" reading from 2–4 pinned breeds.
+ */
+export function composeSpiritMongrelReading(
+  parents: SpiritMongrelParentInput[],
+  gambitSummary?: string,
+  topMotivations?: string[]
+): SpiritMongrelReading {
+  const validParents = parents.filter((p) => p.breed && p.fraction > 0);
+  const readings = validParents.map((p) => ({
+    ...p,
+    reading: getBreedSpiritReading(p.breed),
+    breedInfo: findBreedByName(p.breed),
+  }));
+
+  const title = readings
+    .map((p) => `${formatSpiritFraction(p.fraction)} ${p.breed}`)
+    .join(' × ');
+
+  const epithets = readings
+    .map((p) => p.reading?.epithet.replace(/^The\s+/i, '').trim())
+    .filter((e): e is string => Boolean(e));
+
+  const epithet =
+    epithets.length >= 2
+      ? readings.length === 2
+        ? `The ${formatSpiritFraction(readings[0]!.fraction)} ${epithets[0]} × ${formatSpiritFraction(readings[1]!.fraction)} ${epithets[1]}`
+        : `The ${epithets.slice(0, 2).join('–')} Remix`
+      : 'The Original One-of-One Mix';
+
+  const coreLines = readings.map((p) => {
+    const core = p.reading?.sections.find((s) => s.id === 'core-essence')?.body ?? '';
+    const snippet = shortenText(core, 1);
+    return `${formatSpiritFraction(p.fraction)} ${p.breed}: ${snippet}`;
+  });
+
+  const tensionBody =
+    gambitSummary?.trim() ||
+    (readings.length === 2
+      ? `One side brings ${readings[0]!.reading?.epithet.toLowerCase() ?? readings[0]!.breed} energy while the other answers with ${readings[1]!.reading?.epithet.toLowerCase() ?? readings[1]!.breed} instincts — which half takes the wheel depends entirely on the day.`
+      : `Blending ${readings.length} distinct temperaments makes you delightfully unpredictable — you pull the best instinct out of whichever chapter of your chart matches the room.`);
+
+  const motivationsLine =
+    topMotivations && topMotivations.length > 0
+      ? `What gets this mix off the couch fastest: ${topMotivations.join(' + ')}.`
+      : 'Your mix runs best on variety — a bit of purpose, a bit of freedom, and zero boredom.';
+
+  const driveLines = readings
+    .map((p) => {
+      const drive = p.reading?.sections.find((s) => s.id === 'your-drive')?.body ?? '';
+      return `${p.breed}: ${shortenText(drive, 1)}`;
+    })
+    .slice(0, 3);
+
+  const growthLines = readings
+    .map((p) => {
+      const edge = p.reading?.sections.find((s) => s.id === 'growth-edge')?.body ?? '';
+      return shortenText(edge, 1);
+    })
+    .slice(0, 2);
+
+  return {
+    title,
+    epithet,
+    sections: [
+      {
+        id: 'hybrid-essence',
+        title: 'Hybrid Essence',
+        body: coreLines.join('\n\n'),
+      },
+      {
+        id: 'how-halves-interact',
+        title: 'How Your Halves Cooperate (or Argue)',
+        body: tensionBody,
+      },
+      {
+        id: 'combined-superpowers',
+        title: 'Combined Superpowers & Motivations',
+        body: `${motivationsLine}\n\n${driveLines.join(' ')}`,
+      },
+      {
+        id: 'growth-edge',
+        title: 'Growth Edge',
+        body: growthLines.join(' '),
+      },
+    ],
+    closing: `You are not a purebred archetype — you are ${title.toLowerCase()}, built from every side that makes your story interesting.`,
+  };
+}
+
 export function assertAllBreedsHaveSpiritReading(): void {
   const missing = breeds.filter((breed) => !BREED_SPIRIT_READINGS[breed.name]);
   if (missing.length > 0) {

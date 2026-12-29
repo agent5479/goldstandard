@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import BreedPhoto from '../components/BreedPhoto';
+import { BreedTitleWithAliases } from '../components/CoatColorSwatches';
+import CoatColorSwatches from '../components/CoatColorSwatches';
+import {
+  COAT_COLOR_META,
+  type CoatColor,
+} from '../data/breedIdentity';
 import {
   AGILITY_PATTERN_META,
   dogIntelligenceProfiles,
@@ -47,6 +53,7 @@ type RangeMap<K extends string> = Partial<Record<K, [number, number]>>;
 
 interface WalkthroughState {
   sizes: SizeClass[];
+  colors: CoatColor[];
   hypoallergenicOnly: boolean;
   workloadMin: number;
   workloadMax: number;
@@ -83,6 +90,7 @@ interface WalkthroughState {
 
 const DEFAULT_STATE: WalkthroughState = {
   sizes: [],
+  colors: [],
   hypoallergenicOnly: false,
   workloadMin: 1,
   workloadMax: 10,
@@ -123,6 +131,12 @@ const STEPS = [
     title: 'Size & coat',
     icon: '🐾',
     prompt: 'What size dog fits your home — and do you need a low-shedding coat?',
+  },
+  {
+    id: 'color',
+    title: 'Coat colour',
+    icon: '🎨',
+    prompt: 'Any favourite coat colours? Pick one or more — or skip for any colour.',
   },
   {
     id: 'workload',
@@ -195,6 +209,8 @@ function resetStepState(stepId: StepId, s: WalkthroughState): WalkthroughState {
   switch (stepId) {
     case 'size':
       return { ...s, sizes: [], hypoallergenicOnly: false };
+    case 'color':
+      return { ...s, colors: [] };
     case 'workload':
       return { ...s, workloadMin: 1, workloadMax: 10 };
     case 'instinct':
@@ -262,6 +278,8 @@ function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   switch (stepId) {
     case 'size':
       return s.sizes.length > 0 || s.hypoallergenicOnly;
+    case 'color':
+      return s.colors.length > 0;
     case 'workload':
       return s.workloadMin > 1 || s.workloadMax < 10;
     case 'instinct':
@@ -332,6 +350,7 @@ function filterWalkthrough(
   return profiles
     .filter((p) => {
       if (s.sizes.length > 0 && !s.sizes.includes(p.sizeClass)) return false;
+      if (s.colors.length > 0 && !s.colors.some((c) => p.coatColors.includes(c))) return false;
       if (s.hypoallergenicOnly && !p.hypoallergenic) return false;
       if (p.scores.workload < s.workloadMin || p.scores.workload > s.workloadMax) return false;
       if (p.scores.soc_dog < s.dogFrictionMin || p.scores.soc_dog > s.dogFrictionMax) return false;
@@ -447,11 +466,14 @@ export default function BreedWalkthroughPage() {
     if (filtered.length < totalCount) {
       params.set('walkthrough', filtered.map((p) => p.slug).join(','));
     }
+    if (state.colors.length > 0) {
+      params.set('colors', state.colors.join(','));
+    }
     if (pinnedSlugs.length > 0) {
       params.set('pin', pinnedSlugs.join(','));
     }
     return `/intelligence?${params.toString()}`;
-  }, [filtered, totalCount, pinnedSlugs]);
+  }, [filtered, totalCount, state.colors, pinnedSlugs]);
 
   // Helper: evaluate candidate pool with ALL active filters EXCEPT a specific slider's own bounds,
   // so sibling sliders on the same card update each other's histograms live.
@@ -595,6 +617,64 @@ export default function BreedWalkthroughPage() {
                         {state.hypoallergenicOnly ? '✓' : '+'}
                       </span>
                     </button>
+                  </div>
+                )}
+
+                {currentStep.id === 'color' && (
+                  <div className="wt-stack">
+                    <div className="wt-color-picker-head">
+                      <span className="wt-group-label">
+                        {state.colors.length === 0
+                          ? 'Showing all coat colours'
+                          : `${state.colors.length} colour${state.colors.length === 1 ? '' : 's'} selected`}
+                      </span>
+                      {state.colors.length > 0 && (
+                        <button
+                          type="button"
+                          className="intelligence-clear-btn"
+                          onClick={() => setState((prev) => ({ ...prev, colors: [] }))}
+                        >
+                          Any colour
+                        </button>
+                      )}
+                    </div>
+                    <div className="wt-color-page-grid" role="group" aria-label="Coat colour filters">
+                      {COAT_COLOR_META.map((meta) => {
+                        const active = state.colors.includes(meta.key);
+                        const matchingCount = filterWalkthrough(dogIntelligenceProfiles, {
+                          ...state,
+                          colors: [meta.key],
+                        }).length;
+                        return (
+                          <button
+                            key={meta.key}
+                            type="button"
+                            className={`wt-color-card${active ? ' is-active' : ''}${matchingCount === 0 && !active ? ' is-empty' : ''}`}
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                colors: toggleArrayItem(prev.colors, meta.key),
+                              }))
+                            }
+                            aria-pressed={active}
+                          >
+                            <span
+                              className="wt-color-card-swatch"
+                              style={{
+                                background: meta.swatchBackground,
+                                borderColor: meta.borderColor,
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span className="wt-color-card-copy">
+                              <strong>{meta.label}</strong>
+                              <span>{meta.description}</span>
+                            </span>
+                            <span className="wt-color-card-count">{matchingCount}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -1195,7 +1275,17 @@ export default function BreedWalkthroughPage() {
                     priority
                   />
                 </div>
-                <h2 id="wt-single-match-title">{winner.breed}</h2>
+                <h2 id="wt-single-match-title">
+                  <BreedTitleWithAliases breedName={winner.breed} />
+                </h2>
+                <div className="wt-single-popup-coat">
+                  <CoatColorSwatches
+                    colors={winner.coatColors}
+                    note={winner.coatColorNote}
+                    maxSwatches={6}
+                  />
+                  <span>{winner.coatColorNote}</span>
+                </div>
                 <p className="wt-single-popup-copy">
                   Your current filters narrowed all {totalCount} breeds down to this single match.
                   Click the card to inspect its full trait report, or keep refining.

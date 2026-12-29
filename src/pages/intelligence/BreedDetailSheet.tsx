@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import BreedDetailContent from './BreedDetailContent';
 
 interface BreedDetailSheetProps {
@@ -39,7 +40,7 @@ export default function BreedDetailSheet({ breedName, breedKeys = [], onClose }:
       >
         <div className="intelligence-breed-sheet-header">
           <p className="intelligence-breed-detail-title" id="intelligence-breed-sheet-title">
-            {breedName}
+            <BreedTitleWithAliases breedName={breedName} />
           </p>
           <button
             ref={closeRef}

@@ -10,6 +10,7 @@ import {
   type TraitSegment,
 } from '../../data/dogIntelligence';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
+import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import IntelligenceBar, { getDimensionCellStyle, getSegmentCellStyleForDimension } from './IntelligenceBar';
 import {
   buildSelectedAgilitySplit,
@@ -18,7 +19,7 @@ import {
 } from './IntelligenceTableFilters';
 import BreedDetailSheet from './BreedDetailSheet';
 
-type SortKey = IntelligenceDimension | 'rank' | 'nzd' | null;
+type SortKey = IntelligenceDimension | 'rank' | 'nzd' | 'color' | null;
 
 export interface ActiveSubTraitDisplay {
   trait: TraitFilterKey;
@@ -38,6 +39,7 @@ interface BreedIntelligenceTableNarrowProps {
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   toggleNzdSort?: () => void;
+  toggleColorSort?: () => void;
   togglePin: (breed: string) => void;
   pinLimitReached?: boolean;
   pinnedList: DogIntelligenceProfile[];
@@ -160,7 +162,7 @@ function renderNarrowCard(
           className="intelligence-breed-open-btn intelligence-mobile-card-name"
           onClick={() => onOpenDetail(profile.breed, profile.breedKeys)}
         >
-          {profile.breed}
+          <BreedTitleWithAliases breedName={profile.breed} />
         </button>
         <span className="intelligence-mobile-card-size">{profile.sizeClass}</span>
       </div>
@@ -223,6 +225,13 @@ function renderNarrowCard(
       </div>
 
       <div className="intelligence-mobile-card-stats">
+        <span title={profile.coatColorNote}>
+          <CoatColorSwatches
+            colors={profile.coatColors}
+            note={profile.coatColorNote}
+            maxSwatches={4}
+          />
+        </span>
         <span title={formatNzdFull(profile.priceNzd)}>
           Est. NZD <strong>{formatNzdCompact(profile.priceNzd)}</strong>
         </span>

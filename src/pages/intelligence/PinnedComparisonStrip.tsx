@@ -8,6 +8,7 @@ import {
   type DogIntelligenceProfile,
 } from '../../data/dogIntelligence';
 import { computeMixIntelligence } from '../../utils/intelligenceMix';
+import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import MongrelWalkthroughModal from './MongrelWalkthroughModal';
 
 interface PinnedComparisonStripProps {
@@ -192,7 +193,10 @@ export default function PinnedComparisonStrip({
                 aria-hidden="true"
               />
               <span className="intelligence-compare-chip-rank">#{getRank(p.breed)}</span>
-              <span className="intelligence-compare-chip-name">{p.breed}</span>
+              <span className="intelligence-compare-chip-name">
+                <BreedTitleWithAliases breedName={p.breed} />
+              </span>
+              <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={3} />
               {sharePct !== null ? (
                 activeBreeds.length === 3 ? (
                   <button

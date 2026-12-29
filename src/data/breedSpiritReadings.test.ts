@@ -4,6 +4,7 @@ import {
   BREED_SPIRIT_READINGS,
   CHART_HIGHLIGHTS_SECTION_ID,
   composeBreedSpiritReading,
+  composeSpiritMongrelReading,
   getBreedSpiritReading,
   personalizeSpiritReading,
   REQUIRED_SPIRIT_SECTION_IDS,
@@ -65,5 +66,35 @@ describe('breedSpiritReadings', () => {
       expect(reading.sections.some((section) => /you|your/i.test(section.body))).toBe(true);
       expect(reading.closing).toMatch(/you|your/i);
     }
+  });
+
+  it('composes hybrid Spirit Mongrel readings for 2, 3, and 4 breeds', () => {
+    const mix2 = composeSpiritMongrelReading(
+      [
+        { breed: 'Working Border Collie', fraction: 0.5 },
+        { breed: 'Greyhound', fraction: 0.5 },
+      ],
+      'Wide lottery — opposing drives.',
+      ['worthy missions', 'snacks']
+    );
+    expect(mix2.title).toContain('Working Border Collie');
+    expect(mix2.title).toContain('Greyhound');
+    expect(mix2.sections).toHaveLength(4);
+    expect(mix2.epithet).toContain('×');
+
+    const mix3 = composeSpiritMongrelReading([
+      { breed: 'Beagle', fraction: 0.5 },
+      { breed: 'English Labrador Retriever', fraction: 0.25 },
+      { breed: 'Siberian Husky', fraction: 0.25 },
+    ]);
+    expect(mix3.sections.every((s) => s.body.trim().length > 0)).toBe(true);
+
+    const mix4 = composeSpiritMongrelReading([
+      { breed: 'Rottweiler', fraction: 0.25 },
+      { breed: 'Whippet', fraction: 0.25 },
+      { breed: 'Miniature Poodle', fraction: 0.25 },
+      { breed: 'Jack Russell Terrier', fraction: 0.25 },
+    ]);
+    expect(mix4.closing.length).toBeGreaterThan(20);
   });
 });

@@ -6,6 +6,7 @@ import {
 } from '../data/dogIntelligence';
 import { getAdvantages, getExercisePrescription } from '../data/breedConsultation';
 import BreedPhoto from './BreedPhoto';
+import CoatColorSwatches, { BreedTitleWithAliases } from './CoatColorSwatches';
 import TraitBarList from './TraitBarList';
 
 interface BreedReportModalProps {
@@ -79,8 +80,14 @@ export default function BreedReportModal({
               priority
             />
             <div className="wt-modal-hero-copy">
-              <h2 id="wt-modal-title">{p.breed}</h2>
+              <h2 id="wt-modal-title">
+                <BreedTitleWithAliases breedName={p.breed} />
+              </h2>
               <div className="wt-podium-meta">
+                <span className="wt-podium-pill">
+                  <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} />
+                  <span>{p.coatColorNote}</span>
+                </span>
                 <span className="wt-podium-pill">{rx.headline}</span>
                 <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
                 <span className="wt-podium-pill">Workload {p.scores.workload.toFixed(1)}</span>

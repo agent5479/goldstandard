@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import BreedDetailContent, { resolveBreedForDetail } from './BreedDetailContent';
 
 export interface BreedDetailTipState {
@@ -81,7 +82,9 @@ export function BreedDetailPanel() {
         aria-label={`${breed.name} temperament details`}
       >
         <div className="intelligence-breed-detail-panel-header">
-          <h3 className="intelligence-breed-detail-panel-title">{breed.name}</h3>
+          <h3 className="intelligence-breed-detail-panel-title">
+            <BreedTitleWithAliases breedName={breed.name} />
+          </h3>
           <button
             type="button"
             className="intelligence-breed-detail-panel-close"

@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { breedCategories, breeds } from '../data/breeds';
 import type { Breed, BreedCategory } from '../data/breeds';
+import { breedMatchesAnyQueryTerm } from '../data/breedIdentity';
+import { BreedTitleWithAliases } from './CoatColorSwatches';
 import MixPicker, { type MixSelection } from '../pages/exam/MixPicker';
 import {
   buildDefaultMixSelectionFromCross,
@@ -22,7 +24,7 @@ type DogBreedSelectorProps = {
 function filterBreeds(query: string): Breed[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return breeds.filter((breed) => breed.name.toLowerCase().includes(q)).slice(0, 8);
+  return breeds.filter((breed) => breedMatchesAnyQueryTerm(breed.name, q)).slice(0, 10);
 }
 
 /** Breed search, mongrel mix flow, and temperament fallback for forms. */
@@ -199,7 +201,9 @@ export default function DogBreedSelector({
                 disabled={disabled}
                 onClick={() => handleBreedPick(breed)}
               >
-                <span className="exam-breed-name">{breed.name}</span>
+                <span className="exam-breed-name">
+                  <BreedTitleWithAliases breedName={breed.name} />
+                </span>
                 <span className="exam-breed-cat">{breedCategories[breed.category].label}</span>
               </button>
             </li>

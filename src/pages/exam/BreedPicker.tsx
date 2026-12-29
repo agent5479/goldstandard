@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { breedCategories, breeds } from '../../data/breeds';
 import type { Breed, BreedCategory } from '../../data/breeds';
+import { breedMatchesAnyQueryTerm } from '../../data/breedIdentity';
+import { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 
 interface BreedPickerProps {
   onSelect: (category: BreedCategory, breedName: string | null) => void;
@@ -11,7 +13,7 @@ interface BreedPickerProps {
 function filterBreeds(query: string): Breed[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return breeds.filter((b) => b.name.toLowerCase().includes(q)).slice(0, 8);
+  return breeds.filter((b) => breedMatchesAnyQueryTerm(b.name, q)).slice(0, 10);
 }
 
 export default function BreedPicker({ onSelect, onMixed, onBack }: BreedPickerProps) {
@@ -55,7 +57,9 @@ export default function BreedPicker({ onSelect, onMixed, onBack }: BreedPickerPr
           {matches.map((b) => (
             <li key={b.name} role="option" aria-selected={false}>
               <button type="button" className="exam-breed-result" onClick={() => onSelect(b.category, b.name)}>
-                <span className="exam-breed-name">{b.name}</span>
+                <span className="exam-breed-name">
+                  <BreedTitleWithAliases breedName={b.name} />
+                </span>
                 <span className="exam-breed-cat">{breedCategories[b.category].label}</span>
               </button>
             </li>

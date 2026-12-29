@@ -3,6 +3,7 @@ import Seo from '../components/Seo';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import BreedPhoto from '../components/BreedPhoto';
+import CoatColorSwatches, { BreedTitleWithAliases } from '../components/CoatColorSwatches';
 import { BreedDetailCardGrid } from './intelligence/BreedDetailContent';
 import { getExercisePrescription } from '../data/breedConsultation';
 import {
@@ -38,7 +39,7 @@ export default function BreedDetailPage() {
   }
 
   const pagePath = `/breeds/${profile.slug}`;
-  const title = `${profile.breed}: Temperament, Workload & Training Guide | Gold Standard`;
+  const title = `${profile.displayBreed}: Temperament, Workload & Training Guide | Gold Standard`;
   const description = `${profile.breed} breed profile — Overall IQ ${profile.scores.iq.toFixed(1)}/10, Daily workload ${profile.scores.workload.toFixed(1)}/10, Agility ${profile.scores.agil.toFixed(1)}/10, training currency, and risk watchouts.`;
   const pageJsonLd = {
     '@context': 'https://schema.org',
@@ -90,7 +91,13 @@ export default function BreedDetailPage() {
                 {profile.provenance.iq === 'coren-based' ? 'Coren-based IQ' : 'Expert estimate'}
               </span>
             </p>
-            <h1>{profile.breed}</h1>
+            <h1>
+              <BreedTitleWithAliases breedName={profile.breed} />
+            </h1>
+            <div className="breed-detail-coat-row">
+              <CoatColorSwatches colors={profile.coatColors} note={profile.coatColorNote} />
+              <span className="breed-detail-coat-note">{profile.coatColorNote}</span>
+            </div>
             <p className="page-hero-lead">
               Temperament estimates, instinct composition, training currency, and household/field
               risk watchouts. Useful for comparison — not a fixed label for any individual dog.

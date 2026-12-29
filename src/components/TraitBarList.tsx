@@ -6,6 +6,10 @@ import {
   type IntelligenceDimension,
   type TraitSegment,
 } from '../data/dogIntelligence';
+import {
+  getHumanDimLabel,
+  getHumanSegmentLabel,
+} from '../data/dogPersonalityVocabulary';
 
 const COMPANION_HUE =
   INSTINCT_SUBTYPE_META.find((m) => m.key === 'companion')?.hue ?? '#E88AA8';
@@ -36,6 +40,7 @@ interface TraitBarListProps {
   className?: string;
   defaultExpandedKeys?: string[];
   includeCompanion?: boolean;
+  labelMode?: 'canine' | 'human';
 }
 
 export default function TraitBarList({
@@ -44,6 +49,7 @@ export default function TraitBarList({
   className = 'wt-podium-bars',
   defaultExpandedKeys = [],
   includeCompanion = true,
+  labelMode = 'canine',
 }: TraitBarListProps) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpandedKeys));
   const toggleKey = (key: string) => {
@@ -55,6 +61,8 @@ export default function TraitBarList({
     });
   };
 
+  const isHuman = labelMode === 'human';
+
   return (
     <div className={className} aria-label="Trait profile">
       {dims.map((key) => {
@@ -62,11 +70,13 @@ export default function TraitBarList({
         const val = profile.scores[key];
         const segs = getSegmentsForDimension(profile, key);
         const isOpen = expanded.has(key);
+        const displayLabel = isHuman ? getHumanDimLabel(key) : meta.label;
+        const labelTitle = isHuman ? `${displayLabel} (canine trait: ${meta.label})` : undefined;
 
         if (!segs) {
           return (
-            <div key={key} className="wt-podium-bar-row">
-              <span className="wt-podium-bar-label">{meta.label}</span>
+            <div key={key} className="wt-podium-bar-row" title={labelTitle}>
+              <span className="wt-podium-bar-label">{displayLabel}</span>
               <span className="wt-podium-bar-track" aria-hidden="true">
                 <i style={{ width: `${val * 10}%`, background: meta.color }} />
               </span>
@@ -83,10 +93,14 @@ export default function TraitBarList({
               className="wt-podium-bar-row wt-podium-bar-row--btn"
               onClick={() => toggleKey(key)}
               aria-expanded={isOpen}
-              title={`Tap to ${isOpen ? 'hide' : 'show'} ${meta.label.toLowerCase()} split`}
+              title={
+                isHuman
+                  ? `${displayLabel} (canine: ${meta.label}) — tap to ${isOpen ? 'hide' : 'show'} split`
+                  : `Tap to ${isOpen ? 'hide' : 'show'} ${meta.label.toLowerCase()} split`
+              }
             >
               <span className="wt-podium-bar-label">
-                {meta.label} <span className="wt-seg-caret">{isOpen ? '▴' : '▾'}</span>
+                {displayLabel} <span className="wt-seg-caret">{isOpen ? '▴' : '▾'}</span>
               </span>
               <span className="wt-podium-bar-track wt-podium-bar-track--seg" aria-hidden="true">
                 <span className="wt-podium-bar-segfill" style={{ width: `${val * 10}%` }}>
@@ -104,26 +118,40 @@ export default function TraitBarList({
               <span className="wt-podium-bar-val">{val.toFixed(1)}</span>
             </button>
             {isOpen && (
-              <ul className="wt-seg-chips" aria-label={`${meta.label} breakdown`}>
-                {segs.map((seg) => (
-                  <li key={String(seg.key)} className="wt-seg-chip">
-                    <span
-                      className="intelligence-trait-legend-swatch"
-                      style={{ backgroundColor: seg.hue }}
-                      aria-hidden="true"
-                    />
-                    <span>{seg.label}</span>
-                    <strong>{Math.round(seg.weight * 100)}%</strong>
-                  </li>
-                ))}
+              <ul className="wt-seg-chips" aria-label={`${displayLabel} breakdown`}>
+                {segs.map((seg) => {
+                  const segLabel = isHuman
+                    ? getHumanSegmentLabel(key, String(seg.key)) ?? seg.label
+                    : seg.label;
+                  return (
+                    <li
+                      key={String(seg.key)}
+                      className="wt-seg-chip"
+                      title={isHuman ? `Canine trait: ${seg.label}` : undefined}
+                    >
+                      <span
+                        className="intelligence-trait-legend-swatch"
+                        style={{ backgroundColor: seg.hue }}
+                        aria-hidden="true"
+                      />
+                      <span>{segLabel}</span>
+                      <strong>{Math.round(seg.weight * 100)}%</strong>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
         );
       })}
       {includeCompanion && (
-        <div className="wt-podium-bar-row">
-          <span className="wt-podium-bar-label">Companion focus</span>
+        <div
+          className="wt-podium-bar-row"
+          title={isHuman ? 'Velcro bestie (canine trait: Companion focus)' : undefined}
+        >
+          <span className="wt-podium-bar-label">
+            {isHuman ? 'Velcro bestie' : 'Companion focus'}
+          </span>
           <span className="wt-podium-bar-track" aria-hidden="true">
             <i
               style={{

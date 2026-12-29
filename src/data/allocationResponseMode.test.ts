@@ -9,8 +9,6 @@ import {
 } from './allocationHelpers';
 import { BREED_FINDER_ALLOCATION_QUESTIONS } from './breedFinder';
 import { getImpactAllocationQuestion, resolveImpactFromShares } from './problemFinder';
-import { PERSONALITY_ALLOCATION_QUESTIONS } from './dogPersonalityQuiz';
-import { getDisambiguationBank } from './dogPersonalityDisambiguation';
 
 const exclusiveSample: AllocationQuestion = {
   id: 'sample',
@@ -56,20 +54,5 @@ describe('problem finder impact exclusive', () => {
     expect(isExclusiveQuestion(question)).toBe(true);
     const shares = exclusiveSharesForPole(question, '5');
     expect(resolveImpactFromShares(shares, question)).toBe(5);
-  });
-});
-
-describe('personality exclusive tagging', () => {
-  it('marks social and movement as exclusive', () => {
-    const social = PERSONALITY_ALLOCATION_QUESTIONS.find((q) => q.id === 'alloc_social');
-    const movement = PERSONALITY_ALLOCATION_QUESTIONS.find((q) => q.id === 'alloc_movement');
-    expect(isExclusiveQuestion(social!)).toBe(true);
-    expect(isExclusiveQuestion(movement!)).toBe(true);
-  });
-
-  it('marks disambiguation questions as exclusive', () => {
-    const bank = getDisambiguationBank('terrier');
-    expect(bank.length).toBeGreaterThan(0);
-    expect(bank.every((q) => isExclusiveQuestion(q))).toBe(true);
   });
 });

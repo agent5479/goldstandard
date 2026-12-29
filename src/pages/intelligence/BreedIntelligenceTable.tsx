@@ -10,6 +10,13 @@ import {
   type DogIntelligenceProfile,
   type IntelligenceDimension,
 } from '../../data/dogIntelligence';
+import {
+  breedMatchesAnyQueryTerm,
+  COAT_COLOR_BY_KEY,
+  primaryCoatColorSortOrder,
+  type CoatColor,
+} from '../../data/breedIdentity';
+import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
 import { INTELLIGENCE_NARROW_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { getTraitIntensityStyle } from '../../utils/scoreSpectrum';
 import IntelligenceBar, { getSegmentCellStyleForDimension } from './IntelligenceBar';
@@ -35,7 +42,7 @@ import {
   useIntelligenceColumnTip,
 } from './IntelligenceColumnTipRail';
 
-type SortKey = IntelligenceDimension | 'rank' | 'nzd' | null;
+type SortKey = IntelligenceDimension | 'rank' | 'nzd' | 'color' | null;
 
 const BREED_FAMILY_KEY: Record<string, string> = {
   'Show Golden Retriever': 'Golden Retriever',
@@ -106,6 +113,7 @@ interface IntelligenceTableWithTipsProps {
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   toggleNzdSort: () => void;
+  toggleColorSort: () => void;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
   renderRow: (
@@ -127,13 +135,15 @@ function IntelligenceTableWithTips({
   toggleRankSort,
   toggleSort,
   toggleNzdSort,
+  toggleColorSort,
   pinnedList,
   unpinnedList,
   renderRow,
 }: IntelligenceTableWithTipsProps) {
   const tipContext = useIntelligenceColumnTip();
   const rankDimMeta = INTELLIGENCE_DIMENSIONS.find((d) => d.key === rankDimension)!;
-  const activeSortDim = sortKey && sortKey !== 'rank' && sortKey !== 'nzd' ? sortKey : null;
+  const activeSortDim =
+    sortKey && sortKey !== 'rank' && sortKey !== 'nzd' && sortKey !== 'color' ? sortKey : null;
   const rankTipLabel = rankLabelOverride ? `${rankLabelOverride} rank` : `${rankDimMeta.label} rank`;
   const rankDescription = rankLabelOverride
     ? `Rank by ${rankLabelOverride.toLowerCase()} — click to sort by rank.`
@@ -156,6 +166,26 @@ function IntelligenceTableWithTips({
       }
       className={isHighlighted ? 'is-sorted-col' : undefined}
       style={{ width: 66 }}
+    />
+  );
+
+  const colorHeader = (
+    <IntelligenceColumnHeader
+      key="color"
+      label="Colour"
+      tipLabel="Recognised coat colours"
+      description="Standard recognised coat colours for the breed. Hover swatches to see detailed coat shades, or use the Coat colour badges above to filter."
+      sortIndicator={sortKey === 'color' ? (sortDir === 1 ? ' ▲' : ' ▼') : undefined}
+      onClick={toggleColorSort}
+      ariaSort={
+        sortKey === 'color'
+          ? sortDir === 1
+            ? 'ascending'
+            : 'descending'
+          : 'none'
+      }
+      className={`intelligence-color-col${sortKey === 'color' ? ' is-sorted-col' : ''}`}
+      style={{ width: 78 }}
     />
   );
 
@@ -216,10 +246,11 @@ function IntelligenceTableWithTips({
               />
               <th
                 className="intelligence-breed-col is-sticky-col is-sticky-col--breed is-sticky-edge"
-                style={{ width: 98, minWidth: 88, maxWidth: 110 }}
+                style={{ width: 150, minWidth: 132, maxWidth: 172 }}
               >
                 Breed
               </th>
+              {colorHeader}
               {selectedSubTraits.map((subTrait) => {
                 const isOrdering = !activeSortDim && orderingSubTraitKey === subTrait.trait;
                 return (
@@ -278,6 +309,7 @@ function DesktopBreedTable({
   toggleRankSort,
   toggleSort,
   toggleNzdSort,
+  toggleColorSort,
   togglePin,
   pinLimitReached,
   pinnedList,
@@ -295,13 +327,15 @@ function DesktopBreedTable({
   toggleRankSort: () => void;
   toggleSort: (key: IntelligenceDimension) => void;
   toggleNzdSort: () => void;
+  toggleColorSort: () => void;
   togglePin: (breed: string) => void;
   pinLimitReached: boolean;
   pinnedList: DogIntelligenceProfile[];
   unpinnedList: DogIntelligenceProfile[];
 }) {
   const breedTip = useBreedDetailTip();
-  const activeSortDim = sortKey && sortKey !== 'rank' && sortKey !== 'nzd' ? sortKey : null;
+  const activeSortDim =
+    sortKey && sortKey !== 'rank' && sortKey !== 'nzd' && sortKey !== 'color' ? sortKey : null;
 
   const renderDesktopRow = (
     profile: DogIntelligenceProfile,
@@ -355,7 +389,19 @@ function DesktopBreedTable({
         <td className="intelligence-rank is-sticky-col is-sticky-col--rank">{getRank(profile.breed)}</td>
         <td className="intelligence-breed intelligence-breed--tip is-sticky-col is-sticky-col--breed is-sticky-edge">
           {isPinned && <span className="intelligence-pin-dot" aria-hidden="true" />}
-          <span className="intelligence-breed-label">{profile.breed}</span>
+          <span className="intelligence-breed-label">
+            <BreedTitleWithAliases breedName={profile.breed} />
+          </span>
+        </td>
+        <td
+          className={`intelligence-color-cell${sortKey === 'color' ? ' is-sorted-col' : ''}`}
+          title={profile.coatColorNote}
+        >
+          <CoatColorSwatches
+            colors={profile.coatColors}
+            note={profile.coatColorNote}
+            maxSwatches={5}
+          />
         </td>
         {selectedSubTraits.map((subTrait) => {
           const isOrdering = !activeSortDim && orderingSubTraitKey === subTrait.trait;
@@ -437,6 +483,7 @@ function DesktopBreedTable({
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       toggleNzdSort={toggleNzdSort}
+      toggleColorSort={toggleColorSort}
       pinnedList={pinnedList}
       unpinnedList={unpinnedList}
       renderRow={renderDesktopRow}
@@ -445,9 +492,7 @@ function DesktopBreedTable({
 }
 
 function matchesSearch(profile: DogIntelligenceProfile, query: string): boolean {
-  const q = query.toLowerCase();
-  if (profile.breed.toLowerCase().includes(q)) return true;
-  return profile.breedKeys.some((key) => key.toLowerCase().includes(q));
+  return breedMatchesAnyQueryTerm(profile.breed, query, profile.breedKeys);
 }
 
 export default function BreedIntelligenceTable() {
@@ -487,7 +532,15 @@ export default function BreedIntelligenceTable() {
     return new Set(matched);
   });
   const [isMongrelMode, setIsMongrelMode] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>([]);
+  const [activeFilters, setActiveFilters] = useState<TableFilterKey[]>(() => {
+    const rawColors = searchParams.get('colors');
+    if (!rawColors) return [];
+    return rawColors
+      .split(',')
+      .map((s) => s.trim() as CoatColor)
+      .filter((c) => COAT_COLOR_BY_KEY.has(c))
+      .map((c) => `color:${c}` as TableFilterKey);
+  });
   const [excludedFilters, setExcludedFilters] = useState<Set<TableFilterKey>>(() => new Set());
   const [activeDimension, setActiveDimension] = useState<IntelligenceDimension>('iq');
   const [userChoseDimension, setUserChoseDimension] = useState(false);
@@ -520,6 +573,16 @@ export default function BreedIntelligenceTable() {
     } else {
       setSortKey('nzd');
       setSortDir(sortKey === 'nzd' && sortDir === 1 ? -1 : 1);
+    }
+  };
+
+  const toggleColorSort = () => {
+    if (sortKey === 'color' && sortDir === -1) {
+      setSortKey(null);
+      setSortDir(1);
+    } else {
+      setSortKey('color');
+      setSortDir(sortKey === 'color' && sortDir === 1 ? -1 : 1);
     }
   };
 
@@ -650,7 +713,7 @@ export default function BreedIntelligenceTable() {
     ? rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
       ? orderingMeta.dimension
       : activeDimension
-    : sortKey && sortKey !== 'rank' && sortKey !== 'nzd'
+    : sortKey && sortKey !== 'rank' && sortKey !== 'nzd' && sortKey !== 'color'
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
@@ -659,7 +722,7 @@ export default function BreedIntelligenceTable() {
           : 'iq';
 
   const highlightedDimension: IntelligenceDimension | null =
-    sortKey && sortKey !== 'rank' && sortKey !== 'nzd'
+    sortKey && sortKey !== 'rank' && sortKey !== 'nzd' && sortKey !== 'color'
       ? sortKey
       : rankByTraitFilter && orderingMeta?.kind === 'dim' && orderingMeta.dimension
         ? orderingMeta.dimension
@@ -700,6 +763,13 @@ export default function BreedIntelligenceTable() {
     if (sortKey === 'nzd') {
       return sortDir * (a.priceNzd.mid - b.priceNzd.mid) || getRank(a.breed) - getRank(b.breed);
     }
+    if (sortKey === 'color') {
+      return (
+        sortDir *
+          (primaryCoatColorSortOrder(a.coatColors) - primaryCoatColorSortOrder(b.coatColors)) ||
+        getRank(a.breed) - getRank(b.breed)
+      );
+    }
     return sortDir * (b.scores[sortKey] - a.scores[sortKey]) || getRank(a.breed) - getRank(b.breed);
   };
 
@@ -735,6 +805,7 @@ export default function BreedIntelligenceTable() {
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       toggleNzdSort={toggleNzdSort}
+      toggleColorSort={toggleColorSort}
       togglePin={togglePin}
       pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}
@@ -764,6 +835,7 @@ export default function BreedIntelligenceTable() {
       toggleRankSort={toggleRankSort}
       toggleSort={toggleSort}
       toggleNzdSort={toggleNzdSort}
+      toggleColorSort={toggleColorSort}
       togglePin={togglePin}
       pinLimitReached={isMongrelMode && pinned.size >= 4}
       pinnedList={pinnedList}
@@ -914,7 +986,7 @@ export default function BreedIntelligenceTable() {
           <input
             type="text"
             className="intelligence-search"
-            placeholder="Search breed…"
+            placeholder="Search breed, alias (e.g. red, Red Setter, Red Golden), or colour…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search breeds"
