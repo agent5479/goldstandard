@@ -35,8 +35,10 @@ import {
   useIntelligenceColumnTip,
 } from '../intelligence/IntelligenceColumnTipRail';
 import IntelligenceScoreCell from '../intelligence/IntelligenceScoreCell';
+import { INTELLIGENCE_NARROW_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import SpiritChartModal from './SpiritChartModal';
 import SpiritMongrelModal from './SpiritMongrelModal';
+import PersonalityExploreTableNarrow from './PersonalityExploreTableNarrow';
 
 type SortKey = IntelligenceDimension | 'rank' | 'match' | 'color' | null;
 type LineageTab = 'all' | 'purebred' | 'crossbreed';
@@ -142,6 +144,7 @@ export default function PersonalityExploreTable({
   onTogglePin,
   onClearPins,
 }: PersonalityExploreTableProps) {
+  const isNarrow = useMediaQuery(INTELLIGENCE_NARROW_QUERY);
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [lineageTab, setLineageTab] = useState<LineageTab>('all');
@@ -564,32 +567,50 @@ export default function PersonalityExploreTable({
           </span>
         </p>
 
-        <div className="intelligence-table-anchor">
-          <IntelligenceColumnTipOverlay />
-          <div
-            className="intelligence-table-scroll"
-            tabIndex={0}
-            aria-label="Dog personality comparison table"
-          >
-            <table className="intelligence-table">
-              <TableHeadRow
-                sortKey={sortKey}
-                sortDir={sortDir}
-                showMatchCol={hasActiveStudio}
-                toggleRankSort={toggleRankSort}
-                toggleMatchSort={toggleMatchSort}
-                toggleColorSort={toggleColorSort}
-                toggleDimSort={toggleDimSort}
-              />
-              <tbody>
-                {rows.pinned.map((p, i) =>
-                  renderRow(p, true, i === rows.pinned.length - 1 && rows.unpinned.length > 0)
-                )}
-                {rows.unpinned.map((p) => renderRow(p, false, false))}
-              </tbody>
-            </table>
+        {isNarrow ? (
+          <PersonalityExploreTableNarrow
+            pinnedList={rows.pinned}
+            unpinnedList={rows.unpinned}
+            pinnedSlugs={pinnedSlugs}
+            hasActiveStudio={hasActiveStudio}
+            getMatchPercent={(slug) => scoredBySlug.get(slug)?.matchPercent}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onToggleRankSort={toggleRankSort}
+            onToggleMatchSort={toggleMatchSort}
+            onToggleColorSort={toggleColorSort}
+            onToggleDimSort={toggleDimSort}
+            onTogglePin={onTogglePin}
+            onOpenChart={(p) => setSelectedProfile(p)}
+          />
+        ) : (
+          <div className="intelligence-table-anchor">
+            <IntelligenceColumnTipOverlay />
+            <div
+              className="intelligence-table-scroll"
+              tabIndex={0}
+              aria-label="Dog personality comparison table"
+            >
+              <table className="intelligence-table">
+                <TableHeadRow
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  showMatchCol={hasActiveStudio}
+                  toggleRankSort={toggleRankSort}
+                  toggleMatchSort={toggleMatchSort}
+                  toggleColorSort={toggleColorSort}
+                  toggleDimSort={toggleDimSort}
+                />
+                <tbody>
+                  {rows.pinned.map((p, i) =>
+                    renderRow(p, true, i === rows.pinned.length - 1 && rows.unpinned.length > 0)
+                  )}
+                  {rows.unpinned.map((p) => renderRow(p, false, false))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        )}
 
         {selectedProfile && (
           <SpiritChartModal

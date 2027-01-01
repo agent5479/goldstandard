@@ -106,7 +106,7 @@ export default function WalkthroughStageBoard({
         <input
           type="search"
           className="intelligence-search wt-stage-search-input"
-          placeholder="Quick-find breed, alias, or colour (e.g. Red Setter, Red Golden, Sausage Dog)…"
+          placeholder="Find breed, alias, or colour (e.g. Red Setter)…"
           value={stageQuery}
           onChange={(e) => setStageQuery(e.target.value)}
           aria-label="Search breeds by name, alternative name, or colour"
@@ -218,11 +218,11 @@ export default function WalkthroughStageBoard({
                       <BreedTitleWithAliases breedName={p.breed} />
                     </button>
                     <div className="wt-contender-sub">
-                      <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
-                      <span>·</span>
-                      <span>{rx.headline}</span>
-                      <span>·</span>
-                      <span>{formatNzdCompact(p.priceNzd)}</span>
+                      <span className="wt-contender-meta-item">
+                        <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
+                      </span>
+                      <span className="wt-contender-meta-item">{rx.headline}</span>
+                      <span className="wt-contender-meta-item">{formatNzdCompact(p.priceNzd)}</span>
                     </div>
                   </div>
                   <div className="wt-mini-bars wt-mini-bars--labeled">
@@ -290,54 +290,58 @@ export default function WalkthroughStageBoard({
               const pinned = pinnedSlugs.includes(p.slug);
               return (
                 <article key={p.slug} className={`wt-podium-card${pinned ? ' is-pinned' : ''}`}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBreed(p)}
-                    className="wt-podium-photo-link wt-link-reset"
-                    aria-label={`Open ${p.breed} report overlay`}
-                  >
-                    <BreedPhoto
-                      slug={p.slug}
-                      breed={p.breed}
-                      sizeClass={p.sizeClass}
-                      className="wt-podium-photo"
-                    />
-                  </button>
-                  <div className="wt-podium-top">
-                    <span className="wt-podium-rank">#{p.rank}</span>
-                    <div className="wt-podium-sil">
-                      {getSizeFilterIcon(p.sizeClass, SIZE_HUE[p.sizeClass] ?? '#2d4a2d')}
-                      <span>{p.sizeClass}</span>
-                      {p.hypoallergenic && <span className="wt-hypo-chip">✨ Low-shed</span>}
-                    </div>
-                    <button
-                      type="button"
-                      className={`wt-pin-btn${pinned ? ' is-pinned' : ''}`}
-                      onClick={() => onTogglePin(p.slug)}
-                      disabled={!pinned && pinnedSlugs.length >= 4}
-                      title={pinned ? 'Remove pin' : 'Pin for comparison (max 4)'}
-                    >
-                      {pinned ? '★ Pinned' : '☆ Pin'}
-                    </button>
-                  </div>
-
-                  <h3 className="wt-podium-name">
+                  <div className="wt-podium-lead">
                     <button
                       type="button"
                       onClick={() => setSelectedBreed(p)}
-                      className="wt-link-reset wt-podium-name-btn"
+                      className="wt-podium-photo-link wt-link-reset"
+                      aria-label={`Open ${p.breed} report overlay`}
                     >
-                      <BreedTitleWithAliases breedName={p.breed} />
+                      <BreedPhoto
+                        slug={p.slug}
+                        breed={p.breed}
+                        sizeClass={p.sizeClass}
+                        className="wt-podium-photo"
+                      />
                     </button>
-                  </h3>
+                    <div className="wt-podium-lead-copy">
+                      <div className="wt-podium-top">
+                        <span className="wt-podium-rank">#{p.rank}</span>
+                        <div className="wt-podium-sil">
+                          {getSizeFilterIcon(p.sizeClass, SIZE_HUE[p.sizeClass] ?? '#2d4a2d')}
+                          <span>{p.sizeClass}</span>
+                          {p.hypoallergenic && <span className="wt-hypo-chip">✨ Low-shed</span>}
+                        </div>
+                        <button
+                          type="button"
+                          className={`wt-pin-btn${pinned ? ' is-pinned' : ''}`}
+                          onClick={() => onTogglePin(p.slug)}
+                          disabled={!pinned && pinnedSlugs.length >= 4}
+                          title={pinned ? 'Remove pin' : 'Pin for comparison (max 4)'}
+                        >
+                          {pinned ? '★ Pinned' : '☆ Pin'}
+                        </button>
+                      </div>
 
-                  <div className="wt-podium-meta">
-                    <span className="wt-podium-pill">
-                      <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
-                    </span>
-                    <span className="wt-podium-pill">{rx.headline}</span>
-                    <span className="wt-podium-pill">{formatNzdCompact(p.priceNzd)}</span>
-                    <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
+                      <h3 className="wt-podium-name">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBreed(p)}
+                          className="wt-link-reset wt-podium-name-btn"
+                        >
+                          <BreedTitleWithAliases breedName={p.breed} />
+                        </button>
+                      </h3>
+
+                      <div className="wt-podium-meta">
+                        <span className="wt-podium-pill">
+                          <CoatColorSwatches colors={p.coatColors} note={p.coatColorNote} maxSwatches={4} />
+                        </span>
+                        <span className="wt-podium-pill">{rx.headline}</span>
+                        <span className="wt-podium-pill">{formatNzdCompact(p.priceNzd)}</span>
+                        <span className="wt-podium-pill">IQ {p.scores.iq.toFixed(1)}</span>
+                      </div>
+                    </div>
                   </div>
 
                   <TraitBarList profile={p} dims={PODIUM_BAR_DIMS} />

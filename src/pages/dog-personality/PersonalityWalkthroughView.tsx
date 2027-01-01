@@ -91,7 +91,21 @@ export default function PersonalityWalkthroughView({
   const [selectedEntry, setSelectedEntry] = useState<ScoredPersonalityProfile | null>(null);
   const [mongrelOpen, setMongrelOpen] = useState(false);
   const [singleMatchOpen, setSingleMatchOpen] = useState(false);
+  const [stageInView, setStageInView] = useState(false);
   const prevCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = document.getElementById('wt-stage');
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setStageInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.12 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   const goToStep = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(PERSONALITY_STEPS.length - 1, nextIdx));
@@ -1024,8 +1038,17 @@ export default function PersonalityWalkthroughView({
         />
       </div>
 
-      <a href="#wt-stage" className="wt-mobile-float-pill">
-        🐾 <strong>{filtered.length}</strong> spirit matches ↓
+      <a
+        href={stageInView ? '#personality-studio' : '#wt-stage'}
+        className={`wt-mobile-float-pill${stageInView ? ' is-in-stage' : ''}`}
+      >
+        {stageInView ? (
+          <>↑ Sliders ({filtered.length})</>
+        ) : (
+          <>
+            🐾 <strong>{filtered.length}</strong> spirit matches ↓
+          </>
+        )}
       </a>
 
       {selectedEntry && (

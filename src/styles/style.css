@@ -12781,3 +12781,340 @@ a.problem-finder-tertiary {
   font-size: 0.74rem;
   border-radius: 999px;
 }
+
+/* ── Mobile-Scoped Tightening & Reflow Pass (/intelligence & /dog-personality) ── */
+.wt-contender-sub {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+}
+
+.wt-contender-meta-item {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.wt-contender-meta-item + .wt-contender-meta-item::before {
+  content: '·';
+  margin-right: 0.35rem;
+  opacity: 0.6;
+}
+
+.wt-podium-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.wt-podium-lead-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+@media (max-width: 979px) {
+  .wt-mobile-float-pill.is-in-stage {
+    right: auto;
+    left: 0.85rem;
+    bottom: 1rem;
+    background: rgba(45, 74, 45, 0.94);
+    padding: 0.38rem 0.72rem;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .wt-shell--wide {
+    padding: 0.35rem 0.5rem 2.5rem;
+  }
+
+  .wt-top-bar {
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .wt-top-links {
+    font-size: 0.76rem;
+    gap: 0.4rem;
+  }
+
+  .wt-count-badge {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.52rem;
+  }
+
+  .wt-card {
+    padding: 0.65rem 0.7rem;
+    border-radius: 10px;
+    margin-bottom: 0.6rem;
+  }
+
+  .wt-progress-wrap {
+    margin-bottom: 0.55rem;
+  }
+
+  .wt-progress {
+    flex-wrap: nowrap;
+    gap: 3px;
+    justify-content: space-between;
+    margin-bottom: 0.38rem;
+  }
+
+  .wt-step-dot {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+    max-width: 28px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    padding: 0;
+  }
+
+  .wt-question {
+    font-size: 1.02rem;
+    line-height: 1.24;
+    margin: 0.12rem 0 0.5rem;
+  }
+
+  .wt-stack {
+    gap: 0.46rem;
+  }
+
+  .wt-hist-slider {
+    padding: 0.45rem 0.56rem 0.38rem;
+  }
+
+  .wt-hist-head {
+    font-size: 0.76rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .wt-hist-chart {
+    height: 36px;
+    gap: 2px;
+  }
+
+  .wt-dual-slider-track {
+    height: 30px;
+  }
+
+  .wt-hist-slider--compact {
+    padding: 0.34rem 0.48rem 0.26rem;
+  }
+
+  .wt-hist-slider--compact .wt-hist-chart {
+    height: 20px;
+  }
+
+  .wt-hist-slider--compact .wt-hist-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 0.2rem;
+  }
+
+  .wt-hist-slider--compact:focus-within .wt-hist-desc {
+    -webkit-line-clamp: unset;
+  }
+
+  /* Keep 10 coat colours in a tight 5x2 grid on phones */
+  .wt-color-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.36rem;
+  }
+
+  .wt-color-card {
+    padding: 0.42rem 0.48rem;
+    gap: 0.42rem;
+    border-radius: 8px;
+  }
+
+  .wt-color-card-swatch {
+    width: 22px;
+    height: 22px;
+  }
+
+  .wt-color-card-copy strong {
+    font-size: 0.74rem;
+    line-height: 1.15;
+  }
+
+  .wt-color-card-copy span {
+    display: none;
+  }
+
+  .wt-color-card-count {
+    font-size: 0.66rem;
+    padding: 0.1rem 0.38rem;
+  }
+
+  .wt-nav-row {
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    gap: 0.45rem;
+  }
+
+  .wt-nav-row .btn {
+    padding: 0.44rem 0.85rem;
+    font-size: 0.84rem;
+    border-radius: 7px;
+  }
+
+  /* 2-tier mobile Contender Card — eliminates all text collision */
+  .wt-contender-row--photo {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 0.34rem 0.48rem;
+    padding: 0.48rem 0.55rem;
+    align-items: start;
+  }
+
+  .wt-contender-row--photo > .wt-contender-rank {
+    display: none;
+  }
+
+  .wt-contender-row--photo > .wt-contender-thumb {
+    grid-column: 1;
+    grid-row: 1;
+    width: 50px;
+    height: 38px;
+  }
+
+  .wt-contender-row--photo > .wt-contender-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .wt-contender-row--photo .wt-contender-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.2;
+    font-size: 0.83rem;
+  }
+
+  .wt-contender-row--photo .wt-contender-sub {
+    margin-top: 0.18rem;
+    font-size: 0.68rem;
+  }
+
+  .wt-contender-row--photo > .wt-pin-btn {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  .wt-contender-row--photo > .wt-mini-bars--labeled {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.38rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid rgba(45, 74, 45, 0.1);
+  }
+
+  .wt-contender-row--photo .wt-mini-bar-row {
+    grid-template-columns: auto 1fr auto;
+    gap: 3px;
+  }
+
+  /* Compact horizontal media lead on mobile Podium Cards */
+  .wt-podium-card {
+    padding: 0.6rem 0.65rem;
+    gap: 0.4rem;
+  }
+
+  .wt-podium-lead {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: start;
+  }
+
+  .wt-podium-photo-link {
+    margin-bottom: 0;
+  }
+
+  .wt-podium-name {
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+
+  .wt-podium-top {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.35rem;
+  }
+
+  .wt-podium-sil {
+    font-size: 0.66rem;
+  }
+
+  .wt-podium-pill {
+    font-size: 0.64rem;
+    padding: 0.1rem 0.38rem;
+  }
+
+  /* Bottom-sheet mobile modals with compact horizontal photo hero */
+  .wt-modal-root {
+    padding: 0.35rem;
+    align-items: flex-end;
+  }
+
+  .wt-modal-card {
+    max-height: 92dvh;
+    border-radius: 14px 14px 10px 10px;
+  }
+
+  .wt-modal-hero {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 0.58rem;
+  }
+
+  .wt-modal-hero-copy h2 {
+    font-size: 1.04rem;
+  }
+
+  .wt-modal-bars .wt-podium-bar-row {
+    grid-template-columns: minmax(88px, 114px) 1fr 24px;
+  }
+
+  /* Horizontal single-row scrollable colour & dimension chips on mobile tables */
+  .spirit-color-chip-row,
+  .spirit-mobile-dim-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .spirit-color-chip-row::-webkit-scrollbar,
+  .spirit-mobile-dim-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .spirit-color-chip,
+  .spirit-mobile-dim-chips .intelligence-dimension-chip {
+    flex-shrink: 0;
+  }
+
+  .spirit-quick-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .spirit-filter-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
