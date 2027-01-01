@@ -13163,6 +13163,25 @@ a.problem-finder-tertiary {
   width: min(760px, 100%);
 }
 
+.finalists-modal .wt-modal-kicker {
+  text-transform: none;
+}
+
+.finalists-side-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 0.08rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(45, 74, 45, 0.08);
+  color: var(--forest);
+}
+
+.finalists-side-btn.is-selected .finalists-side-tag {
+  background: var(--forest);
+  color: #fff;
+}
+
 .finalists-headline {
   margin: 0;
   font-size: 1.05rem;
@@ -13297,9 +13316,10 @@ a.problem-finder-tertiary {
 }
 
 .finalists-diff-summary {
-  margin-left: auto;
-  font-size: 0.7rem;
-  color: var(--light-text);
+  width: 100%;
+  font-size: 0.74rem;
+  line-height: 1.32;
+  color: var(--text);
 }
 
 .finalists-diff-controls {

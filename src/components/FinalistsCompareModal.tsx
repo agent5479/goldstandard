@@ -209,7 +209,9 @@ export default function FinalistsCompareModal({
                       onClick={() => toggleVote(diff.id, 'a')}
                     >
                       <span className="finalists-side-name">{finalistA.breed}</span>
-                      <strong>{diff.aDisplay}</strong>
+                      <span className="finalists-side-tag" title={`Score: ${diff.aDisplay}`}>
+                        {diff.aTag}
+                      </span>
                     </button>
 
                     {isNumericBar && (
@@ -240,7 +242,9 @@ export default function FinalistsCompareModal({
                       }`}
                       onClick={() => toggleVote(diff.id, 'b')}
                     >
-                      <strong>{diff.bDisplay}</strong>
+                      <span className="finalists-side-tag" title={`Score: ${diff.bDisplay}`}>
+                        {diff.bTag}
+                      </span>
                       <span className="finalists-side-name">{finalistB.breed}</span>
                     </button>
                   </div>

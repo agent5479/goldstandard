@@ -46,12 +46,15 @@ export interface FinalistDifference {
   bValue: number;
   aDisplay: string;
   bDisplay: string;
+  aTag: string;
+  bTag: string;
   /** Signed diff (a - b), positive means A is higher. */
   delta: number;
   absDelta: number;
   /** Normalized importance score for ranking core differences. */
   importance: number;
   higherSide: 'a' | 'b' | 'tie';
+  /** Plain-English explanation comparing the higher vs lower breed. */
   summary: string;
 }
 
@@ -65,6 +68,106 @@ export interface FinalistComparison {
   allDifferences: FinalistDifference[];
 }
 
+function levelTag(score: number, kind: 'normal' | 'risk' | 'friction' = 'normal'): string {
+  if (kind === 'risk') {
+    if (score >= 7.2) return 'High risk';
+    if (score >= 5.2) return 'Moderate risk';
+    return 'Lower risk';
+  }
+  if (kind === 'friction') {
+    if (score >= 7.0) return 'Strong';
+    if (score >= 4.8) return 'Moderate';
+    return 'Low';
+  }
+  if (score >= 8.2) return 'Very high';
+  if (score >= 6.6) return 'High';
+  if (score >= 4.5) return 'Moderate';
+  return 'Low';
+}
+
+const CANINE_EXPLANATIONS: Record<string, (hi: string, lo: string) => string> = {
+  // Primary dimensions
+  'dim:iq': (hi, lo) => `${hi} learns structured cues noticeably faster; ${lo} takes a few more calm reps.`,
+  'dim:work': (hi, lo) => `${hi} is more eager to take direction and follow plans; ${lo} is a bit more independent.`,
+  'dim:adapt': (hi, lo) => `${hi} figures out new puzzles on its own faster; ${lo} prefers clearer step-by-step guidance.`,
+  'dim:ei': (hi, lo) => `${hi} tunes more strongly into your mood and tone; ${lo} is less rattled by emotional shifts.`,
+  'dim:si': (hi, lo) => `${hi} tracks room layout, exits, and distances more sharply than ${lo}.`,
+  'dim:agil': (hi, lo) => `${hi} is lighter-footed, quicker to turn, and faster off the mark than ${lo}.`,
+  'dim:inst': (hi, lo) => `${hi} carries stronger innate breed drive; ${lo} is easier to redirect away from triggers.`,
+  'dim:workload': (hi, lo) => `${hi} needs more daily exercise and structured jobs to stay settled than ${lo}.`,
+  'dim:dom': (hi, lo) => `${hi} pushes boundaries more assertively; ${lo} yields more easily with gentle guidance.`,
+  'dim:prot': (hi, lo) => `${hi} is more alert and protective of home/family; ${lo} greets newcomers more casually.`,
+  'dim:soc_dog': (hi, lo) => `${hi} brings more dog-to-dog friction or intensity; ${lo} is easier-going around other dogs.`,
+  'dim:soc_human': (hi, lo) => `${hi} is more selective or pushy with strangers; ${lo} handles visitors more calmly.`,
+  'dim:neuro': (hi, lo) => `${hi} is more prone to stress loops when unsettled; ${lo} has a steadier baseline.`,
+  'dim:vocal': (hi, lo) => `${hi} barks and vocalises noticeably more; ${lo} is the quieter day-to-day option.`,
+
+  // Agility & movement styles
+  'agil:point_crouch': (hi, lo) => `${hi} naturally freezes into a stealth crouch/point on birds and motion; ${lo} moves straight in.`,
+  'agil:nimble_acrobatic': (hi, lo) => `${hi} turns tighter and pivots through tight cover better; ${lo} favors straighter lines.`,
+  'agil:burst_sprint': (hi, lo) => `${hi} explodes into faster straight-line open-ground sprints; ${lo} works closer with quicker stops.`,
+  'agil:endurance_trot': (hi, lo) => `${hi} is built to cruise longer distances steadily; ${lo} prefers shorter work-and-rest bursts.`,
+  'agil:heavy_grounded': (hi, lo) => `${hi} is sturdier and more grounded; ${lo} is lighter and springier on its feet.`,
+
+  // Instinct subtypes
+  'inst:herding_eye': (hi, lo) => `${hi} tracks and locks onto moving targets more intensely than ${lo}.`,
+  'inst:chase': (hi, lo) => `${hi} reacts faster to sudden movement flashes (higher chase reflex) than ${lo}.`,
+  'inst:scent': (hi, lo) => `${hi} gets locked on trails and smells more deeply — recall takes extra work vs ${lo}.`,
+  'inst:guard': (hi, lo) => `${hi} has stronger natural patrol and territory-guarding instinct than ${lo}.`,
+  'inst:retrieve': (hi, lo) => `${hi} is more driven to carry, fetch, and bring items back to you than ${lo}.`,
+  'inst:hunt_dig': (hi, lo) => `${hi} has stronger vermin/digging curiosity in bushes and soil than ${lo}.`,
+  'inst:sled_endurance': (hi, lo) => `${hi} is built for sustained long-range stamina and moving forward; ${lo} settles more easily in shorter bursts.`,
+  'inst:companion': (hi, lo) => `${hi} craves close sofa time and human companionship more than ${lo}.`,
+
+  // Stress patterns
+  'neuro:separation': (hi, lo) => `${hi} struggles more when left home alone; ${lo} handles solo hours more calmly.`,
+  'neuro:hyper_vigilant': (hi, lo) => `${hi} stays on alert scanning the environment longer; ${lo} switches off more easily.`,
+  'neuro:handler_sensitive': (hi, lo) => `${hi} reads tension in your voice much harder — calm, soft tone matters more than with ${lo}.`,
+  'neuro:anxious_attachment': (hi, lo) => `${hi} leans more toward velcro shadowing and reassurance seeking than ${lo}.`,
+  'neuro:fixation_loop': (hi, lo) => `${hi} gets stuck staring or obsessing over triggers longer; ${lo} breaks focus more easily.`,
+  'neuro:frenetic_arousal': (hi, lo) => `${hi} spins up faster at exciting moments and takes longer to wind down than ${lo}.`,
+  'neuro:frustration_reactive': (hi, lo) => `${hi} acts out faster when bored or under-worked; ${lo} tolerates quiet days better.`,
+  'neuro:barrier_frustration': (hi, lo) => `${hi} strains more behind fences, doors, or on leash when held back than ${lo}.`,
+  'neuro:territorial_vigilance': (hi, lo) => `${hi} patrols windows and doorways more closely than ${lo}.`,
+  'neuro:noise_reactive': (hi, lo) => `${hi} startles more at sudden bangs or loud noises than ${lo}.`,
+  'neuro:fear_reactive': (hi, lo) => `${hi} withdraws or reacts cautiously around unfamiliar things more than ${lo}.`,
+
+  // Dog social patterns
+  'soc_dog:soft_tolerance': (hi, lo) => `${hi} is more of a pushover who yields space to rude dogs; ${lo} holds firmer boundaries.`,
+  'soc_dog:clumsy_exuberance': (hi, lo) => `${hi} rushes into greetings more clumsily; ${lo} approaches other dogs more smoothly.`,
+  'soc_dog:rough_play': (hi, lo) => `${hi} enjoys heavier body-slam wrestling; ${lo} prefers gentler or lower-contact play.`,
+  'soc_dog:shoulder_barging': (hi, lo) => `${hi} uses more chest/shoulder bumping for space than ${lo}.`,
+  'soc_dog:mounting_humping': (hi, lo) => `${hi} is more likely to test rank or mount when aroused than ${lo}.`,
+  'soc_dog:eye_lock_stare': (hi, lo) => `${hi} holds harder staring eye contact toward other dogs than ${lo}.`,
+  'soc_dog:herding_nip': (hi, lo) => `${hi} is more prone to heel-nipping running dogs to control movement than ${lo}.`,
+  'soc_dog:resource_space_guard': (hi, lo) => `${hi} guards toys, chews, or personal space more firmly than ${lo}.`,
+  'soc_dog:same_sex_friction': (hi, lo) => `${hi} is more selective with unfamiliar adult dogs of the same sex than ${lo}.`,
+
+  // Human social patterns
+  'soc_human:soft_handler_openness': (hi, lo) => `${hi} is more overly trusting/people-pleasing with strangers; ${lo} keeps slightly more reserve.`,
+  'soc_human:jumping_barging': (hi, lo) => `${hi} is more likely to jump or barge guests on arrival; ${lo} greets a touch calmer.`,
+  'soc_human:demanding_attention': (hi, lo) => `${hi} paws, nudges, or demands attention more persistently than ${lo}.`,
+  'soc_human:stranger_aloofness': (hi, lo) => `${hi} warms up to strangers more slowly; ${lo} accepts new people faster.`,
+  'soc_human:territorial_barrier': (hi, lo) => `${hi} barks or blocks visitors at the front door/gate more than ${lo}.`,
+  'soc_human:handling_sensitivity': (hi, lo) => `${hi} is more sensitive to awkward hugging or grabbing than ${lo}.`,
+  'soc_human:herding_crowd_control': (hi, lo) => `${hi} circles or nips running kids more to manage movement than ${lo}.`,
+
+  // Training currencies
+  'currency:food': (hi, lo) => `${hi} is more motivated by treats/kibble (easier food luring); ${lo} relies more on other rewards.`,
+  'currency:access': (hi, lo) => `${hi} cares more about earned freedom, doors, and sniff breaks than ${lo}.`,
+  'currency:affection': (hi, lo) => `${hi} responds more strongly to warm praise and physical affection than ${lo}.`,
+  'currency:play_retrieve': (hi, lo) => `${hi} lights up more for tug, balls, and fetch games than ${lo}.`,
+  'currency:job_task': (hi, lo) => `${hi} is fueled more by doing a structured job itself; ${lo} works more for treats or praise.`,
+  'currency:space_relief': (hi, lo) => `${hi} values calm space and ending drills early more than ${lo}.`,
+
+  // Risks
+  'risk:wandering': (hi, lo) => `${hi} is more likely to slip gates or roam on a trail — fence security matters more than with ${lo}.`,
+  'risk:scavenging': (hi, lo) => `${hi} is more likely to snatch rubbish, baits, or dropped food than ${lo}.`,
+  'risk:wildlife': (hi, lo) => `${hi} is more likely to chase birds, stock, or cats — tighter recall rules matter than with ${lo}.`,
+  'risk:chewing': (hi, lo) => `${hi} is more prone to chewing or yard mischief when bored than ${lo}.`,
+  'risk:possession': (hi, lo) => `${hi} is more likely to guard stolen items or high-value chews than ${lo}.`,
+};
+
 function makeNumericDiff(
   id: string,
   group: FinalistFactorGroup,
@@ -72,17 +175,30 @@ function makeNumericDiff(
   hue: string,
   aValue: number,
   bValue: number,
-  weightMultiplier = 1,
-  highMeaning?: string
+  breedA: string,
+  breedB: string,
+  mode: FinalistMode,
+  weightMultiplier = 1
 ): FinalistDifference | null {
   const delta = +(aValue - bValue).toFixed(2);
   const absDelta = Math.abs(delta);
   if (absDelta < 0.35) return null;
 
   const higherSide = delta > 0 ? 'a' : 'b';
-  const summary = highMeaning
-    ? `${highMeaning} (${absDelta.toFixed(1)} pt gap)`
-    : `${absDelta.toFixed(1)} pt gap on a 1–10 scale`;
+  const hiName = higherSide === 'a' ? breedA : breedB;
+  const loName = higherSide === 'a' ? breedB : breedA;
+
+  const kind: 'normal' | 'risk' | 'friction' =
+    group === 'risk'
+      ? 'risk'
+      : group === 'social_dog' || group === 'social_human' || group === 'neuro'
+        ? 'friction'
+        : 'normal';
+
+  const explainFn = mode === 'canine' ? CANINE_EXPLANATIONS[id] : undefined;
+  const summary = explainFn
+    ? explainFn(hiName, loName)
+    : `${hiName} leans noticeably higher on ${label.toLowerCase()} than ${loName}.`;
 
   return {
     id,
@@ -93,6 +209,8 @@ function makeNumericDiff(
     bValue,
     aDisplay: aValue.toFixed(1),
     bDisplay: bValue.toFixed(1),
+    aTag: levelTag(aValue, kind),
+    bTag: levelTag(bValue, kind),
     delta,
     absDelta,
     importance: +(absDelta * weightMultiplier).toFixed(2),
@@ -120,6 +238,9 @@ export function compareFinalists(
       dim.color,
       a.scores[dim.key],
       b.scores[dim.key],
+      a.breed,
+      b.breed,
+      mode,
       1.15
     );
     if (item) diffs.push(item);
@@ -135,8 +256,10 @@ export function compareFinalists(
       meta.hue,
       a.agilityScores[meta.key] ?? 0,
       b.agilityScores[meta.key] ?? 0,
-      1.08,
-      'Movement style difference'
+      a.breed,
+      b.breed,
+      mode,
+      1.08
     );
     if (item) diffs.push(item);
   }
@@ -151,8 +274,10 @@ export function compareFinalists(
       meta.hue,
       a.instinctScores[meta.key] ?? 0,
       b.instinctScores[meta.key] ?? 0,
-      1.05,
-      'Core drive difference'
+      a.breed,
+      b.breed,
+      mode,
+      1.05
     );
     if (item) diffs.push(item);
   }
@@ -167,8 +292,10 @@ export function compareFinalists(
       meta.hue,
       a.neuroScores[meta.key] ?? 0,
       b.neuroScores[meta.key] ?? 0,
-      0.95,
-      'Stress pattern gap'
+      a.breed,
+      b.breed,
+      mode,
+      0.95
     );
     if (item) diffs.push(item);
   }
@@ -183,8 +310,10 @@ export function compareFinalists(
       meta.hue,
       a.socialScores[meta.key] ?? 0,
       b.socialScores[meta.key] ?? 0,
-      0.92,
-      'Dog-to-dog style gap'
+      a.breed,
+      b.breed,
+      mode,
+      0.92
     );
     if (item) diffs.push(item);
   }
@@ -199,8 +328,10 @@ export function compareFinalists(
       meta.hue,
       a.humanSocialScores[meta.key] ?? 0,
       b.humanSocialScores[meta.key] ?? 0,
-      0.92,
-      'Human interaction gap'
+      a.breed,
+      b.breed,
+      mode,
+      0.92
     );
     if (item) diffs.push(item);
   }
@@ -215,8 +346,10 @@ export function compareFinalists(
       meta.hue,
       a.currencyScores[meta.key] ?? 0,
       b.currencyScores[meta.key] ?? 0,
-      0.9,
-      isHuman ? 'Motivation gap' : 'Training reward gap'
+      a.breed,
+      b.breed,
+      mode,
+      0.9
     );
     if (item) diffs.push(item);
   }
@@ -231,8 +364,10 @@ export function compareFinalists(
       meta.hue,
       a.riskScores[meta.key] ?? 0,
       b.riskScores[meta.key] ?? 0,
-      0.88,
-      isHuman ? 'Guilty pleasure gap' : 'Risk watchout gap'
+      a.breed,
+      b.breed,
+      mode,
+      0.88
     );
     if (item) diffs.push(item);
   }
@@ -248,6 +383,8 @@ export function compareFinalists(
       bValue: b.hypoallergenic ? 10 : 0,
       aDisplay: a.hypoallergenic ? 'Yes' : 'Sheds',
       bDisplay: b.hypoallergenic ? 'Yes' : 'Sheds',
+      aTag: a.hypoallergenic ? 'Low-shed' : 'Regular shed',
+      bTag: b.hypoallergenic ? 'Low-shed' : 'Regular shed',
       delta: a.hypoallergenic ? 10 : -10,
       absDelta: 10,
       importance: 2.2,
@@ -268,11 +405,13 @@ export function compareFinalists(
         bValue: b.priceNzd.mid,
         aDisplay: formatNzdCompact(a.priceNzd),
         bDisplay: formatNzdCompact(b.priceNzd),
+        aTag: a.priceNzd.mid <= b.priceNzd.mid ? 'Lower cost' : 'Higher cost',
+        bTag: b.priceNzd.mid < a.priceNzd.mid ? 'Lower cost' : 'Higher cost',
         delta: a.priceNzd.mid - b.priceNzd.mid,
         absDelta: nzdDiff,
         importance: Math.min(2.6, nzdDiff / 500),
         higherSide: a.priceNzd.mid < b.priceNzd.mid ? 'a' : 'b',
-        summary: `~$${Math.round(nzdDiff).toLocaleString('en-NZ')} NZD midpoint difference.`,
+        summary: `~$${Math.round(nzdDiff).toLocaleString('en-NZ')} NZD midpoint difference between the two breeds.`,
       });
     }
   }
