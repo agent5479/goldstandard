@@ -386,8 +386,9 @@ export const PERSONALITY_NEURO_META = buildSubMeta<NeuroPattern>(NEURO_PATTERN_M
 
 export const PERSONALITY_PEER_SOCIAL_META = buildSubMeta<SocialPattern>(SOCIAL_PATTERN_META, {
   soft_tolerance: {
-    humanLabel: 'Easygoing peacemaker',
-    humanDescription: 'Smooths over awkward vibes and rarely takes the bait.',
+    humanLabel: 'Total pushover / peacemaker',
+    humanDescription:
+      'Absorbs awkward vibes and yields your space way too easily rather than calling out rude behaviour.',
   },
   clumsy_exuberance: {
     humanLabel: 'Over-eager hype friend',
@@ -427,8 +428,9 @@ export const PERSONALITY_GUEST_SOCIAL_META = buildSubMeta<HumanSocialPattern>(
   HUMAN_SOCIAL_PATTERN_META,
   {
     soft_handler_openness: {
-      humanLabel: 'Instant warm welcome',
-      humanDescription: 'Makes strangers feel like regular friends inside five minutes.',
+      humanLabel: 'Overly trusting / people-pleaser',
+      humanDescription:
+        'Welcomes everyone instantly and tolerates way too much crowding before setting a boundary.',
     },
     jumping_barging: {
       humanLabel: 'Loud entrance energy',

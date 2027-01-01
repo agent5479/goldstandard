@@ -548,10 +548,10 @@ export const SOCIAL_PATTERN_META: {
 }[] = [
   {
     key: 'soft_tolerance',
-    label: 'Soft tolerance',
+    label: 'Overly tolerant / pushover',
     hue: '#5EA87B',
     description:
-      'Show-Golden / English-Lab style social softness — yields space easily and absorbs clumsy greetings without escalating.',
+      'Yields space easily and absorbs pushy or rude greetings without pushing back — great for avoiding fights, but can be bullied or quietly shut down by boisterous dogs.',
   },
   {
     key: 'clumsy_exuberance',
@@ -622,10 +622,10 @@ export const HUMAN_SOCIAL_PATTERN_META: {
 }[] = [
   {
     key: 'soft_handler_openness',
-    label: 'Warm / open tolerance',
+    label: 'Overly trusting / people-pleaser',
     hue: '#5EA87B',
     description:
-      'Welcomes strangers and tolerates clumsy human handling calmly without guarding or snapping.',
+      'Welcomes strangers and absorbs clumsy handling without snapping — easygoing with visitors, though can be overwhelmed by rough kids or harsh handler tone.',
   },
   {
     key: 'jumping_barging',
