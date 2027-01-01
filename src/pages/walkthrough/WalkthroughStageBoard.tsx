@@ -9,8 +9,10 @@ import { getAdvantages, getExercisePrescription } from '../../data/breedConsulta
 import { getSizeFilterIcon } from '../intelligence/IntelligenceFilterIcons';
 import { SIZE_CLASS_META } from '../../data/breedSizeGrades';
 import { breedMatchesAnyQueryTerm } from '../../data/breedIdentity';
+import { compareFinalists } from '../../utils/compareFinalists';
 import BreedPhoto from '../../components/BreedPhoto';
 import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
+import FinalistsCompareModal from '../../components/FinalistsCompareModal';
 import TraitBarList from '../../components/TraitBarList';
 import BreedReportModal from '../../components/BreedReportModal';
 
@@ -79,12 +81,18 @@ export default function WalkthroughStageBoard({
   const [hideEliminated, setHideEliminated] = useState(false);
   const [stageQuery, setStageQuery] = useState('');
   const [selectedBreed, setSelectedBreed] = useState<DogIntelligenceProfile | null>(null);
+  const [finalistsOpen, setFinalistsOpen] = useState(false);
 
   const visibleFiltered = useMemo(() => {
     const q = stageQuery.trim();
     if (!q) return filtered;
     return filtered.filter((p) => breedMatchesAnyQueryTerm(p.breed, q, p.breedKeys));
   }, [filtered, stageQuery]);
+
+  const finalistPreview = useMemo(() => {
+    if (visibleFiltered.length !== 2) return null;
+    return compareFinalists(visibleFiltered[0]!, visibleFiltered[1]!, 'canine', 3);
+  }, [visibleFiltered]);
 
   const survivingIds = useMemo(() => new Set(visibleFiltered.map((p) => p.slug)), [visibleFiltered]);
 
@@ -279,6 +287,21 @@ export default function WalkthroughStageBoard({
         </div>
       ) : (
         <div className="wt-stage-scroll">
+          {finalistPreview && (
+            <div className="finalists-banner" role="region" aria-label="Two finalists ready to compare">
+              <div className="finalists-banner-copy">
+                <strong>⚔️ 2 Finalists: {finalistPreview.a.breed} vs {finalistPreview.b.breed}</strong>
+                <span>{finalistPreview.headline}</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary finalists-banner-btn"
+                onClick={() => setFinalistsOpen(true)}
+              >
+                Compare head-to-head
+              </button>
+            </div>
+          )}
           <div className="wt-podium-grid">
             {visibleFiltered.map((p) => {
               const rx = getExercisePrescription(
@@ -365,6 +388,19 @@ export default function WalkthroughStageBoard({
           isPinned={pinnedSlugs.includes(selectedBreed.slug)}
           onTogglePin={onTogglePin}
           pinDisabled={!pinnedSlugs.includes(selectedBreed.slug) && pinnedSlugs.length >= 4}
+        />
+      )}
+
+      {finalistsOpen && finalistPreview && (
+        <FinalistsCompareModal
+          finalistA={finalistPreview.a}
+          finalistB={finalistPreview.b}
+          mode="canine"
+          onClose={() => setFinalistsOpen(false)}
+          onPickWinner={(winner) => {
+            setFinalistsOpen(false);
+            setSelectedBreed(winner);
+          }}
         />
       )}
     </section>

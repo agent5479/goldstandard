@@ -16,8 +16,10 @@ import {
 } from '../../data/dogPersonalityVocabulary';
 import { getSizeFilterIcon } from '../intelligence/IntelligenceFilterIcons';
 import { breedMatchesAnyQueryTerm } from '../../data/breedIdentity';
+import { compareFinalists } from '../../utils/compareFinalists';
 import BreedPhoto from '../../components/BreedPhoto';
 import CoatColorSwatches, { BreedTitleWithAliases } from '../../components/CoatColorSwatches';
+import FinalistsCompareModal from '../../components/FinalistsCompareModal';
 import TraitBarList from '../../components/TraitBarList';
 
 const INSTINCT_HUE: Record<string, string> = Object.fromEntries(
@@ -80,6 +82,7 @@ export default function PersonalityStageBoard({
 }: PersonalityStageBoardProps) {
   const [hideEliminated, setHideEliminated] = useState(false);
   const [stageQuery, setStageQuery] = useState('');
+  const [finalistsOpen, setFinalistsOpen] = useState(false);
 
   const visibleFiltered = useMemo(() => {
     const q = stageQuery.trim();
@@ -88,6 +91,16 @@ export default function PersonalityStageBoard({
       breedMatchesAnyQueryTerm(entry.profile.breed, q, entry.profile.breedKeys)
     );
   }, [filtered, stageQuery]);
+
+  const finalistPreview = useMemo(() => {
+    if (visibleFiltered.length !== 2) return null;
+    return compareFinalists(
+      visibleFiltered[0]!.profile,
+      visibleFiltered[1]!.profile,
+      'human',
+      3
+    );
+  }, [visibleFiltered]);
 
   const scoredBySlug = useMemo(
     () => new Map(visibleFiltered.map((entry) => [entry.profile.slug, entry])),
@@ -325,6 +338,21 @@ export default function PersonalityStageBoard({
         </div>
       ) : (
         <div className="wt-stage-scroll">
+          {finalistPreview && (
+            <div className="finalists-banner" role="region" aria-label="Two spirit finalists ready to compare">
+              <div className="finalists-banner-copy">
+                <strong>⚔️ 2 Finalists: {finalistPreview.a.breed} vs {finalistPreview.b.breed}</strong>
+                <span>{finalistPreview.headline}</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary finalists-banner-btn"
+                onClick={() => setFinalistsOpen(true)}
+              >
+                Compare head-to-head
+              </button>
+            </div>
+          )}
           <div className="wt-podium-grid">
             {visibleFiltered.map((entry, idx) => {
               const p = entry.profile;
@@ -418,6 +446,20 @@ export default function PersonalityStageBoard({
             })}
           </div>
         </div>
+      )}
+
+      {finalistsOpen && finalistPreview && visibleFiltered.length === 2 && (
+        <FinalistsCompareModal
+          finalistA={finalistPreview.a}
+          finalistB={finalistPreview.b}
+          mode="human"
+          onClose={() => setFinalistsOpen(false)}
+          onPickWinner={(winner) => {
+            setFinalistsOpen(false);
+            const matched = visibleFiltered.find((e) => e.profile.slug === winner.slug);
+            if (matched) onSelectBreed(matched);
+          }}
+        />
       )}
     </section>
   );
