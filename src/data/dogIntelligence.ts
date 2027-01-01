@@ -2319,8 +2319,37 @@ function resolveInstinctBlend(
 export function buildInstinctSegments(
   breedName: string,
   category: BreedCategory,
-  instScore: number
+  instScore: number,
+  instinctScores?: Record<InstinctSubtype, number>
 ): TraitSegment[] {
+  // Derive directly from instinctScores when provided so bar chart splits
+  // always reflect every strong instinct a user can filter by.
+  if (instinctScores) {
+    const workingEntries = (Object.entries(instinctScores) as [InstinctSubtype, number][])
+      .filter(([key, val]) => key !== 'companion' && val >= 6.0)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 3);
+
+    const chosen =
+      workingEntries.length > 0
+        ? workingEntries
+        : (Object.entries(instinctScores) as [InstinctSubtype, number][])
+            .sort(([, a], [, b]) => b - a)
+            .slice(0, 2);
+
+    const weightSum = chosen.reduce((sum, [, val]) => sum + Math.max(0.1, val), 0) || 1;
+    return chosen.map(([key, val]) => {
+      const meta = instinctMetaByKey.get(key)!;
+      return {
+        key,
+        label: meta.label,
+        hue: meta.hue,
+        weight: Math.max(0.1, val) / weightSum,
+        score: roundScore(instScore),
+      };
+    });
+  }
+
   const blend = capSegmentBlend(resolveInstinctBlend(breedName, category));
   const entries = Object.entries(blend) as [InstinctSubtype, number][];
   const totalWeight = entries.reduce((sum, [, w]) => sum + w, 0);
@@ -3819,7 +3848,7 @@ function buildProfileForBreed(breedName: string, category: BreedCategory): DogIn
     agilityScores,
     currencyScores,
     riskScores,
-    instinctSegments: buildInstinctSegments(breedName, category, scores.inst),
+    instinctSegments: buildInstinctSegments(breedName, category, scores.inst, instinctScores),
     neuroSegments: buildNeuroSegments(breedName, category, scores.neuro),
     socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
     humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),
@@ -4002,7 +4031,12 @@ function buildAllProfiles(): DogIntelligenceProfile[] {
   // Refresh segment scores so they match delineated inst / neuro / soc totals to 0.01
   for (const profile of profiles) {
     const category = categoryByBreed.get(profile.breed) ?? 'clingy';
-    profile.instinctSegments = buildInstinctSegments(profile.breed, category, profile.scores.inst);
+    profile.instinctSegments = buildInstinctSegments(
+      profile.breed,
+      category,
+      profile.scores.inst,
+      profile.instinctScores
+    );
     profile.neuroSegments = buildNeuroSegments(profile.breed, category, profile.scores.neuro);
     profile.socialSegments = buildSocialSegments(profile.socialScores, profile.scores.soc_dog);
     profile.humanSocialSegments = buildHumanSocialSegments(
@@ -4264,7 +4298,7 @@ export const PUREBRED_BREEDS_FOR_MIX: { name: string; profile: DogIntelligencePr
         agilityScores,
         currencyScores,
         riskScores,
-        instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst),
+        instinctSegments: buildInstinctSegments(entry.breed, category, scores.inst, instinctScores),
         neuroSegments: buildNeuroSegments(entry.breed, category, scores.neuro),
         socialSegments: buildSocialSegments(socialScores, scores.soc_dog),
         humanSocialSegments: buildHumanSocialSegments(humanSocialScores, scores.soc_human),

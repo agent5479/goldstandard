@@ -62,4 +62,27 @@ describe('dogPersonalityCatalog', () => {
       expect(reading!.epithet.length).toBeGreaterThan(0);
     }
   });
+
+  it('derives instinctSegments from instinctScores so French Brittany & Vizsla both show scent + retrieve', () => {
+    for (const name of ['French Brittany', 'Vizsla', 'American Brittany']) {
+      const prof = findPersonalityProfileByName(name)!;
+      const keys = prof.instinctSegments.map((s) => s.key);
+      expect(keys, `${name} should include scent`).toContain('scent');
+      expect(keys, `${name} should include retrieve`).toContain('retrieve');
+    }
+
+    // Ensure no breed with 2+ strong working instincts (>= 7.5) collapses to a single segment
+    for (const prof of dogPersonalityProfiles) {
+      if (prof.isCrossbreed) continue;
+      const strongWorking = (
+        Object.entries(prof.instinctScores) as [string, number][]
+      ).filter(([k, v]) => k !== 'companion' && v >= 7.5);
+      if (strongWorking.length >= 2) {
+        expect(
+          prof.instinctSegments.length,
+          `${prof.breed} has ${strongWorking.length} working instincts >= 7.5 but only ${prof.instinctSegments.length} segment(s)`
+        ).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
 });
