@@ -33,6 +33,7 @@ import { buildSoftwareToolJsonLd } from '../data/siteConfig';
 import { getSizeFilterIcon } from './intelligence/IntelligenceFilterIcons';
 import WalkthroughHistogramSlider from './walkthrough/WalkthroughHistogramSlider';
 import WalkthroughStageBoard, { type RescueSuggestion } from './walkthrough/WalkthroughStageBoard';
+import { useWalkthroughMode } from '../hooks/useWalkthroughMode';
 
 const DIM_COLOR = Object.fromEntries(
   INTELLIGENCE_DIMENSIONS.map((d) => [d.key, d.color])
@@ -274,6 +275,10 @@ function hasRangeFilter(map: Partial<Record<string, [number, number]>>): boolean
   return Object.values(map).some((r) => r !== undefined && (r[0] > 1 || r[1] < 10));
 }
 
+function countActiveRanges(map: Partial<Record<string, [number, number]>>): number {
+  return Object.values(map).filter((r) => r !== undefined && (r[0] > 1 || r[1] < 10)).length;
+}
+
 function hasSelectionOnStep(stepId: StepId, s: WalkthroughState): boolean {
   switch (stepId) {
     case 'size':
@@ -395,7 +400,15 @@ export default function BreedWalkthroughPage() {
   const [pinnedSlugs, setPinnedSlugs] = useState<string[]>([]);
   const [singleMatchOpen, setSingleMatchOpen] = useState(false);
   const [stageInView, setStageInView] = useState(false);
+  const [openDrawers, setOpenDrawers] = useState<Record<string, boolean>>({});
   const prevFilteredCountRef = useRef<number | null>(null);
+  const { mode, isSimple, setMode, hasSeenHint, markHintSeen } = useWalkthroughMode();
+
+  const toggleDrawer = (key: string) =>
+    setOpenDrawers((prev) => ({ ...prev, [key]: !prev[key] }));
+  const isDrawerOpen = (key: string, activeCount: number) =>
+    !isSimple || activeCount > 0 || Boolean(openDrawers[key]);
+  const sliderInteractionMode = isSimple ? 'zone' : 'dual';
 
   useEffect(() => {
     const el = document.getElementById('wt-stage');
@@ -534,6 +547,30 @@ export default function BreedWalkthroughPage() {
 
         <div className="wt-stage-grid">
           <section className="wt-card wt-studio" aria-label={`Step ${stepIdx + 1} of ${STEPS.length}`}>
+            <div className="wt-density-bar">
+              <span className="wt-density-label">
+                {isSimple ? 'Tap a zone on any bar chart' : 'Full dual-thumb precision'}
+              </span>
+              <div className="wt-density-toggle" role="group" aria-label="Slider mode">
+                <button
+                  type="button"
+                  className={`wt-density-btn${mode === 'simple' ? ' is-active' : ''}`}
+                  aria-pressed={mode === 'simple'}
+                  onClick={() => setMode('simple')}
+                >
+                  Simple
+                </button>
+                <button
+                  type="button"
+                  className={`wt-density-btn${mode === 'all' ? ' is-active' : ''}`}
+                  aria-pressed={mode === 'all'}
+                  onClick={() => setMode('all')}
+                >
+                  All sliders
+                </button>
+              </div>
+            </div>
+
             <div className="wt-progress-wrap">
               <div className="wt-progress" role="tablist" aria-label="Walkthrough steps">
                 {STEPS.map((s, i) => (
@@ -708,12 +745,16 @@ export default function BreedWalkthroughPage() {
                     ariaLabel="Daily exercise & workload range"
                     presets={WORKLOAD_PRESETS}
                     accentColor={DIM_COLOR.workload}
+                    interactionMode={sliderInteractionMode}
+                    scaleLabels={['Light', 'Moderate', 'Working']}
+                    showHint={isSimple && !hasSeenHint}
+                    onUserInteract={markHintSeen}
                   />
                 )}
 
                 {currentStep.id === 'instinct' && (
                   <div className="wt-stack">
-                    {UNIQUE_INSTINCTS.map((meta) => {
+                    {UNIQUE_INSTINCTS.map((meta, idx) => {
                       const [lo, hi] = state.instinctRange[meta.key] ?? [1, 10];
                       return (
                         <WalkthroughHistogramSlider
@@ -746,6 +787,11 @@ export default function BreedWalkthroughPage() {
                           ariaLabel={`${meta.label} range`}
                           accentColor={meta.hue}
                           description={meta.description}
+                          interactionMode={sliderInteractionMode}
+                          showQuickZones={isSimple && idx === 0}
+                          scaleLabels={['Low', 'Mid', 'Strong']}
+                          showHint={isSimple && !hasSeenHint && idx === 0}
+                          onUserInteract={markHintSeen}
                         />
                       );
                     })}
@@ -768,6 +814,11 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Overall IQ range"
                       accentColor={DIM_COLOR.iq}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Low', 'Mid', 'High']}
+                      showHint={isSimple && !hasSeenHint}
+                      onUserInteract={markHintSeen}
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
@@ -783,6 +834,10 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Self-learning range"
                       accentColor={DIM_COLOR.adapt}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Low', 'Mid', 'High']}
+                      onUserInteract={markHintSeen}
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
@@ -801,6 +856,10 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Companion focus range"
                       accentColor={COMPANION_COLOR}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Low', 'Mid', 'High']}
+                      onUserInteract={markHintSeen}
                     />
                   </div>
                 )}
@@ -821,6 +880,11 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Dominance range"
                       accentColor={DIM_COLOR.dom}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Soft', 'Balanced', 'Assertive']}
+                      showHint={isSimple && !hasSeenHint}
+                      onUserInteract={markHintSeen}
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
@@ -836,6 +900,10 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Protectiveness range"
                       accentColor={DIM_COLOR.prot}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Friendly', 'Watchful', 'Guarding']}
+                      onUserInteract={markHintSeen}
                     />
                     <WalkthroughHistogramSlider
                       mode="range"
@@ -851,361 +919,545 @@ export default function BreedWalkthroughPage() {
                       formatLabel={(v) => `${v.toFixed(1)}`}
                       ariaLabel="Barking / vocal output range"
                       accentColor={DIM_COLOR.vocal}
+                      interactionMode={sliderInteractionMode}
+                      showQuickZones={isSimple}
+                      scaleLabels={['Quiet', 'Moderate', 'Vocal']}
+                      onUserInteract={markHintSeen}
                     />
                   </div>
                 )}
 
-                {currentStep.id === 'style' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={valuesFor({ agilityMin: 1, agilityMax: 10 }, (p) => p.scores.agil)}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.agilityMin}
-                      highValue={state.agilityMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
-                      labelPrefix="Agility & coordination"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Agility & coordination range"
-                      accentColor={DIM_COLOR.agil}
-                    />
-                    {AGILITY_PATTERN_META.map((meta) => {
-                      const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
-                      return (
-                        <WalkthroughHistogramSlider
-                          key={meta.key}
-                          compact
-                          mode="range"
-                          values={valuesFor(
-                            { agilityStyleRange: omitKey(state.agilityStyleRange, meta.key) },
-                            (p) => p.agilityScores[meta.key] ?? 0
-                          )}
-                          min={1}
-                          max={10}
-                          step={0.5}
-                          lowValue={lo}
-                          highValue={hi}
-                          onLowChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              agilityStyleRange: {
-                                ...p.agilityStyleRange,
-                                [meta.key]: [v, hi],
-                              },
-                            }))
-                          }
-                          onHighChange={(v) =>
-                            setState((p) => ({
-                              ...p,
-                              agilityStyleRange: {
-                                ...p.agilityStyleRange,
-                                [meta.key]: [lo, v],
-                              },
-                            }))
-                          }
-                          labelPrefix={meta.label}
-                          formatLabel={(v) => `${v.toFixed(1)}`}
-                          ariaLabel={`${meta.label} range`}
-                          accentColor={meta.hue}
-                          description={meta.description}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {currentStep.id === 'stress_patterns' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={valuesFor({ neuroMin: 1, neuroMax: 10 }, (p) => p.scores.neuro)}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.neuroMin}
-                      highValue={state.neuroMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, neuroMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, neuroMax: v }))}
-                      labelPrefix="Neuroticism / sensitivity"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Neuroticism / sensitivity range"
-                      accentColor={DIM_COLOR.neuro}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {NEURO_PATTERN_META.map((meta) => {
-                        const [lo, hi] = state.neuroRange[meta.key] ?? [1, 10];
-                        return (
-                          <WalkthroughHistogramSlider
-                            key={meta.key}
-                            compact
-                            mode="range"
-                            values={valuesFor(
-                              { neuroRange: omitKey(state.neuroRange, meta.key) },
-                              (p) => p.neuroScores[meta.key] ?? 0
-                            )}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            lowValue={lo}
-                            highValue={hi}
-                            onLowChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                neuroRange: { ...p.neuroRange, [meta.key]: [v, hi] },
-                              }))
-                            }
-                            onHighChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                neuroRange: { ...p.neuroRange, [meta.key]: [lo, v] },
-                              }))
-                            }
-                            labelPrefix={meta.label}
-                            formatLabel={(v) => `${v.toFixed(1)}`}
-                            ariaLabel={`${meta.label} range`}
-                            accentColor={meta.hue}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'social_patterns' && (
-                  <div className="wt-stack">
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={valuesFor(
-                        { dogFrictionMin: 1, dogFrictionMax: 10 },
-                        (p) => p.scores.soc_dog
-                      )}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.dogFrictionMin}
-                      highValue={state.dogFrictionMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, dogFrictionMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, dogFrictionMax: v }))}
-                      labelPrefix="Dog-to-dog friction"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Dog-to-dog friction range"
-                      accentColor={DIM_COLOR.soc_dog}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {DOG_FRICTION_PATTERNS.map((meta) => {
-                        const [lo, hi] = state.dogPatternRange[meta.key] ?? [1, 10];
-                        return (
-                          <WalkthroughHistogramSlider
-                            key={meta.key}
-                            compact
-                            mode="range"
-                            values={valuesFor(
-                              { dogPatternRange: omitKey(state.dogPatternRange, meta.key) },
-                              (p) => p.socialScores[meta.key] ?? 0
-                            )}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            lowValue={lo}
-                            highValue={hi}
-                            onLowChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                dogPatternRange: {
-                                  ...p.dogPatternRange,
-                                  [meta.key]: [v, hi],
-                                },
-                              }))
-                            }
-                            onHighChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                dogPatternRange: {
-                                  ...p.dogPatternRange,
-                                  [meta.key]: [lo, v],
-                                },
-                              }))
-                            }
-                            labelPrefix={meta.label}
-                            formatLabel={(v) => `${v.toFixed(1)}`}
-                            ariaLabel={`${meta.label} range`}
-                            accentColor={meta.hue}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={valuesFor(
-                        { humanFrictionMin: 1, humanFrictionMax: 10 },
-                        (p) => p.scores.soc_human
-                      )}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.humanFrictionMin}
-                      highValue={state.humanFrictionMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, humanFrictionMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, humanFrictionMax: v }))}
-                      labelPrefix="Human/visitor friction"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Human/visitor friction range"
-                      accentColor={DIM_COLOR.soc_human}
-                    />
-                    <div className="wt-sub-slider-grid">
-                      {HUMAN_FRICTION_PATTERNS.map((meta) => {
-                        const [lo, hi] = state.humanPatternRange[meta.key] ?? [1, 10];
-                        return (
-                          <WalkthroughHistogramSlider
-                            key={meta.key}
-                            compact
-                            mode="range"
-                            values={valuesFor(
-                              { humanPatternRange: omitKey(state.humanPatternRange, meta.key) },
-                              (p) => p.humanSocialScores[meta.key] ?? 0
-                            )}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            lowValue={lo}
-                            highValue={hi}
-                            onLowChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                humanPatternRange: {
-                                  ...p.humanPatternRange,
-                                  [meta.key]: [v, hi],
-                                },
-                              }))
-                            }
-                            onHighChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                humanPatternRange: {
-                                  ...p.humanPatternRange,
-                                  [meta.key]: [lo, v],
-                                },
-                              }))
-                            }
-                            labelPrefix={meta.label}
-                            formatLabel={(v) => `${v.toFixed(1)}`}
-                            ariaLabel={`${meta.label} range`}
-                            accentColor={meta.hue}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {currentStep.id === 'risks' && (
-                  <div className="wt-stack">
-                    <p className="wt-group-label">Risk watchouts</p>
-                    <div className="wt-sub-slider-grid">
-                      {RISK_FACTOR_META.map((meta) => {
-                        const [lo, hi] = state.riskRange[meta.key] ?? [1, 10];
-                        return (
-                          <WalkthroughHistogramSlider
-                            key={meta.key}
-                            compact
-                            mode="range"
-                            values={valuesFor(
-                              { riskRange: omitKey(state.riskRange, meta.key) },
-                              (p) => p.riskScores[meta.key] ?? 0
-                            )}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            lowValue={lo}
-                            highValue={hi}
-                            onLowChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                riskRange: { ...p.riskRange, [meta.key]: [v, hi] },
-                              }))
-                            }
-                            onHighChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                riskRange: { ...p.riskRange, [meta.key]: [lo, v] },
-                              }))
-                            }
-                            labelPrefix={meta.label}
-                            formatLabel={(v) => `${v.toFixed(1)}`}
-                            ariaLabel={`${meta.label} range`}
-                            accentColor={meta.hue}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    <WalkthroughHistogramSlider
-                      mode="range"
-                      values={valuesFor({ workMin: 1, workMax: 10 }, (p) => p.scores.work)}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      lowValue={state.workMin}
-                      highValue={state.workMax}
-                      onLowChange={(v) => setState((p) => ({ ...p, workMin: v }))}
-                      onHighChange={(v) => setState((p) => ({ ...p, workMax: v }))}
-                      labelPrefix="Working & obedience / trainability"
-                      formatLabel={(v) => `${v.toFixed(1)}`}
-                      ariaLabel="Working & obedience range"
-                      accentColor={DIM_COLOR.work}
-                    />
-
-                    <p className="wt-group-label">Preferred training incentive</p>
+                {currentStep.id === 'style' && (() => {
+                  const activeCount = countActiveRanges(state.agilityStyleRange);
+                  const open = isDrawerOpen('style', activeCount);
+                  return (
                     <div className="wt-stack">
-                      {TRAINING_CURRENCY_META.map((meta) => {
-                        const [lo, hi] = state.currencyRange[meta.key] ?? [1, 10];
-                        return (
-                          <WalkthroughHistogramSlider
-                            key={meta.key}
-                            compact
-                            mode="range"
-                            values={valuesFor(
-                              { currencyRange: omitKey(state.currencyRange, meta.key) },
-                              (p) => p.currencyScores[meta.key] ?? 0
-                            )}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            lowValue={lo}
-                            highValue={hi}
-                            onLowChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                currencyRange: {
-                                  ...p.currencyRange,
-                                  [meta.key]: [v, hi],
-                                },
-                              }))
-                            }
-                            onHighChange={(v) =>
-                              setState((p) => ({
-                                ...p,
-                                currencyRange: {
-                                  ...p.currencyRange,
-                                  [meta.key]: [lo, v],
-                                },
-                              }))
-                            }
-                            labelPrefix={meta.label}
-                            formatLabel={(v) => `${v.toFixed(1)}`}
-                            ariaLabel={`${meta.label} range`}
-                            accentColor={meta.hue}
-                            description={meta.description}
-                          />
-                        );
-                      })}
+                      <WalkthroughHistogramSlider
+                        mode="range"
+                        values={valuesFor({ agilityMin: 1, agilityMax: 10 }, (p) => p.scores.agil)}
+                        min={1}
+                        max={10}
+                        step={0.5}
+                        lowValue={state.agilityMin}
+                        highValue={state.agilityMax}
+                        onLowChange={(v) => setState((p) => ({ ...p, agilityMin: v }))}
+                        onHighChange={(v) => setState((p) => ({ ...p, agilityMax: v }))}
+                        labelPrefix="Agility & coordination"
+                        formatLabel={(v) => `${v.toFixed(1)}`}
+                        ariaLabel="Agility & coordination range"
+                        accentColor={DIM_COLOR.agil}
+                        interactionMode={sliderInteractionMode}
+                        showQuickZones={isSimple}
+                        scaleLabels={['Grounded', 'Nimble', 'Athletic']}
+                        showHint={isSimple && !hasSeenHint}
+                        onUserInteract={markHintSeen}
+                      />
+                      <div className="wt-finetune-drawer">
+                        {isSimple && (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={open}
+                            onClick={() => toggleDrawer('style')}
+                          >
+                            <span>
+                              Fine-tune movement styles ({AGILITY_PATTERN_META.length})
+                              {activeCount > 0 && (
+                                <em className="wt-finetune-count">{activeCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                          </button>
+                        )}
+                        {open && (
+                          <div className="wt-stack">
+                            {AGILITY_PATTERN_META.map((meta) => {
+                              const [lo, hi] = state.agilityStyleRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { agilityStyleRange: omitKey(state.agilityStyleRange, meta.key) },
+                                    (p) => p.agilityScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      agilityStyleRange: {
+                                        ...p.agilityStyleRange,
+                                        [meta.key]: [v, hi],
+                                      },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      agilityStyleRange: {
+                                        ...p.agilityStyleRange,
+                                        [meta.key]: [lo, v],
+                                      },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  description={meta.description}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
+
+                {currentStep.id === 'stress_patterns' && (() => {
+                  const activeCount = countActiveRanges(state.neuroRange);
+                  const open = isDrawerOpen('stress', activeCount);
+                  return (
+                    <div className="wt-stack">
+                      <WalkthroughHistogramSlider
+                        mode="range"
+                        values={valuesFor({ neuroMin: 1, neuroMax: 10 }, (p) => p.scores.neuro)}
+                        min={1}
+                        max={10}
+                        step={0.5}
+                        lowValue={state.neuroMin}
+                        highValue={state.neuroMax}
+                        onLowChange={(v) => setState((p) => ({ ...p, neuroMin: v }))}
+                        onHighChange={(v) => setState((p) => ({ ...p, neuroMax: v }))}
+                        labelPrefix="Neuroticism / sensitivity"
+                        formatLabel={(v) => `${v.toFixed(1)}`}
+                        ariaLabel="Neuroticism / sensitivity range"
+                        accentColor={DIM_COLOR.neuro}
+                        interactionMode={sliderInteractionMode}
+                        showQuickZones={isSimple}
+                        scaleLabels={['Bombproof', 'Average', 'Sensitive']}
+                        showHint={isSimple && !hasSeenHint}
+                        onUserInteract={markHintSeen}
+                      />
+                      <div className="wt-finetune-drawer">
+                        {isSimple && (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={open}
+                            onClick={() => toggleDrawer('stress')}
+                          >
+                            <span>
+                              Fine-tune stress patterns ({NEURO_PATTERN_META.length})
+                              {activeCount > 0 && (
+                                <em className="wt-finetune-count">{activeCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                          </button>
+                        )}
+                        {open && (
+                          <div className="wt-sub-slider-grid">
+                            {NEURO_PATTERN_META.map((meta) => {
+                              const [lo, hi] = state.neuroRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { neuroRange: omitKey(state.neuroRange, meta.key) },
+                                    (p) => p.neuroScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      neuroRange: { ...p.neuroRange, [meta.key]: [v, hi] },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      neuroRange: { ...p.neuroRange, [meta.key]: [lo, v] },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {currentStep.id === 'social_patterns' && (() => {
+                  const dogActiveCount = countActiveRanges(state.dogPatternRange);
+                  const humanActiveCount = countActiveRanges(state.humanPatternRange);
+                  const dogOpen = isDrawerOpen('dogPatterns', dogActiveCount);
+                  const humanOpen = isDrawerOpen('humanPatterns', humanActiveCount);
+                  return (
+                    <div className="wt-stack">
+                      <WalkthroughHistogramSlider
+                        mode="range"
+                        values={valuesFor(
+                          { dogFrictionMin: 1, dogFrictionMax: 10 },
+                          (p) => p.scores.soc_dog
+                        )}
+                        min={1}
+                        max={10}
+                        step={0.5}
+                        lowValue={state.dogFrictionMin}
+                        highValue={state.dogFrictionMax}
+                        onLowChange={(v) => setState((p) => ({ ...p, dogFrictionMin: v }))}
+                        onHighChange={(v) => setState((p) => ({ ...p, dogFrictionMax: v }))}
+                        labelPrefix="Dog-to-dog friction"
+                        formatLabel={(v) => `${v.toFixed(1)}`}
+                        ariaLabel="Dog-to-dog friction range"
+                        accentColor={DIM_COLOR.soc_dog}
+                        interactionMode={sliderInteractionMode}
+                        showQuickZones={isSimple}
+                        scaleLabels={['Easy', 'Selective', 'Reactive']}
+                        showHint={isSimple && !hasSeenHint}
+                        onUserInteract={markHintSeen}
+                      />
+                      <div className="wt-finetune-drawer">
+                        {isSimple && (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={dogOpen}
+                            onClick={() => toggleDrawer('dogPatterns')}
+                          >
+                            <span>
+                              Fine-tune dog patterns ({DOG_FRICTION_PATTERNS.length})
+                              {dogActiveCount > 0 && (
+                                <em className="wt-finetune-count">{dogActiveCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{dogOpen ? '▴' : '▾'}</span>
+                          </button>
+                        )}
+                        {dogOpen && (
+                          <div className="wt-sub-slider-grid">
+                            {DOG_FRICTION_PATTERNS.map((meta) => {
+                              const [lo, hi] = state.dogPatternRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { dogPatternRange: omitKey(state.dogPatternRange, meta.key) },
+                                    (p) => p.socialScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      dogPatternRange: {
+                                        ...p.dogPatternRange,
+                                        [meta.key]: [v, hi],
+                                      },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      dogPatternRange: {
+                                        ...p.dogPatternRange,
+                                        [meta.key]: [lo, v],
+                                      },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <WalkthroughHistogramSlider
+                        mode="range"
+                        values={valuesFor(
+                          { humanFrictionMin: 1, humanFrictionMax: 10 },
+                          (p) => p.scores.soc_human
+                        )}
+                        min={1}
+                        max={10}
+                        step={0.5}
+                        lowValue={state.humanFrictionMin}
+                        highValue={state.humanFrictionMax}
+                        onLowChange={(v) => setState((p) => ({ ...p, humanFrictionMin: v }))}
+                        onHighChange={(v) => setState((p) => ({ ...p, humanFrictionMax: v }))}
+                        labelPrefix="Human/visitor friction"
+                        formatLabel={(v) => `${v.toFixed(1)}`}
+                        ariaLabel="Human/visitor friction range"
+                        accentColor={DIM_COLOR.soc_human}
+                        interactionMode={sliderInteractionMode}
+                        showQuickZones={isSimple}
+                        scaleLabels={['Open', 'Reserved', 'Wary']}
+                        onUserInteract={markHintSeen}
+                      />
+                      <div className="wt-finetune-drawer">
+                        {isSimple && (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={humanOpen}
+                            onClick={() => toggleDrawer('humanPatterns')}
+                          >
+                            <span>
+                              Fine-tune visitor patterns ({HUMAN_FRICTION_PATTERNS.length})
+                              {humanActiveCount > 0 && (
+                                <em className="wt-finetune-count">{humanActiveCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{humanOpen ? '▴' : '▾'}</span>
+                          </button>
+                        )}
+                        {humanOpen && (
+                          <div className="wt-sub-slider-grid">
+                            {HUMAN_FRICTION_PATTERNS.map((meta) => {
+                              const [lo, hi] = state.humanPatternRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { humanPatternRange: omitKey(state.humanPatternRange, meta.key) },
+                                    (p) => p.humanSocialScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      humanPatternRange: {
+                                        ...p.humanPatternRange,
+                                        [meta.key]: [v, hi],
+                                      },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      humanPatternRange: {
+                                        ...p.humanPatternRange,
+                                        [meta.key]: [lo, v],
+                                      },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {currentStep.id === 'risks' && (() => {
+                  const riskActiveCount = countActiveRanges(state.riskRange);
+                  const currencyActiveCount = countActiveRanges(state.currencyRange);
+                  const riskOpen = isDrawerOpen('risks', riskActiveCount);
+                  const currencyOpen = isDrawerOpen('currency', currencyActiveCount);
+                  return (
+                    <div className="wt-stack">
+                      <WalkthroughHistogramSlider
+                        mode="range"
+                        values={valuesFor({ workMin: 1, workMax: 10 }, (p) => p.scores.work)}
+                        min={1}
+                        max={10}
+                        step={0.5}
+                        lowValue={state.workMin}
+                        highValue={state.workMax}
+                        onLowChange={(v) => setState((p) => ({ ...p, workMin: v }))}
+                        onHighChange={(v) => setState((p) => ({ ...p, workMax: v }))}
+                        labelPrefix="Working & obedience / trainability"
+                        formatLabel={(v) => `${v.toFixed(1)}`}
+                        ariaLabel="Working & obedience range"
+                        accentColor={DIM_COLOR.work}
+                        interactionMode={sliderInteractionMode}
+                        showQuickZones={isSimple}
+                        scaleLabels={['Independent', 'Balanced', 'Eager']}
+                        showHint={isSimple && !hasSeenHint}
+                        onUserInteract={markHintSeen}
+                      />
+
+                      <div className="wt-finetune-drawer">
+                        {isSimple ? (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={riskOpen}
+                            onClick={() => toggleDrawer('risks')}
+                          >
+                            <span>
+                              Fine-tune risk watchouts ({RISK_FACTOR_META.length})
+                              {riskActiveCount > 0 && (
+                                <em className="wt-finetune-count">{riskActiveCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{riskOpen ? '▴' : '▾'}</span>
+                          </button>
+                        ) : (
+                          <p className="wt-group-label">Risk watchouts</p>
+                        )}
+                        {riskOpen && (
+                          <div className="wt-sub-slider-grid">
+                            {RISK_FACTOR_META.map((meta) => {
+                              const [lo, hi] = state.riskRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { riskRange: omitKey(state.riskRange, meta.key) },
+                                    (p) => p.riskScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      riskRange: { ...p.riskRange, [meta.key]: [v, hi] },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      riskRange: { ...p.riskRange, [meta.key]: [lo, v] },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="wt-finetune-drawer">
+                        {isSimple ? (
+                          <button
+                            type="button"
+                            className="wt-finetune-toggle"
+                            aria-expanded={currencyOpen}
+                            onClick={() => toggleDrawer('currency')}
+                          >
+                            <span>
+                              Fine-tune training incentives ({TRAINING_CURRENCY_META.length})
+                              {currencyActiveCount > 0 && (
+                                <em className="wt-finetune-count">{currencyActiveCount} active</em>
+                              )}
+                            </span>
+                            <span aria-hidden="true">{currencyOpen ? '▴' : '▾'}</span>
+                          </button>
+                        ) : (
+                          <p className="wt-group-label">Preferred training incentive</p>
+                        )}
+                        {currencyOpen && (
+                          <div className="wt-stack">
+                            {TRAINING_CURRENCY_META.map((meta) => {
+                              const [lo, hi] = state.currencyRange[meta.key] ?? [1, 10];
+                              return (
+                                <WalkthroughHistogramSlider
+                                  key={meta.key}
+                                  compact
+                                  mode="range"
+                                  values={valuesFor(
+                                    { currencyRange: omitKey(state.currencyRange, meta.key) },
+                                    (p) => p.currencyScores[meta.key] ?? 0
+                                  )}
+                                  min={1}
+                                  max={10}
+                                  step={0.5}
+                                  lowValue={lo}
+                                  highValue={hi}
+                                  onLowChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      currencyRange: {
+                                        ...p.currencyRange,
+                                        [meta.key]: [v, hi],
+                                      },
+                                    }))
+                                  }
+                                  onHighChange={(v) =>
+                                    setState((p) => ({
+                                      ...p,
+                                      currencyRange: {
+                                        ...p.currencyRange,
+                                        [meta.key]: [lo, v],
+                                      },
+                                    }))
+                                  }
+                                  labelPrefix={meta.label}
+                                  formatLabel={(v) => `${v.toFixed(1)}`}
+                                  ariaLabel={`${meta.label} range`}
+                                  accentColor={meta.hue}
+                                  description={meta.description}
+                                  interactionMode={sliderInteractionMode}
+                                  onUserInteract={markHintSeen}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

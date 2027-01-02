@@ -1,4 +1,11 @@
 import { useMemo, useRef } from 'react';
+import {
+  computeZoneAround,
+  countValuesInRange,
+  describeZoneLabel,
+  panZoneTo,
+  snapSliderValue,
+} from '../../utils/zoneSlider';
 
 export interface SliderPreset {
   label: string;
@@ -20,6 +27,14 @@ interface CommonProps {
   accentColor?: string;
   compact?: boolean;
   description?: string;
+  /** 'zone' enables tap-a-zone (±zoneRadius) and lens panning on the bar chart. */
+  interactionMode?: 'zone' | 'dual';
+  zoneRadius?: number;
+  showCount?: boolean;
+  scaleLabels?: [string, string, string];
+  showHint?: boolean;
+  showQuickZones?: boolean;
+  onUserInteract?: () => void;
 }
 
 interface RangeProps extends CommonProps {
@@ -40,11 +55,11 @@ interface SingleProps extends CommonProps {
 
 export type WalkthroughHistogramSliderProps = RangeProps | SingleProps;
 
-function snapToStep(raw: number, min: number, max: number, step: number): number {
-  const clamped = Math.max(min, Math.min(max, raw));
-  const steps = Math.round((clamped - min) / step);
-  return Math.max(min, Math.min(max, +(min + steps * step).toFixed(4)));
-}
+const DEFAULT_ZONE_PRESETS: SliderPreset[] = [
+  { label: 'Low', sublabel: '1–4.5', low: 1, high: 4.5 },
+  { label: 'Moderate', sublabel: '3.5–7.5', low: 3.5, high: 7.5 },
+  { label: 'High', sublabel: '6.5–10', low: 6.5, high: 10 },
+];
 
 export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSliderProps) {
   const {
@@ -59,9 +74,19 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     accentColor = '#2d4a2d',
     compact = false,
     description,
+    interactionMode = 'zone',
+    zoneRadius = 2.0,
+    showCount = true,
+    scaleLabels,
+    showHint = false,
+    showQuickZones = false,
+    onUserInteract,
   } = props;
+
   const trackRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
   const draggingThumbRef = useRef<'low' | 'high' | 'single' | null>(null);
+  const chartDragRef = useRef<'pan' | 'zone' | null>(null);
   const span = Math.max(0.001, max - min);
 
   const effectiveLow =
@@ -69,7 +94,9 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
   const effectiveHigh =
     props.mode === 'range' ? props.highValue : props.mode === 'max' ? props.value : max;
 
-  const { counts, inCounts, maxCount } = useMemo(() => {
+  const isNarrowed = props.mode === 'range' && (props.lowValue > min + 1e-6 || props.highValue < max - 1e-6);
+
+  const { counts, inCounts, maxCount, inRangeTotal } = useMemo(() => {
     const arr = new Array<number>(bins).fill(0);
     const activeArr = new Array<number>(bins).fill(0);
     for (const v of values) {
@@ -84,6 +111,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
       counts: arr,
       inCounts: activeArr,
       maxCount: Math.max(1, ...arr),
+      inRangeTotal: countValuesInRange(values, effectiveLow, effectiveHigh),
     };
   }, [values, min, max, span, bins, effectiveLow, effectiveHigh]);
 
@@ -93,6 +121,12 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     Math.min(100 - leftPct, ((effectiveHigh - effectiveLow) / span) * 100)
   );
   const lowOnTop = props.mode === 'range' && props.lowValue >= max - span * 0.1;
+
+  const applyRange = (nextLow: number, nextHigh: number) => {
+    if (props.mode !== 'range') return;
+    props.onLowChange(nextLow);
+    props.onHighChange(nextHigh);
+  };
 
   const applySnappedToThumb = (snapped: number, which: 'low' | 'high' | 'single') => {
     if (props.mode === 'range') {
@@ -106,17 +140,68 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     }
   };
 
-  const valueFromPointer = (clientX: number): number | null => {
-    const rect = trackRef.current?.getBoundingClientRect();
+  const valueFromElement = (
+    el: HTMLElement | null,
+    clientX: number
+  ): number | null => {
+    const rect = el?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return null;
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    return snapToStep(min + ratio * span, min, max, step);
+    return snapSliderValue(min + ratio * span, min, max, step);
+  };
+
+  const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (props.mode !== 'range' || interactionMode !== 'zone') return;
+    const snapped = valueFromElement(chartRef.current, e.clientX);
+    if (snapped === null) return;
+    onUserInteract?.();
+    const insideActiveWindow =
+      isNarrowed && snapped >= props.lowValue && snapped <= props.highValue;
+    if (insideActiveWindow) {
+      chartDragRef.current = 'pan';
+      const [lo, hi] = panZoneTo(props.lowValue, props.highValue, snapped, min, max, step);
+      applyRange(lo, hi);
+    } else {
+      chartDragRef.current = 'zone';
+      const [lo, hi] = computeZoneAround(snapped, zoneRadius, min, max, step);
+      applyRange(lo, hi);
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!chartDragRef.current || props.mode !== 'range') return;
+    const snapped = valueFromElement(chartRef.current, e.clientX);
+    if (snapped === null) return;
+    if (chartDragRef.current === 'pan') {
+      const [lo, hi] = panZoneTo(props.lowValue, props.highValue, snapped, min, max, step);
+      applyRange(lo, hi);
+    } else {
+      const [lo, hi] = computeZoneAround(snapped, zoneRadius, min, max, step);
+      applyRange(lo, hi);
+    }
+  };
+
+  const handleChartPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!chartDragRef.current) return;
+    chartDragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   };
 
   const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
-    const snapped = valueFromPointer(e.clientX);
+    const snapped = valueFromElement(trackRef.current, e.clientX);
     if (snapped === null) return;
+    onUserInteract?.();
+
+    if (props.mode === 'range' && interactionMode === 'zone' && !isNarrowed) {
+      const [lo, hi] = computeZoneAround(snapped, zoneRadius, min, max, step);
+      applyRange(lo, hi);
+      return;
+    }
+
     let which: 'low' | 'high' | 'single' = 'single';
     if (props.mode === 'range') {
       const distLow = Math.abs(snapped - props.lowValue);
@@ -131,7 +216,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
   const handleTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const which = draggingThumbRef.current;
     if (!which) return;
-    const snapped = valueFromPointer(e.clientX);
+    const snapped = valueFromElement(trackRef.current, e.clientX);
     if (snapped === null) return;
     applySnappedToThumb(snapped, which);
   };
@@ -144,9 +229,21 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
     }
   };
 
+  const zoneWord =
+    props.mode === 'range' ? describeZoneLabel(props.lowValue, props.highValue, min, max) : null;
+
+  const effectivePresets =
+    presets && presets.length > 0
+      ? presets
+      : showQuickZones && props.mode === 'range' && !compact
+        ? DEFAULT_ZONE_PRESETS
+        : undefined;
+
   return (
     <div
-      className={`wt-hist-slider${compact ? ' wt-hist-slider--compact' : ''}`}
+      className={`wt-hist-slider${compact ? ' wt-hist-slider--compact' : ''}${
+        interactionMode === 'zone' ? ' is-zone-mode' : ''
+      }`}
       style={
         {
           '--slider-accent': accentColor,
@@ -161,9 +258,11 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
             <>
               {props.labelPrefix && <span>{props.labelPrefix}: </span>}
               <strong>
-                {props.lowValue <= min && props.highValue >= max
+                {!isNarrowed
                   ? 'Any'
-                  : `${formatLabel(props.lowValue)} – ${formatLabel(props.highValue)}`}
+                  : interactionMode === 'zone' && zoneWord && zoneWord !== 'Any'
+                    ? `${zoneWord} (${formatLabel(props.lowValue)}–${formatLabel(props.highValue)})`
+                    : `${formatLabel(props.lowValue)} – ${formatLabel(props.highValue)}`}
               </strong>
             </>
           ) : (
@@ -172,10 +271,66 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
             </span>
           )}
         </div>
+
+        <div className="wt-hist-head-right">
+          {showCount && (
+            <span
+              className={`wt-hist-match-pill${inRangeTotal === 0 ? ' is-zero' : ''}`}
+              title="Breeds inside this selected range"
+            >
+              {inRangeTotal === 0
+                ? '0 dogs — widen'
+                : `${inRangeTotal} ${inRangeTotal === 1 ? 'dog' : 'dogs'}`}
+            </span>
+          )}
+          {props.mode === 'range' && isNarrowed && (
+            <button
+              type="button"
+              className="wt-hist-clear-btn"
+              onClick={() => applyRange(min, max)}
+              title="Reset this slider back to Any"
+            >
+              × Any
+            </button>
+          )}
+        </div>
       </div>
+
       {description && <p className="wt-hist-desc">{description}</p>}
 
-      <div className="wt-hist-chart" aria-hidden="true">
+      {showHint && props.mode === 'range' && interactionMode === 'zone' && (
+        <p className="wt-hist-zone-hint">
+          Each bar shows how many dogs sit there — <strong>tap a spot</strong> to select a zone around it, or drag the edges to fine-tune.
+        </p>
+      )}
+
+      <div
+        ref={chartRef}
+        className={`wt-hist-chart${
+          props.mode === 'range' && interactionMode === 'zone' ? ' is-interactive' : ''
+        }`}
+        onPointerDown={handleChartPointerDown}
+        onPointerMove={handleChartPointerMove}
+        onPointerUp={handleChartPointerUp}
+        onPointerCancel={handleChartPointerUp}
+        onDoubleClick={() => {
+          if (props.mode === 'range' && isNarrowed) applyRange(min, max);
+        }}
+        title={
+          props.mode === 'range' && interactionMode === 'zone'
+            ? isNarrowed
+              ? 'Tap elsewhere to move your zone, drag inside to slide it, or double-tap to clear'
+              : `Tap anywhere on the bars to pick a ±${zoneRadius.toFixed(1)} comfort zone`
+            : undefined
+        }
+      >
+        {props.mode === 'range' && interactionMode === 'zone' && isNarrowed && (
+          <span
+            className="wt-hist-window"
+            style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+            aria-hidden="true"
+          />
+        )}
         {counts.map((count, i) => {
           const binMid = min + ((i + 0.5) / bins) * span;
           const inWindow =
@@ -188,6 +343,7 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
               key={i}
               className={`wt-hist-bar${inWindow ? ' is-in' : ''}${count === 0 ? ' is-zero' : ''}`}
               style={{ height: `${heightPct}%` }}
+              aria-hidden="true"
             />
           );
         })}
@@ -214,7 +370,10 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
               step={step}
               value={props.lowValue}
               style={{ zIndex: lowOnTop ? 4 : 2 }}
-              onChange={(e) => props.onLowChange(Math.min(Number(e.target.value), props.highValue))}
+              onChange={(e) => {
+                onUserInteract?.();
+                props.onLowChange(Math.min(Number(e.target.value), props.highValue));
+              }}
               aria-label={`${ariaLabel} minimum`}
             />
             <input
@@ -224,7 +383,10 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
               step={step}
               value={props.highValue}
               style={{ zIndex: lowOnTop ? 2 : 3 }}
-              onChange={(e) => props.onHighChange(Math.max(Number(e.target.value), props.lowValue))}
+              onChange={(e) => {
+                onUserInteract?.();
+                props.onHighChange(Math.max(Number(e.target.value), props.lowValue));
+              }}
               aria-label={`${ariaLabel} maximum`}
             />
           </>
@@ -236,15 +398,26 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
             step={step}
             value={props.value}
             style={{ zIndex: 3 }}
-            onChange={(e) => props.onChange(Number(e.target.value))}
+            onChange={(e) => {
+              onUserInteract?.();
+              props.onChange(Number(e.target.value));
+            }}
             aria-label={ariaLabel}
           />
         )}
       </div>
 
-      {presets && presets.length > 0 && (
+      {scaleLabels && (
+        <div className="wt-hist-scale-labels" aria-hidden="true">
+          <span>{scaleLabels[0]}</span>
+          <span>{scaleLabels[1]}</span>
+          <span>{scaleLabels[2]}</span>
+        </div>
+      )}
+
+      {effectivePresets && effectivePresets.length > 0 && (
         <div className="wt-preset-row">
-          {presets.map((preset) => {
+          {effectivePresets.map((preset) => {
             const isActive =
               props.mode === 'range'
                 ? preset.low === props.lowValue && preset.high === props.highValue
@@ -255,9 +428,14 @@ export default function WalkthroughHistogramSlider(props: WalkthroughHistogramSl
                 type="button"
                 className={`wt-preset-card${isActive ? ' is-active' : ''}`}
                 onClick={() => {
+                  onUserInteract?.();
                   if (props.mode === 'range') {
-                    if (preset.low != null) props.onLowChange(preset.low);
-                    if (preset.high != null) props.onHighChange(preset.high);
+                    if (isActive) {
+                      applyRange(min, max);
+                    } else {
+                      if (preset.low != null) props.onLowChange(preset.low);
+                      if (preset.high != null) props.onHighChange(preset.high);
+                    }
                   } else if (preset.value != null) {
                     props.onChange(preset.value);
                   }
